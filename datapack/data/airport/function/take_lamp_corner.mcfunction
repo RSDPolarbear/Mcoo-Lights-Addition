@@ -1,0 +1,27 @@
+# 执行位置 = 这盏灯的灯体（方块角）
+# 只处理同一格内的部件（0.2 格），相邻灯不会受影响
+
+# 按来源类型返还展示框
+execute if entity @e[type=minecraft:block_display,tag=airport_body,tag=airport_src_glow,distance=..0.2] run give @s minecraft:glow_item_frame 1
+execute if entity @e[type=minecraft:block_display,tag=airport_body,tag=airport_src_plain,distance=..0.2] run give @s minecraft:item_frame 1
+
+# 按灯罩类型返还对应的纸
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_white_edge,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="白色跑道边线灯"] 1
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_yellow_edge,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="黄色跑道边线灯"] 1
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_blue_edge,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="蓝色滑行道边线灯"] 1
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_white_center,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="白色跑道中线灯"] 1
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_red_center,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="红色跑道中线灯"] 1
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_green_center,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="绿色滑行道中线灯"] 1
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_red_end,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="跑道端灯"] 1
+
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_yellow_retil,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="快速出口滑行道指示灯"] 1
+
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_white_tdz,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="跑道接地带灯"] 1
+
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_red_side,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="侧边短排灯"] 1
+
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_white_approach,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="进近中线灯"] 1
+
+# 删除这盏灯的灯体/灯罩
+kill @e[type=minecraft:block_display,tag=airport_lamp,distance=..0.2]
+playsound minecraft:block.iron_door.close master @s ~ ~ ~ 0.6 1.4

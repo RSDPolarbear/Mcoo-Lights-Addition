@@ -1,0 +1,104 @@
+# 原版灯光扩展 — 部署到服务器
+
+这套东西不是 mod，是 **资源包 + 数据包**，两边分别装。
+
+- 数据包：放服务器（决定"放纸变灯 / 右键回收"的逻辑）
+- 资源包：让客户端看到灯具模型（缺了它，玩家只会看到"框消失、原地什么都没有"）
+
+## 1. 数据包（服务端）
+
+1. 把 `dist/Mcoo-Lights-addition-26.1.0-datapack.zip` 上传到服务器的**主世界**目录：
+
+   ```
+   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.1.0-datapack.zip
+   ```
+
+   （直接放 zip 即可，不用解压。服务器用的是哪个世界目录，就放哪个。）
+
+2. 重启服务器，或在控制台/游戏里执行：
+
+   ```
+   /reload
+   ```
+
+3. 确认已加载：
+
+   ```
+   /datapack list
+   ```
+
+   能看到 `file/Mcoo-Lights-addition-26.1.0-datapack.zip` 且状态 enabled 就行。
+   没有的话手动启用：
+
+   ```
+   /datapack enable "file/Mcoo-Lights-addition-26.1.0-datapack.zip"
+   ```
+
+4. 检查控制台有没有 `Failed to load function airport:...`，有的话说明包没装完整。
+
+> 注意：数据包是**按世界**加载的。换图、重置世界、换多世界插件的主世界目录后，要重新放一次。
+
+## 2. 资源包（客户端）
+
+两种方式，选一种。
+
+### 方式 A：服务器统一下发（推荐）
+
+1. 把 `dist/Mcoo-Lights-addition-26.1.0-resourcepack.zip` 上传到能公网访问的地址（对象存储、GitHub Release、自己的 HTTP 服务器都行），拿到一个**直链**。
+
+2. 修改服务器的 `server.properties`：
+
+   ```properties
+   resource-pack=https://你的地址/Mcoo-Lights-addition-26.1.0-resourcepack.zip
+   resource-pack-sha1=a37872f8662ff1616b1023e8930bf30c74e7e21c
+   resource-pack-prompt={"text":"原版灯光扩展（灯具模型）"}
+   require-resource-pack=true
+   ```
+
+   - `resource-pack-sha1` 必须和 zip 的 SHA-1 **完全一致**（小写十六进制）。
+     重新打包后它会变，要重新算：
+     ```powershell
+     (Get-FileHash .\Mcoo-Lights-addition-26.1.0-resourcepack.zip -Algorithm SHA1).Hash.ToLower()
+     ```
+   - `require-resource-pack=true` 会踢掉拒绝资源包的玩家（保证所有人看到一致效果）；
+     不想强制就设 `false`，但要公告让玩家自己装。
+
+3. 重启服务器。玩家进服会收到资源包提示。
+
+### 方式 B：玩家自己装
+
+把 zip 给玩家，让他们放进：
+
+```
+.minecraft/resourcepacks/
+```
+
+然后在"选项 → 资源包"里启用。
+
+## 3. 版本要求
+
+| 文件 | 版本字段 |
+|---|---|
+| 资源包 | `pack_format 88`，min/max `[88,0]` |
+| 数据包 | `pack_format 107`，min/max `[107,1]` |
+
+服务器和客户端都要和测试时**同一个 Minecraft 版本**（26.2）。
+版本不一致时：资源包可能被标记为不兼容；数据包会提示格式不匹配（仍可强制加载，但函数可能报错）。
+
+## 4. 上线后自测清单
+
+1. `/reload` 后，用普通纸 + 铁砧改名 `白色跑道边线灯`
+2. 放进**平放在地面**的物品展示框（框朝上）
+3. 下一个 tick：框消失，原地出现灯
+4. 对着灯右键：灯消失，背包里回来纸 + 原展示框（普通框/发光框各自对应）
+5. 贴在**墙上**的框放同名纸：不转换，框和纸都还在
+6. 换 `跑道端灯` 试一次四朝向：站在不同方向放，绿灯面朝你
+
+## 5. 注意事项
+
+- **档位冲突**：这套包覆盖了 `minecraft:light`、`minecraft:barrier`、`minecraft:structure_void` 的 blockstates。
+  这三种方块在世界里本来就不可见，覆盖模型不会影响正常玩法；但如果你服上还有**别的资源包**也改了这三个方块，会冲突，只能二选一。
+- **不能和同类包混装**：同一套模型档位（light 的 level 0~15）是全局共享的，两个机场灯包会打架。
+- **性能**：每 tick 只扫描"朝上且里面是纸"的展示框，正常服务器开销可以忽略。
+- **灯不是方块**：不能挖、没碰撞、不发光。回收只能右键。
+- 数据包和资源包要**成套更新**：模型档位改过之后，旧的数据包配新的资源包会显示错模型。
