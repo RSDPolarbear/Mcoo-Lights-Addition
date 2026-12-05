@@ -114,6 +114,17 @@ dist/airport-lights-clean-resourcepack.zip
 dist/airport-lights-clean-datapack.zip
 ```
 
+## 仓库
+
+仓库地址：https://github.com/RSDPolarbear/Mcoo-Lights-Addition
+
+| 分支 | 内容 |
+|---|---|
+| main | 说明文档 + 资源包/数据包两套源码 |
+| esourcepack | 只有资源包源码（pack.mcmeta + ssets/） |
+| datapack | 只有数据包源码（pack.mcmeta + data/） |
+| Releases | 打包好的两个 zip |
+
 ## 下载
 
 到 [Releases](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases) 下载：
