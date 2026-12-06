@@ -79,7 +79,6 @@ execute if entity @s[tag=airport_light_red_end,tag=airport_rot_270] align xyz ru
 execute if entity @s[tag=airport_light_white_approach] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:light",Properties:{level:"10"}},brightness:{block:15,sky:15},Tags:["airport_lamp","airport_lens","airport_light_white_approach"],view_range:4.0f}
 
 
-execute align xyz as @e[type=block_display,tag=airport_body,tag=!airport_papi_body,distance=..0.5] run data merge entity @s {transformation:{translation:[-0.3333f,0f,-0.3333f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.6667f,1f,1.6667f]}}
 
 # 点击箱
 execute align xyz run summon minecraft:interaction ~0.5 ~ ~0.5 {width:0.5f,height:0.5f,response:1b,Tags:["airport_lamp"]}

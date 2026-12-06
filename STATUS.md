@@ -1,4 +1,4 @@
-# STATUS — 原版灯光扩展 (Mcoo-Lights-addition) v26.2.1
+# STATUS — 原版灯光扩展 (Mcoo-Lights-addition) v26.2.2
 
 更新时间：2026-12-06
 
