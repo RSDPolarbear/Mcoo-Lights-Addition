@@ -8,7 +8,7 @@
     "level=5": { "model": "airport:block/retil_lens_green" },
     "level=6": { "model": "airport:block/centerline_lens_red" },
     "level=7": { "model": "airport:block/end_lens_r0" },
-    "level=8": { "model": "minecraft:block/light_08" },
+    "level=8": { "model": "airport:block/papi_head_white" },
     "level=9": { "model": "airport:block/centerline_lens_green" },
     "level=10": { "model": "airport:block/centerline_lens_white" },
     "level=11": { "model": "airport:block/retil_lens_red" },

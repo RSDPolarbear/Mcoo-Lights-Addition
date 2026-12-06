@@ -27,3 +27,5 @@ execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:cus
 execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"侧边短排灯"}}}} run function airport:convert_side_row
 execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"进近中线灯"}}} run function airport:convert_approach
 execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"进近中线灯"}}}} run function airport:convert_approach
+execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"PAPI灯"}}} run function airport:convert_papi
+execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"PAPI灯"}}}} run function airport:convert_papi

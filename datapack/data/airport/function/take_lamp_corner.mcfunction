@@ -22,6 +22,11 @@ execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_l
 
 execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_white_approach,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="进近中线灯"] 1
 
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_papi,distance=..4.6] run give @s minecraft:paper[minecraft:custom_name="PAPI灯"] 1
+
+# 删除这盏灯（含 PAPI 的 4 个灯头）
+kill @e[type=minecraft:block_display,tag=airport_papi_head,distance=..4.6]
+
 # 删除这盏灯的灯体/灯罩
 kill @e[type=minecraft:block_display,tag=airport_lamp,distance=..0.2]
 playsound minecraft:block.iron_door.close master @s ~ ~ ~ 0.6 1.4
