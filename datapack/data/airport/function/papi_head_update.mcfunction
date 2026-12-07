@@ -1,7 +1,7 @@
-execute if entity @s[tag=airport_papi_rot_0] run data merge entity @s {transformation:{left_rotation:[0f,0f,0f,1f],scale:[1.6667f,1f,1.6667f]}}
-execute if entity @s[tag=airport_papi_rot_90] run data merge entity @s {transformation:{left_rotation:[0f,0.70710678f,0f,0.70710678f],scale:[1.6667f,1f,1.6667f]}}
-execute if entity @s[tag=airport_papi_rot_180] run data merge entity @s {transformation:{left_rotation:[0f,1f,0f,0f],scale:[1.6667f,1f,1.6667f]}}
-execute if entity @s[tag=airport_papi_rot_270] run data merge entity @s {transformation:{left_rotation:[0f,0.70710678f,0f,-0.70710678f],scale:[1.6667f,1f,1.6667f]}}
+execute if entity @s[tag=airport_papi_rot_0] run data merge entity @s {transformation:{translation:[-0.3f,1.2f,-0.0975f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.6f,0.6f,0.075f]}}
+execute if entity @s[tag=airport_papi_rot_90] run data merge entity @s {transformation:{translation:[-0.0975f,1.2f,0.3f],left_rotation:[0f,0.707107f,0f,0.707107f],right_rotation:[0f,0f,0f,1f],scale:[0.6f,0.6f,0.075f]}}
+execute if entity @s[tag=airport_papi_rot_180] run data merge entity @s {transformation:{translation:[0.3f,1.2f,0.0975f],left_rotation:[0f,1f,0f,0f],right_rotation:[0f,0f,0f,1f],scale:[0.6f,0.6f,0.075f]}}
+execute if entity @s[tag=airport_papi_rot_270] run data merge entity @s {transformation:{translation:[0.0975f,1.2f,-0.3f],left_rotation:[0f,0.707107f,0f,-0.707107f],right_rotation:[0f,0f,0f,1f],scale:[0.6f,0.6f,0.075f]}}
 execute store result score #hx airport.papi run data get entity @s Pos[0] 1000
 execute store result score #hy airport.papi run data get entity @s Pos[1] 1000
 execute store result score #hz airport.papi run data get entity @s Pos[2] 1000
@@ -19,7 +19,7 @@ execute if entity @s[tag=airport_papi_rot_270] run scoreboard players operation 
 scoreboard players operation #fwd airport.papi /= #c10 airport.papi
 scoreboard players set #behind airport.papi 0
 execute if score #fwd airport.papi matches ..0 run scoreboard players set #behind airport.papi 1
-execute if score #behind airport.papi matches 1 run data merge entity @s {block_state:{Name:"minecraft:light",Properties:{level:"8"}}}
+execute if score #behind airport.papi matches 1 run data merge entity @s {block_state:{Name:"minecraft:white_concrete"}}
 scoreboard players set #ok airport.papi 0
 execute if score #fwd airport.papi matches 1000.. run scoreboard players set #ok airport.papi 1
 scoreboard players operation #d2 airport.papi = #fwd airport.papi
@@ -43,6 +43,6 @@ scoreboard players add #dy airport.papi 120
 scoreboard players operation #dy airport.papi /= #c10 airport.papi
 scoreboard players operation #dy2 airport.papi = #dy airport.papi
 scoreboard players operation #dy2 airport.papi *= #dy airport.papi
-execute if score #ok airport.papi matches 1 if data entity @s {block_state:{Name:"minecraft:cave_air"}} if score #dy airport.papi matches 1.. if score #dy2 airport.papi > #thi airport.papi run data merge entity @s {block_state:{Name:"minecraft:light",Properties:{level:"8"}}}
-execute if score #ok airport.papi matches 1 if data entity @s {block_state:{Name:"minecraft:light"}} unless score #dy airport.papi matches 1.. run data merge entity @s {block_state:{Name:"minecraft:cave_air"}}
-execute if score #ok airport.papi matches 1 if data entity @s {block_state:{Name:"minecraft:light"}} if score #dy airport.papi matches 1.. if score #tlo airport.papi >= #dy2 airport.papi run data merge entity @s {block_state:{Name:"minecraft:cave_air"}}
+execute if score #ok airport.papi matches 1 if data entity @s {block_state:{Name:"minecraft:red_concrete"}} if score #dy airport.papi matches 1.. if score #dy2 airport.papi > #thi airport.papi run data merge entity @s {block_state:{Name:"minecraft:white_concrete"}}
+execute if score #ok airport.papi matches 1 if data entity @s {block_state:{Name:"minecraft:white_concrete"}} unless score #dy airport.papi matches 1.. run data merge entity @s {block_state:{Name:"minecraft:red_concrete"}}
+execute if score #ok airport.papi matches 1 if data entity @s {block_state:{Name:"minecraft:white_concrete"}} if score #dy airport.papi matches 1.. if score #tlo airport.papi >= #dy2 airport.papi run data merge entity @s {block_state:{Name:"minecraft:red_concrete"}}

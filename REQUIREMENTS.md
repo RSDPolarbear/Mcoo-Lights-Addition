@@ -73,9 +73,9 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 
 **结构**
 
-- 1 个灯体（`block_display` + `minecraft:void_air`）+ 4 个灯头（`block_display`）。
-- 灯体模型 5 格宽 × 2 格高，缩放 `[1.6667, 1, 1.6667]`。
-- 灯头 white 用 `light[8]`、red 用 `cave_air`，缩放 `[1.6667, 1, 1.6667]`。
+- 1 个灯体（7 块 `gray_concrete`：底座 / 立柱 / 5 格横梁 / 4 块灯箱面板）+ 4 个灯头（`block_display`，26.8.0 起为原版混凝土）。
+- 灯体 5 格宽 × 2 格高（横梁 5.0 格）；灯头 `white_concrete` / `red_concrete`，缩放 **`[0.6, 0.6, 0.075]`**，灯罩中心 = 实体 y + 1.5。
+- 整台 **11 个实体**（7 灯体 + 4 灯头），零资源包。
 
 **几何**
 
@@ -187,20 +187,18 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 
 ---
 
-## 6. 模型档位分配（26.7.0 后：只剩 PAPI）
+## 6. 模型档位分配（26.8.0 起：全部释放）
 
-26.6.0 / 26.7.0 把 1–11 号灯改成原版方块后，`light` / `barrier` / `structure_void` 全部释放，只剩 PAPI：
+26.6.0 / 26.7.0 / 26.8.0 把 1–13 号灯全部改成原版方块后，**没有任何档位在用**：
 
-| 载体 | 状态 / level | 模型 | 用途 |
-| :--- | :--- | :--- | :--- |
-| `light` | 8 | `papi_head_white` | PAPI 白灯头（模组识别契约，见 `docs/PAPI-MOD-CONTRACT.md`） |
-| `void_air` | — | `papi_body` | PAPI 灯体 |
-| `cave_air` | — | `papi_head_red` | PAPI 红灯头 |
+| 载体 | 状态 |
+| :--- | :--- |
+| `light` 0–15 | 全部空闲 |
+| `barrier` 两个状态 | 空闲 |
+| `structure_void` / `void_air` / `cave_air` | 空闲 |
 
-**已释放**：`light` 0–7 与 9–15（共 15 档）、`barrier` 两个状态、`structure_void`。
-
-**结论**：档位完全不是瓶颈。新灯型不用考虑档位，直接走原版方块（`docs/HYBRID-LAMP.md`）。
-清空 PAPI 依赖后，资源包将只剩 PAPI 一个用途（见 `PLAN.md` T4）。
+资源包里这些方块状态的自定义模型仍保留（旧存档/旧截图对照用），但数据包已不再引用。
+新灯型一律用原版方块（`docs/HYBRID-LAMP.md`），需要高光/细节时才考虑 CMD 物品模型。
 
 物品模型分派（`assets/minecraft/items/paper.json`）：
 
@@ -211,7 +209,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 
 ---
 
-## 7. 决策记录（D1–D15）
+## 7. 决策记录（D1–D16）
 
 | ID | 决策项 | 状态 | 结论 |
 | :--- | :--- | :--- | :--- |
@@ -229,7 +227,8 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | D12 | 文档结构 | 已确认 | AGENTS / REQUIREMENTS / PLAN / docs（契约、案例、部署、证据）；README 玩家向 |
 | D13 | 信号灯发光层 | 已确认 | 26.5.0 起用**原版方块**（`red_concrete` + 实体 `brightness` 全亮），整灯零资源包；CMD 30 玻璃罩退为对照组（`--variant cmd`） |
 | D14 | 机场灯实现 | 已确认 | 26.6.0 起 1–10 号机场灯用**原版方块**（灰混凝土底座/柱 + 彩色混凝土灯罩），灯体/灯罩由 `tools/gen_airport_lamps.py` 件表生成 |
-| D15 | 跑道端灯实现 | 已确认 | 26.7.0 起端灯也用原版方块：`gray_concrete` 长条 0.75×0.25×0.1875 + 2 绿 1 红混凝土灯罩（逐元素从原模型换算，`tools/gen_end_lamp.py`）；只剩 PAPI 依赖资源包 |
+| D15 | 跑道端灯实现 | 已确认 | 26.7.0 起端灯也用原版方块：`gray_concrete` 长条 0.75×0.25×0.1875 + 2 绿 1 红混凝土灯罩（逐元素从原模型换算，`tools/gen_end_lamp.py`） |
+| D16 | PAPI 实现 | 已确认 | 26.8.0 起 PAPI 灯体 7 块 `gray_concrete` + 4 个混凝土灯头（`white_concrete`/`red_concrete`，scale `[0.6,0.6,0.075]`），**13 种灯全部零资源包**；模组识别契约变更，交接给飞行模拟项目（`docs/PAPI-HANDOFF-26.8.0.md`） |
 
 ---
 

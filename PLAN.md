@@ -12,8 +12,8 @@
 ## 1. 当前状态
 
 - **日期**：2026-12-08
-- **版本**：`26.7.0`（唯一事实源 `VERSION`）
-- **阶段**：**26.7.0 全部 12 种灯零资源包（只剩 PAPI），待实机全量验收 → 决定 PAPI 走向**（Active）
+- **版本**：`26.8.0`（唯一事实源 `VERSION`）
+- **阶段**：**26.8.0 数据包侧 13 种灯全部零资源包；PAPI 模组契约已交接，等模组项目更新后联调**（Active）
 - **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 5 个提交，**未推送**）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py`（生成/自检/原地预览）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
@@ -35,10 +35,11 @@
 ### 待办
 
 - [x] **26.7.0 — 跑道端灯改原版方块**：`gray_concrete` 长条 0.75×0.25×0.1875 + 2 绿（0.1875²×0.0875）+ 1 红（0.25×0.1）灯罩，逐元素从原模型换算（`tools/gen_end_lamp.py`）；`light` 只剩 8（PAPI）。
-- [ ] **26.7.0 实机全量验收**（Active，见 T1）
+- [x] **26.8.0 — PAPI 改原版方块**：灯体 7 块 `gray_concrete` + 4 个 `white/red_concrete` 灯头（0.6×0.6×0.075，中心 y+1.5）；`papi_head_update` 的每 5 tick merge 同步改；`light`/`cave_air` 不再使用。
+- [ ] **26.8.0 实机全量验收**（Active，见 T1）
 - [ ] **跑道端灯全方块化**（T5）
-- [ ] **26.7.0 发布**（T2：打 tag、GitHub Release、推送）
-- [ ] **PAPI 走向**（T4：改原版方块 + 同步模组契约，或维持资源包）
+- [ ] **26.8.0 发布**（T2：打 tag、GitHub Release、推送）
+- [ ] **PAPI 模组侧更新**（T4：契约已交接给 Mcoo-Flight-Simulator，等对方改 `PapiDisplayMixin`）
 - [ ] **跑道端灯比例**（T3：等用户给数字）
 - [ ] **新灯型模板**（T4：item 模型路线，不占档位）
 - [ ] 长期：更多灯光类型（室内/道路/景观）、可能的 PAPI 模组侧常量复核
@@ -73,13 +74,17 @@
 - 改动边界：`end_body_r*.json` / `end_lens_r*.json` + `REQUIREMENTS.md` §3.2 参数表；四朝向与 `end_body_r0==r2` 的复用关系必须保持。
 - **证据**：实机截图 + 更新后的参数表。
 
-### T4 — 新灯型模板（`pending`）
+### T4 — PAPI 模组契约更新（`handoff`，交给 Mcoo-Flight-Simulator）
 
-- 用 `item_display` + CMD 路线新增一种灯（不占 `light` 档位）。
-- 参考 `docs/DISPLAY-RENDERING.md` §4 与 `docs/SIGNAL-LAMP.md`；新 CMD 阈值在 `paper.json` 登记并更新 `REQUIREMENTS.md` §6 的 CMD 表。
-- **证据**：新灯四朝向/回收截图。
+- **已交付**：`docs/PAPI-HANDOFF-26.8.0.md`（新识别条件、逐段代码、双写坑、验证清单），并更新了 `docs/PAPI-MOD-CONTRACT.md`。
+- **对方要改**：`client/src/main/java/dev/betterelytra/mixin/PapiDisplayMixin.java` —— `white_concrete`/`red_concrete` + `scale ≈ (0.6, 0.6, 0.075)`；建议模组版本 `26.3.13 → 26.4.0`。
+- **完成标准**：模组构建通过 + 进游戏确认 4 灯头各自按本地玩家变红白、双人视角独立；证据放模组项目 `tests/`。
+- **注意**：切换后**不再识别 ≤26.7.0 的旧灯头**（`light[8]`/`cave_air`），灯包与模组要配套升级。
 
----
+### T5 — 灯体实体数优化（`pending`，可选）
+
+- PAPI 11 件、端灯 4 件、信号灯 5 件；密集场景若嫌实体多，可考虑合并同材质相邻件（如 PAPI 4 块面板合并成 1 块）。
+- 属于性能优化，不影响功能；优先级低于发布。
 
 ## 4. 里程碑记录
 
@@ -91,7 +96,8 @@
 | 2026-12-07 | 26.4.0 信号灯改混合方案：原版方块结构件 + CMD 灯罩，枢轴式变换（`HYBRID-LAMP.md` §3.1.1），变换与自检改为脚本生成/校验 |
 | 2026-12-08 | 26.5.0 红灯罩改原版方块（`red_concrete` + `brightness`），整灯零资源包；CMD 30 退回预留（D13） |
 | 2026-12-08 | 26.6.0 1–10 号机场灯改原版方块（件表驱动），释放 10 个 `light` 档位 + 两个 `barrier` 状态（D14） |
-| 2026-12-08 | 26.7.0 跑道端灯改原版方块（长条 + 2 绿 1 红灯罩，逐元素生成），`light` 只剩 8（PAPI）；12/13 种灯零资源包 |
+| 2026-12-08 | 26.7.0 跑道端灯改原版方块（长条 + 2 绿 1 红灯罩，逐元素生成），`light` 只剩 8（PAPI） |
+| 2026-12-08 | 26.8.0 PAPI 改原版方块（7 块灯体 + 4 个混凝土灯头）；**13/13 种灯零资源包**、档位全部释放；模组契约交接到飞行模拟项目 |
 | 2026-12-07 | 文档重构为 AGENTS / REQUIREMENTS / PLAN + `docs/DISPLAY-RENDERING.md`；新增 `tools/build.py` 可复现构建 |
 
 ---
@@ -106,4 +112,5 @@
 | 2026-12-08 | `docs/evidence/2026-12-08-signal-concrete-lens.md` | 26.4.0 CMD 玻璃罩 vs 26.5.0 混凝土罩实机对照 + 用户选型 + 新几何 1.1×0.45×0.2925 |
 | 2026-12-08 | `docs/evidence/2026-12-08-airport-lamps-block.md` | 26.6.0 机场灯 1–10 号全方块化：件表、尺寸迭代（灯珠 1→0.5px、底板 0.5→0.375）、档位释放 |
 | 2026-12-08 | `docs/evidence/2026-12-08-end-lamp-block.md` | 26.7.0 跑道端灯全方块化：逐元素件表、灯箱厚度/灯珠位置迭代、`light` 只剩 8 |
+| 2026-12-08 | `docs/evidence/2026-12-08-papi-block.md` | 26.8.0 PAPI 全方块化：灯体 7 件 + 灯头 4 件、`papi_head_update` 双写坑、档位全清 |
 | — | `docs/evidence/README.md` | 证据目录约定与命名规则 |
