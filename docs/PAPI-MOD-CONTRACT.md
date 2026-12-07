@@ -1,6 +1,7 @@
 # 灯光项目 → 飞行模拟模组：PAPI 对接约定
 
-> **26.8.0 契约变更**：识别用的 `block_state` 与 `scale` 都换了（灯头改成原版混凝土方块）。
+> **26.8.0 契约变更（已联调通过）**：识别用的 `block_state` 与 `scale` 都换了（灯头改成原版混凝土方块）。
+> 模组侧 **Mcoo Flight Simulator 26.4.0** 已适配（`PAPI_SCALE (0.6, 0.6, 0.075)`、`white/red_concrete`），2026-12-08 实机联调通过。
 > 完整交接文档（含逐段代码）：`docs/PAPI-HANDOFF-26.8.0.md`。
 > 模组侧实现见 `docs/PAPI-RENDER-HANDOFF.md`（同名文件已放到飞行模拟项目 `docs/` 下）。
 

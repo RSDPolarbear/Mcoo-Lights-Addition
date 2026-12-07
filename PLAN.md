@@ -13,7 +13,7 @@
 
 - **日期**：2026-12-08
 - **版本**：`26.8.0`（唯一事实源 `VERSION`）
-- **阶段**：**26.8.0 数据包侧 13 种灯全部零资源包；PAPI 模组契约已交接，等模组项目更新后联调**（Active）
+- **阶段**：**26.8.0 数据包与模组均已适配并联调通过，待全量验收 → 发布**（Active）
 - **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 5 个提交，**未推送**）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py`（生成/自检/原地预览）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
@@ -74,11 +74,11 @@
 - 改动边界：`end_body_r*.json` / `end_lens_r*.json` + `REQUIREMENTS.md` §3.2 参数表；四朝向与 `end_body_r0==r2` 的复用关系必须保持。
 - **证据**：实机截图 + 更新后的参数表。
 
-### T4 — PAPI 模组契约更新（`handoff`，交给 Mcoo-Flight-Simulator）
+### T4 — PAPI 模组契约更新（`done`，Mcoo-Flight-Simulator 26.4.0）
 
 - **已交付**：`docs/PAPI-HANDOFF-26.8.0.md`（新识别条件、逐段代码、双写坑、验证清单），并更新了 `docs/PAPI-MOD-CONTRACT.md`。
 - **对方要改**：`client/src/main/java/dev/betterelytra/mixin/PapiDisplayMixin.java` —— `white_concrete`/`red_concrete` + `scale ≈ (0.6, 0.6, 0.075)`；建议模组版本 `26.3.13 → 26.4.0`。
-- **完成标准**：模组构建通过 + 进游戏确认 4 灯头各自按本地玩家变红白、双人视角独立；证据放模组项目 `tests/`。
+- **已完成**：模组 `26.4.0`（`PAPI_SCALE (0.6,0.6,0.075)`、`white/red_concrete`），构建产物 `mcoo-flight-simulator-26.4.0+mc26.2.jar`；**用户进服实测通过**（2026-12-08）。
 - **注意**：切换后**不再识别 ≤26.7.0 的旧灯头**（`light[8]`/`cave_air`），灯包与模组要配套升级。
 
 ### T5 — 灯体实体数优化（`pending`，可选）

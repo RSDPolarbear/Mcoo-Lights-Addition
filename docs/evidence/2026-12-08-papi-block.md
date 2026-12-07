@@ -57,6 +57,20 @@ Mcoo-Lights-addition v26.8.0
   resourcepack SHA-1: e2b9f02f754e49353e16215f754cede83362c0bb
 ```
 
+## 模组侧联调（2026-12-08 完成）
+
+`Mcoo Flight Simulator` 按 `docs/PAPI-HANDOFF-26.8.0.md` 完成适配：
+
+| 项 | 值 |
+| :--- | :--- |
+| 模组版本 | `26.4.0`（`client/gradle.properties`） |
+| 识别 scale | `PAPI_SCALE_X/Y/Z = 0.6 / 0.6 / 0.075`，epsilon 0.01 |
+| 颜色状态 | `Blocks.WHITE_CONCRETE` / `Blocks.RED_CONCRETE`（API：`Blocks.CONCRETE.white()/red()`） |
+| 构建产物 | `mcoo-flight-simulator-26.4.0+mc26.2.jar` |
+| 实测 | **用户进服测试成功**（4 灯头随视角变红白） |
+
+模组侧文档 `client/docs/PAPI-RENDER-HANDOFF.md` 已同步。
+
 ## 结论
 
-数据包侧完成，实机外观已由用户确认。剩余：模组侧按交接文档更新 `PapiDisplayMixin`、联调、以及 26.8.0 的全量验收与发布。
+数据包侧与模组侧均已适配并实机联调通过。剩余：26.8.0 全量验收（1–13 号灯 + 回收/隔离）与发布。
