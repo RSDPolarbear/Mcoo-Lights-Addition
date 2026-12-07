@@ -12,9 +12,9 @@
 ## 1. 当前状态
 
 - **日期**：2026-12-08
-- **版本**：`26.8.1`（唯一事实源 `VERSION`）
-- **阶段**：**26.8.1 修完 PAPI 灯头回归；下一步：助航灯 1–12 号外观微调 + 26.8.x 全量验收 → 发布**（Active）
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 13 个提交，**未推送**）
+- **版本**：`26.9.0`（唯一事实源 `VERSION`）
+- **阶段**：**26.9.0 新增 14 号跑道警戒灯（已实机验证转换/回收）；下一步：助航灯 1–12 号外观微调 + 全量验收 → 发布**（Active）
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 15 个提交，**未推送**）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py`（生成/自检/原地预览）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
@@ -37,6 +37,7 @@
 - [x] **26.7.0 — 跑道端灯改原版方块**：`gray_concrete` 长条 0.75×0.25×0.1875 + 2 绿（0.1875²×0.0875）+ 1 红（0.25×0.1）灯罩，逐元素从原模型换算（`tools/gen_end_lamp.py`）；`light` 只剩 8（PAPI）。
 - [x] **26.8.0 — PAPI 改原版方块**：灯体 7 块 `gray_concrete` + 4 个 `white/red_concrete` 灯头（0.6×0.6×0.075，中心 y+1.5）；`papi_head_update` 的每 5 tick merge 同步改；`light`/`cave_air` 不再使用。
 - [x] **26.8.1 — 修 PAPI 灯头回归**：26.8.0 生成的 16 条灯头 summon 把 `airport_papi_i0..i3` 写进了谓词（框上没有这些标签），纸放 PAPI 只剩 7 块灯体。生成器谓词去掉索引标签后重生成，实测 7 体 + 4 头 + 1 交互箱；同时把三个生成器改成可反复 `--write`（不再堆注释/误删别段）。证据 `docs/evidence/2026-12-08-papi-heads-regression.md`。
+- [x] **26.9.0 — 新增跑道警戒灯（14 号）**：黑/黄/黑警示条底座 + 红/黄灯头，全原版方块、5 件 + 1 交互箱；四朝向绕方块竖直中轴旋转（`tools/gen_guard.py` 生成，无 `left_rotation`）。实机探针：转换 5 件齐全、走 `take_lamp_floor` 回收返还 `跑道警戒灯` 纸 + 原框。证据 `docs/evidence/2026-12-08-guard-lamp.md`。
 - [ ] **26.8.0 实机全量验收**（Active，见 T1）
 - [ ] **跑道端灯全方块化**（T5）
 - [ ] **26.8.0 发布**（T2：打 tag、GitHub Release、推送）
@@ -49,25 +50,25 @@
 
 ## 3. Active 阶段任务卡
 
-### T1 — 26.8.x 全量验收（`active`）
+### T1 — 26.9.0 全量验收（`active`）
 
-- **目标**：确认 1–12 号灯（全部原版方块）在游戏内转换/外观/回收/隔离正确；PAPI 行为不变。
-- **前置**：`dist/Mcoo-Lights-addition-26.8.1-{datapack,resourcepack}.zip`。**13 种灯都不需要资源包**（26.8.0 起）。
-- **已验（26.8.1，离线+探针）**：12 个框全部转换，件数与件表一致（立式 3、扁平 2、端灯 4、PAPI 7 体 + 4 头），交互箱各 1；见 `docs/evidence/2026-12-08-papi-heads-regression.md`。
+- **目标**：确认 1–12、14 号灯（全部原版方块）在游戏内转换/外观/回收/隔离正确；PAPI 行为不变。
+- **前置**：`dist/Mcoo-Lights-addition-26.9.0-{datapack,resourcepack}.zip`。**14 种灯都不需要资源包**。
+- **已验（26.8.1 / 26.9.0，探针）**：12 个框全部转换，件数与件表一致（立式 3、扁平 2、端灯 4、PAPI 7 体 + 4 头），交互箱各 1；警戒灯 5 件 + 1 交互箱、`take_lamp_floor` 回收返还纸 + 框。见 `docs/evidence/2026-12-08-papi-heads-regression.md` 与 `docs/evidence/2026-12-08-guard-lamp.md`。
 - **步骤**：
   1. `/reload`，`latest.log` 无 `Failed to load function`；
-  2. 逐种放灯（补给箱 10 张纸 + 端灯 + PAPI）：12 种外观确认（立式柱、扁平 0.375 底板、端灯长条 + 2 绿 1 红、PAPI 4 灯头随高度变红白）；
-  3. 端灯/PAPI **四朝向**：站不同方向放，绿面朝玩家、PAPI 面朝外；
+  2. 逐种放灯（补给箱 10 张纸 + 端灯 + PAPI + 警戒灯）：13 种外观确认（立式柱、扁平 0.375 底板、端灯长条 + 2 绿 1 红、PAPI 4 灯头随高度变红白、警戒灯黑黄黑底座 + 红/黄头）；
+  3. 端灯/PAPI/警戒灯 **四朝向**：站不同方向放，绿面朝玩家、PAPI 面朝外、警戒灯长边随人转；
   4. 右键回收：每盏 2–12 件全部消失，返还纸 + 对应框；
   5. 相邻两格回收隔离 + 天花板框不转换；
-  6. 关掉资源包看 13 种（应完全一致）。
+  6. 关掉资源包看 14 种（应完全一致）。
 - **通过标准**：以上 6 条通过。
-- **失败时**：改 `tools/gen_airport_lamps.py` / `tools/gen_end_lamp.py` / `tools/gen_papi.py` 的件表 → `--write` → 重新构建。
+- **失败时**：改 `tools/gen_airport_lamps.py` / `gen_end_lamp.py` / `gen_papi.py` / `gen_guard.py` 的件表 → `--write` → 重新构建。
 
-### T2 — 26.8.1 发布（`pending`）
+### T2 — 26.9.0 发布（`pending`）
 
 - `python tools/build.py` 重新出包；确认 `VERSION` / `pack.mcmeta` 描述 / dist 名 / `docs/DEPLOY.md` 的 SHA-1 一致。
-- 更新 `README.md`；`git tag v26.8.1`。
+- 更新 `README.md`；`git tag v26.9.0`。
 - 推送 `main`（需用户明确指示），创建 GitHub Release 并附两个 zip。
 
 ### T3 — 跑道端灯比例（`done`，26.7.0 已按新件表落地，见 T1 复验）
@@ -101,6 +102,7 @@
 | 2026-12-08 | 26.7.0 跑道端灯改原版方块（长条 + 2 绿 1 红灯罩，逐元素生成），`light` 只剩 8（PAPI） |
 | 2026-12-08 | 26.8.0 PAPI 改原版方块（7 块灯体 + 4 个混凝土灯头）；**13/13 种灯零资源包**、档位全部释放；模组契约交接到飞行模拟项目 |
 | 2026-12-08 | 26.8.1 修 PAPI 灯头回归（灯头 summon 谓词误含 `airport_papi_i0..i3`）；三个生成器改为可反复 `--write` |
+| 2026-12-08 | 26.9.0 新增 14 号跑道警戒灯（黑黄黑警示条 + 红/黄灯头，5 件 + 交互箱，四朝向绕方块中轴推导） |
 | 2026-12-07 | 文档重构为 AGENTS / REQUIREMENTS / PLAN + `docs/DISPLAY-RENDERING.md`；新增 `tools/build.py` 可复现构建 |
 
 ---
@@ -117,4 +119,5 @@
 | 2026-12-08 | `docs/evidence/2026-12-08-end-lamp-block.md` | 26.7.0 跑道端灯全方块化：逐元素件表、灯箱厚度/灯珠位置迭代、`light` 只剩 8 |
 | 2026-12-08 | `docs/evidence/2026-12-08-papi-block.md` | 26.8.0 PAPI 全方块化：灯体 7 件 + 灯头 4 件、`papi_head_update` 双写坑、档位全清 |
 | 2026-12-08 | `docs/evidence/2026-12-08-papi-heads-regression.md` | 26.8.1 PAPI 灯头回归：现象/根因（谓词误含 `i0..i3`）/修复/探针验证（7 体 + 4 头）、空服挂起坑 |
+| 2026-12-08 | `docs/evidence/2026-12-08-guard-lamp.md` | 26.9.0 新增 14 号跑道警戒灯：件表与四朝向推导、实机转换 5 件、`take_lamp_floor` 回收返还纸 + 框 |
 | — | `docs/evidence/README.md` | 证据目录约定与命名规则 |

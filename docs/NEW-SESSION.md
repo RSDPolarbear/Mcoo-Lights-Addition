@@ -2,13 +2,13 @@
 
 > **用途**：换会话/换人接手时先读这一页，再按下面"先读什么"的顺序补上下文。
 > **维护规则**：每次会话结束（或阶段收尾）原地覆写本文件，只保留"当前有效"的信息；历史过程看 `PLAN.md` 与 `docs/evidence/`。
-> **最后更新**：2026-12-08（26.8.1 修完 PAPI 灯头回归时）
+> **最后更新**：2026-12-08（26.9.0 新增 14 号跑道警戒灯时）
 
 ---
 
 ## 0. 一句话现状
 
-13 种灯**全部改成原版方块拼装**，数据包对自定义模型 / `light` 档位 / `barrier` / `structure_void` / `void_air` / `cave_air` 的引用**全部为 0**；PAPI 的多人各自视角由飞行模拟模组 `26.4.0` 接管，已实机联调通过。
+14 种灯**全部改成原版方块拼装**，数据包对自定义模型 / `light` 档位 / `barrier` / `structure_void` / `void_air` / `cave_air` 的引用**全部为 0**；PAPI 的多人各自视角由飞行模拟模组 `26.4.0` 接管，已实机联调通过。
 
 ## 1. 先读什么
 
@@ -21,10 +21,10 @@
 
 | 项 | 值 |
 | :--- | :--- |
-| 版本 | `26.8.1`（唯一事实源 `VERSION`） |
+| 版本 | `26.9.0`（唯一事实源 `VERSION`） |
 | 工作区 | 见 `git status`（本轮改动已提交） |
 | 与远程 | 本地领先 `origin/main`，**未推送**（推送必须用户明确说"推"） |
-| 产物 | `dist/Mcoo-Lights-addition-26.8.1-{datapack,resourcepack}.zip`，资源包 SHA-1 `e2b9f02f754e49353e16215f754cede83362c0bb`（资源包内容未变） |
+| 产物 | `dist/Mcoo-Lights-addition-26.9.0-{datapack,resourcepack}.zip`，资源包 SHA-1 `e2b9f02f754e49353e16215f754cede83362c0bb`（资源包内容未变） |
 
 ### 2.1 这一轮改了什么（26.4.0 → 26.8.0）
 
@@ -36,6 +36,7 @@
 | 26.7.0 | 跑道端灯改原版方块（长条 + 2 绿 1 红灯罩，四朝向逐元素生成） |
 | 26.8.0 | PAPI 改原版方块（7 块灯体 + 4 个混凝土灯头）；**13/13 零资源包、档位全清** |
 | 26.8.1 | 修 PAPI 灯头回归：灯头 summon 谓词误含 `airport_papi_i0..i3`，纸放 PAPI 只剩 7 块灯体；三个生成器改为可反复 `--write` |
+| 26.9.0 | 新增 **14 号跑道警戒灯**（黑黄黑警示条 + 红/黄灯头，5 件 + 1 交互箱，四朝向绕方块中轴）；回收返还对应纸 |
 
 ### 2.2 资源包的现状（待决策）
 
@@ -45,8 +46,8 @@
 ## 3. 当前任务（优先级从高到低）
 
 1. **助航灯光继续微调（当前主线）** —— 用户正在调 1–12 号外观，件表驱动；改完跑生成器 + 测试服 `reload` 原地看。
-2. **T1 26.8.1 全量验收** —— 13 种灯逐个放 / 右键回收 / 相邻隔离 / 天花板保护，并**关掉资源包复看**（现在 13 种都不该受影响）。转换与件数已探针验过（`docs/evidence/2026-12-08-papi-heads-regression.md`），回收/隔离仍待实机。
-3. **T2 发布** —— `python tools/build.py` → `git tag v26.8.1` → Release 文案（推送等用户点头）。
+2. **T1 26.9.0 全量验收** —— 14 种灯逐个放 / 右键回收 / 相邻隔离 / 天花板保护，并**关掉资源包复看**（现在 14 种都不该受影响）。转换与件数已探针验过（`docs/evidence/2026-12-08-papi-heads-regression.md`），回收/隔离仍待实机。
+3. **T2 发布** —— `python tools/build.py` → `git tag v26.9.0` → Release 文案（推送等用户点头）。
 4. **公路信号灯（13 号）** —— 用户明确说"先放放"，冻结不动。
 5. **PAPI 模组契约** —— 已完成（模组 26.4.0 联调通过），除非再改几何才需要重新交接。
 
@@ -59,6 +60,7 @@
 | `gen_airport_lamps.py` | 1–10 号机场灯（立式 3 + 扁平 7）件表 + `--write` |
 | `gen_end_lamp.py` | 跑道端灯：逐元素读 `end_lens_r*.json` + `--write`（可重复执行） |
 | `gen_papi.py` | PAPI：灯体 7 件（读 `papi_body.json`）+ 灯头 4 件 + `--write` |
+| `gen_guard.py` | 跑道警戒灯（14 号）：警示条 + 双灯头，四朝向绕方块中轴旋转 + `--write` |
 | `proto_signal_block.py` | 信号灯：枢轴式公式 + `--write`；`--at X Y Z --facing N --out 文件` 原地预览 |
 | `check_transforms.py` | 解析数据包文本，独立重算信号灯四朝向包围盒 |
 | `build.py` | 校验 JSON（含 BOM）/ `pack_format` / 函数引用 → 出 dist 两个 zip → 打印资源包 SHA-1 |
@@ -68,6 +70,7 @@
 ```powershell
 python tools\build.py                 # 全部校验 + 出包
 python tools\gen_papi.py --check      # 只自检件表
+python tools\gen_guard.py --check     # 只自检件表
 python tools\gen_airport_lamps.py --check
 python tools\check_transforms.py
 ```
@@ -102,7 +105,7 @@ Start-Process -FilePath "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java
 
 停止：`python rcon.py "stop"`（会正常存档退出）。
 
-展示台：出生点平台 `y=100`，`tag=airport_showcase`（10 种机场灯 + 4 朝向端灯 + 1 台 PAPI），补给箱 `(-2,100,3)` 里有 10 张灯纸 + 框。
+展示台：出生点平台 `y=100`，`tag=airport_showcase`（10 种机场灯 + 4 朝向端灯 + 1 台 PAPI；14 号警戒灯自己改名放），补给箱 `(-2,100,3)` 里有 10 张灯纸 + 框。
 
 ## 6. 已知坑（都踩过，别再踩）
 
@@ -114,7 +117,7 @@ Start-Process -FilePath "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java
 6. 灯罩全亮靠实体 NBT `brightness:{block:15,sky:15}`（只影响渲染、不照明）；灯体/底座不设 brightness，跟随环境光。
 7. **测试服空服 60 秒会暂停 tick**（`server.properties` 的 `pause-when-empty-seconds=60`）：没人在线时用 RCON 放展示框不会自动转换。要么让玩家进服，要么手动 `function airport:tick` 触发一次。（26.8.1 排 PAPI 灯头问题时差点被它骗过去。）
 8. **生成器 summon 谓词只能看展示框上的标签**：`airport_papi_i0..i3` 是召唤出来的灯头自己带的（给 `papi_head_update` 用），写进 `if entity @s[...]` 会导致一个都不召唤——26.8.0 的 PAPI 灯头回归就是这么来的。
-9. 三个生成器（`gen_airport_lamps` / `gen_end_lamp` / `gen_papi`）现在**任意顺序反复 `--write` 都是 no-op**，改外观可以放心多跑几遍；不要再手改 `convert_now.mcfunction` 里的数值，也不要手删它里面的注释。
+9. 四个生成器（`gen_airport_lamps` / `gen_end_lamp` / `gen_papi` / `gen_guard`）现在**任意顺序反复 `--write` 都是 no-op**，改外观可以放心多跑几遍；不要再手改 `convert_now.mcfunction` 里的数值，也不要手删它里面的注释。
 
 ## 7. 工作偏好
 

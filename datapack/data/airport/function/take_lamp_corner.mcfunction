@@ -14,6 +14,8 @@ execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_l
 execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_green_center,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="绿色滑行道中线灯"] 1
 execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_red_end,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="跑道端灯"] 1
 
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_guard,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="跑道警戒灯"] 1
+
 execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_yellow_retil,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="快速出口滑行道指示灯"] 1
 
 execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_white_tdz,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="跑道接地带灯"] 1
