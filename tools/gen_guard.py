@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""跑道警戒灯（14 号）：黄黑条纹底座 + 红/黄两个灯头，全原版方块。
+"""跑道警戒灯（14 号）：黄黑条纹底座 + 两个黄灯头交替闪，全原版方块。
 
 用法：
     python tools/gen_guard.py            # 预览件表与四朝向包围盒
@@ -22,9 +22,10 @@
 
 件表（r0）
 ----------
-底座：黑/黄/黑 三条警示条，各 0.25 × 0.125 × 0.375（长边沿 X，总长 0.75，高 0.125）
-灯头：红、黄各 1 个，0.1875 × 0.125 × 0.1875，坐在两条黑条顶上（y 0.125..0.25）
-整灯：0.75 × 0.25 × 0.375，5 件 + 1 交互箱；全部在 0..1 格内（回收半径 0.2 安全）
+底座：黑/黄/黑 三条警示条，各 0.25 × 0.0625 × 0.375（长边沿 X，总长 0.75，高 0.0625）
+灯头：两个都是黄灯，0.1875 × 0.0625 × 0.1875，坐在两条黑条顶上（y 0.0625..0.125）
+      召唤时分别打 airport_guard_a / airport_guard_b，`guard_blink` 靠这两个标签错相闪
+整灯：0.75 × 0.125 × 0.375，5 件 + 1 交互箱；全部在 0..1 格内（回收半径 0.2 安全）
 """
 
 import io
@@ -46,13 +47,15 @@ GUARD_COMMENTS = set(BODY_COMMENT + LENS_COMMENT)
 CENTER = (0.5, 0.5)
 MARK = ("airport_kind_guard", "airport_light_guard")  # 用于定位/清理本生成器负责的行
 
-# 基准朝向件表：[(方块, 尺寸, 件心, 角色)]；角色 = "body" / "head"
+# 基准朝向件表：[(方块, 尺寸, 件心, 角色, 灯头编号)]；角色 = "body" / "head"
+# 26.10.0：两个灯头都改黄灯，交替闪（airport_guard_a / _b 标签驱动 guard_blink）
+# 26.10.0 同时压扁：底座 0.125→0.0625、灯头 0.125→0.0625，总高 0.25→0.125（footprint 不变）
 PIECES_R0 = [
-    ("minecraft:black_concrete", (0.25, 0.125, 0.375), (0.25, 0.0625, 0.5), "body"),
-    ("minecraft:yellow_concrete", (0.25, 0.125, 0.375), (0.5, 0.0625, 0.5), "body"),
-    ("minecraft:black_concrete", (0.25, 0.125, 0.375), (0.75, 0.0625, 0.5), "body"),
-    ("minecraft:red_concrete", (0.1875, 0.125, 0.1875), (0.3125, 0.1875, 0.5), "head"),
-    ("minecraft:yellow_concrete", (0.1875, 0.125, 0.1875), (0.6875, 0.1875, 0.5), "head"),
+    ("minecraft:black_concrete", (0.25, 0.0625, 0.375), (0.25, 0.03125, 0.5), "body", ""),
+    ("minecraft:yellow_concrete", (0.25, 0.0625, 0.375), (0.5, 0.03125, 0.5), "body", ""),
+    ("minecraft:black_concrete", (0.25, 0.0625, 0.375), (0.75, 0.03125, 0.5), "body", ""),
+    ("minecraft:yellow_concrete", (0.1875, 0.0625, 0.1875), (0.3125, 0.09375, 0.5), "head", "a"),
+    ("minecraft:yellow_concrete", (0.1875, 0.0625, 0.1875), (0.6875, 0.09375, 0.5), "head", "b"),
 ]
 
 ROT_ANGLE = {0: 0.0, 90: -90.0, 180: 180.0, 270: 90.0}  # 与 convert_end_red 的 yaw 分档一致
@@ -79,13 +82,13 @@ def rotate_point(x, z, deg):
 
 
 def rotated(rot):
-    """返回该朝向的件表：[(方块, 尺寸, 件心, 角色)]"""
+    """返回该朝向的件表：[(方块, 尺寸, 件心, 角色, 灯头编号)]"""
     out = []
     swap = rot in (90, 270)
-    for block, size, center, role in PIECES_R0:
+    for block, size, center, role, key in PIECES_R0:
         x, z = rotate_point(center[0], center[2], ROT_ANGLE[rot])
         size_rot = (size[2], size[1], size[0]) if swap else size
-        out.append((block, size_rot, (x, center[1], z), role))
+        out.append((block, size_rot, (x, center[1], z), role, key))
     return out
 
 
@@ -103,7 +106,7 @@ def body_lines():
     out = []
     for rot in (0, 90, 180, 270):
         for src in ("glow", "plain"):
-            for block, size, center, role in rotated(rot):
+            for block, size, center, role, _key in rotated(rot):
                 if role != "body":
                     continue
                 out.append(summon(f"tag=airport_kind_guard,tag=airport_rot_{rot},tag=airport_src_{src}",
@@ -115,18 +118,20 @@ def body_lines():
 def lens_lines():
     out = []
     for rot in (0, 90, 180, 270):
-        for block, size, center, role in rotated(rot):
+        for block, size, center, role, key in rotated(rot):
             if role != "head":
                 continue
+            # airport_guard_a / _b：guard_blink 靠它让两个灯头错相闪；airport_light_guard 用于回收还纸
             out.append(summon(f"tag=airport_kind_guard,tag=airport_rot_{rot}",
-                              block, size, center, HEAD_TAGS + [f"airport_rot_{rot}"], True))
+                              block, size, center,
+                              HEAD_TAGS + [f"airport_guard_{key}", f"airport_rot_{rot}"], True))
     return out
 
 
 def bbox(pieces):
     lo = [1e9] * 3
     hi = [-1e9] * 3
-    for _, size, center, _ in pieces:
+    for _, size, center, _, _key in pieces:
         for i in range(3):
             lo[i] = min(lo[i], center[i] - size[i] / 2)
             hi[i] = max(hi[i], center[i] + size[i] / 2)
@@ -142,7 +147,7 @@ def check():
             errors.append(f"rot_{rot}: 超出本格（回收半径 0.2 会误删邻居）")
         if abs(lo[1]) > 1e-9:
             errors.append(f"rot_{rot}: 底座没贴地 (y0={lo[1]:.4f})")
-        for block, size, center, role in rotated(rot):
+        for block, size, center, role, _key in rotated(rot):
             if min(size) <= 0:
                 errors.append(f"rot_{rot}: {block} 尺寸非法")
     if errors:

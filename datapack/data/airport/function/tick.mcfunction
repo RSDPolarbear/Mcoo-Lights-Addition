@@ -15,4 +15,6 @@ execute as @e[type=minecraft:glow_item_frame,nbt={Facing:5b,Item:{id:"minecraft:
 # PAPI 每 5 tick 更新一次
 scoreboard players add #pt airport.papi 1
 execute if score #pt airport.papi matches 5.. run function airport:papi_tick
+# 跑道警戒灯交替闪：同一 5 tick 节拍；场上没有警戒灯就直接跳过（标签+limit=1 预过滤）
+execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_guard_a,limit=1] run function airport:guard_blink
 execute if score #pt airport.papi matches 5.. run scoreboard players set #pt airport.papi 0

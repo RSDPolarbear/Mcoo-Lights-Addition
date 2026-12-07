@@ -108,6 +108,28 @@ def check_pickup_tags():
     return errors
 
 
+def check_data_merge_target():
+    """`data merge entity` 只接受单个实体：目标不是 @s 会在解析期整段函数加载失败。
+
+    这条错误不会在别处报，只会让函数"凭空消失"（Unknown function），所以进构建校验。
+    """
+    errors = []
+    func_dir = os.path.join(DATAPACK, "data", "airport", "function")
+    pattern = re.compile(r"data merge entity (\S+)")
+    for name in sorted(os.listdir(func_dir)):
+        if not name.endswith(".mcfunction"):
+            continue
+        with open(os.path.join(func_dir, name), encoding="utf-8") as f:
+            for lineno, line in enumerate(f, 1):
+                if line.lstrip().startswith("#"):
+                    continue
+                for m in pattern.finditer(line):
+                    if m.group(1) != "@s":
+                        errors.append(f"{name}.mcfunction:{lineno}: data merge entity 的目标是 "
+                                      f"{m.group(1)}，只允许 @s（多目标会解析失败）")
+    return errors
+
+
 def check_zip_slash(path):
     if not os.path.exists(path):
         return []
@@ -143,12 +165,13 @@ def main():
     version = read_version()
     print(f"Mcoo-Lights-addition v{version}")
 
-    errors = check_json() + check_pack_mcmeta() + check_function_refs() + check_pickup_tags()
+    errors = (check_json() + check_pack_mcmeta() + check_function_refs()
+              + check_pickup_tags() + check_data_merge_target())
     if errors:
         for e in errors:
             print("  ERROR", e)
         sys.exit(1)
-    print("  校验通过：JSON / pack.mcmeta / 函数引用 / 回收标签")
+    print("  校验通过：JSON / pack.mcmeta / 函数引用 / 回收标签 / data merge 目标")
 
     if check_only:
         return

@@ -10,3 +10,7 @@ scoreboard players set #k46 airport.papi 647
 scoreboard players set #k14 airport.papi 60
 scoreboard players set #k02 airport.papi 1
 scoreboard players set #pt airport.papi 0
+
+# 跑道警戒灯的交替闪计数器（guard_blink）
+scoreboard objectives add airport.guard dummy
+scoreboard players set #gb airport.guard 0
