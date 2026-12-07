@@ -30,6 +30,3 @@ kill @e[type=minecraft:block_display,tag=airport_papi_head,distance=..4.6]
 # 删除这盏灯的灯体/灯罩
 kill @e[type=minecraft:block_display,tag=airport_lamp,distance=..0.2]
 playsound minecraft:block.iron_door.close master @s ~ ~ ~ 0.6 1.4
-execute if entity @e[type=minecraft:item_display,tag=airport_signal_v1,distance=..1.2] run give @s minecraft:paper[minecraft:custom_name="公路-机动车灯红"] 1
-kill @e[type=minecraft:item_display,tag=airport_signal_v1,distance=..1.2]
-kill @e[type=minecraft:interaction,tag=airport_signal_interact,distance=..1.2]

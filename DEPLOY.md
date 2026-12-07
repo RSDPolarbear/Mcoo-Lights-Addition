@@ -7,10 +7,10 @@
 
 ## 1. 数据包（服务端）
 
-1. 把 `dist/Mcoo-Lights-addition-26.1.0-datapack.zip` 上传到服务器的**主世界**目录：
+1. 把 `dist/Mcoo-Lights-addition-26.3.0-datapack.zip` 上传到服务器的**主世界**目录：
 
    ```
-   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.1.0-datapack.zip
+   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.3.0-datapack.zip
    ```
 
    （直接放 zip 即可，不用解压。服务器用的是哪个世界目录，就放哪个。）
@@ -27,11 +27,11 @@
    /datapack list
    ```
 
-   能看到 `file/Mcoo-Lights-addition-26.1.0-datapack.zip` 且状态 enabled 就行。
+   能看到 `file/Mcoo-Lights-addition-26.3.0-datapack.zip` 且状态 enabled 就行。
    没有的话手动启用：
 
    ```
-   /datapack enable "file/Mcoo-Lights-addition-26.1.0-datapack.zip"
+   /datapack enable "file/Mcoo-Lights-addition-26.3.0-datapack.zip"
    ```
 
 4. 检查控制台有没有 `Failed to load function airport:...`，有的话说明包没装完整。
@@ -44,13 +44,13 @@
 
 ### 方式 A：服务器统一下发（推荐）
 
-1. 把 `dist/Mcoo-Lights-addition-26.1.0-resourcepack.zip` 上传到能公网访问的地址（对象存储、GitHub Release、自己的 HTTP 服务器都行），拿到一个**直链**。
+1. 把 `dist/Mcoo-Lights-addition-26.3.0-resourcepack.zip` 上传到能公网访问的地址（对象存储、GitHub Release、自己的 HTTP 服务器都行），拿到一个**直链**。
 
 2. 修改服务器的 `server.properties`：
 
    ```properties
-   resource-pack=https://你的地址/Mcoo-Lights-addition-26.1.0-resourcepack.zip
-   resource-pack-sha1=a37872f8662ff1616b1023e8930bf30c74e7e21c
+   resource-pack=https://你的地址/Mcoo-Lights-addition-26.3.0-resourcepack.zip
+   resource-pack-sha1=31d436033debe7560e17c862161049389689f77d
    resource-pack-prompt={"text":"原版灯光扩展（灯具模型）"}
    require-resource-pack=true
    ```
@@ -58,7 +58,7 @@
    - `resource-pack-sha1` 必须和 zip 的 SHA-1 **完全一致**（小写十六进制）。
      重新打包后它会变，要重新算：
      ```powershell
-     (Get-FileHash .\Mcoo-Lights-addition-26.1.0-resourcepack.zip -Algorithm SHA1).Hash.ToLower()
+     (Get-FileHash .\Mcoo-Lights-addition-26.3.0-resourcepack.zip -Algorithm SHA1).Hash.ToLower()
      ```
    - `require-resource-pack=true` 会踢掉拒绝资源包的玩家（保证所有人看到一致效果）；
      不想强制就设 `false`，但要公告让玩家自己装。

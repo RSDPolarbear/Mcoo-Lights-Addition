@@ -2,7 +2,7 @@
 
 纯原版客户端（不需要装 mod）：**资源包**（模型/贴图）+ **数据包**（把展示框换成灯具）。
 
-目前包含**机场灯光**一套（10 种），后续会继续扩展其它类型的灯光（室内、道路、景观等），命名空间仍为 irport（历史原因，不影响使用）。
+目前包含**机场灯光**一套（11 种，含 PAPI）+ **墙面信号灯** 1 种（公路-机动车灯红），后续会继续扩展其它类型的灯光（室内、道路、景观等），命名空间仍为 irport（历史原因，不影响使用）。
 
 ## 机场灯光（第一批，10 种）
 
@@ -20,8 +20,11 @@
 | `跑道接地带灯` | 扁平 | 4×4 白 |
 | `侧边短排灯` | 扁平 | 4×4 红 |
 | `跑道端灯` | 长条（柱脚 + 立柱 + 横条 + 盖顶） | 北侧 2 绿 / 南侧 1 红 |
+| `公路-机动车灯红` | 墙面横向三灯罩 | 红灯亮（自发光） |
 
 端灯会**自动朝向**放下的玩家：绿灯面朝你（四个朝向各有一套预旋转模型）。
+
+`公路-机动车灯红` 只能贴在**墙上**（Facing 2/3/4/5），灯面自动朝外；贴在**天花板朝下**的框里不转换。渲染用 `item_display` + 物品模型，不占方块模型档位，实现细节见 `docs/SIGNAL-LAMP.md`。
 
 > 灯罩尺寸约定：**进近灯光**用大灯罩（4×4，从天上看得清）；**跑道面/地面灯具**用小灯罩（2×2，够用不抢眼）。
 
@@ -31,7 +34,7 @@
 2. 把纸放进**朝上**的展示框（`Facing=1`，即平放在地面）。
 3. 下一个游戏刻：框消失，原地出现灯具。
 4. 对着灯**右键**：灯消失，纸 + 原来那个展示框一起回到背包（普通框还普通框、发光框还发光框）。
-5. 贴在**墙上 / 天花板**上的框不转换，仍然是框 + 纸。
+5. 贴在**墙上 / 天花板**上的框：普通机场灯不转换，仍然是框 + 纸；只有 `公路-机动车灯红` 会在墙面框里转成信号灯（天花板朝下的框仍不转换）。
 6. 纸本身在任何地方都是普通纸，没有特殊模型。
 
 ## 渲染实现
@@ -87,14 +90,19 @@
 
 ```
 tick
- └ convert_frame            # 读框里的纸名字（字符串/文本组件两种写法都兼容）
-    └ convert_<light>       # 打标签：种类 + 灯型 + 端灯的朝向
-       └ convert_now        # 生成灯体 + 灯罩 + interaction，清空物品，删掉展示框
+ ├ convert_frame            # 地面框：读纸名字（字符串/文本组件两种写法都兼容）
+ │  └ convert_<light>       # 打标签：种类 + 灯型 + 端灯的朝向
+ │     └ convert_now        # 生成灯体 + 灯罩 + interaction，清空物品，删掉展示框
+ └ convert_frame_wall       # 墙面框（Facing 2/3/4/5）：只认「公路-机动车灯红」
+    └ convert_sig1          # 打 airport_signal_v1 标签
+       └ convert_now        # 生成 1 个 item_display + 1 个 interaction
 
 take_lamp                   # 右键实体时触发（advancement 过滤 entity_type=interaction）
  └ take_lamp_ray            # 从视线点找最近的 interaction
-    └ take_lamp_step        # 删掉该 interaction，align xyz 对齐到方块角
-       └ take_lamp_corner   # 按标签还纸/还框，删掉该格 0.2 内的灯体灯罩
+    └ take_lamp_step        # 按交互箱上的 airport_signal_interact 分流
+       ├ take_signal        # 信号灯：align 到方块角，按 0.1 精确还纸/还框/删除
+       └ take_lamp_floor    # 普通灯：删交互箱 → align → take_lamp_corner
+          └ take_lamp_corner   # 按标签还纸/还框，删掉该格 0.2 内的灯体灯罩
 ```
 
 ## 目录
@@ -102,16 +110,17 @@ take_lamp                   # 右键实体时触发（advancement 过滤 entity_
 ```
 resourcepack/
   pack.mcmeta                                       pack_format 88
-  assets/airport/models/block/*.json                灯体/灯罩模型
+  assets/airport/models/block/*.json                灯体/灯罩模型（方块）
+  assets/airport/models/item/*.json                 物品模型（信号灯、灯罩）
   assets/airport/textures/block/*.png               64×64 贴图
   assets/minecraft/blockstates/{light,barrier,structure_void}.json
+  assets/minecraft/items/paper.json                 paper 的 CMD 分派（20 = 信号灯）
 datapack/
   pack.mcmeta                                       pack_format 107 / [107,1]
   data/minecraft/tags/function/tick.json
   data/airport/function/*.mcfunction                转换 / 回收逻辑
   data/airport/advancement/pickup_lamp.json         右键 interaction 触发回收
-dist/airport-lights-clean-resourcepack.zip
-dist/airport-lights-clean-datapack.zip
+dist/Mcoo-Lights-addition-<版本>-{resourcepack,datapack}.zip
 ```
 
 ## 仓库
@@ -146,14 +155,25 @@ dist/airport-lights-clean-datapack.zip
 - 端灯朝向在转换瞬间由最近的玩家决定，放下后转不了。
 - 载体方块档位有限：`light` 16 个 level（已用 14 个，剩 5、8）+ barrier 2 个 + structure_void 1 个。
   再加灯要先用掉剩余档位，或再找一个不可见方块当载体。
+- 信号灯走 item 模型（CMD 20），**不占档位**；但只能装在墙面，灯宽 1.1 格会伸出所在方块。
 
 ## 扩展方式（加灯型/颜色）
+
+**A. 方块模型（占档位，适合地面/机场灯）**
 
 1. 加贴图（`lens_<color>_top/side.png`，64×64）。
 2. 加模型（灯体 + 灯罩，灯罩必须单独一个模型）。
 3. 在对应 blockstate 里占一个空闲档位。
 4. 数据包：`convert_frame` 加名字判断 → 新建 `convert_<name>` 打标签 → `convert_now` 加对应的灯体/灯罩 summon
    → `take_lamp_corner` 加对应的还纸分支。
+
+**B. 物品模型（不占档位，适合任意朝向/墙面灯）**
+
+1. 在 `assets/airport/models/item/` 建模型，像素坐标 ×16（1 格 = 16）。
+2. `assets/minecraft/items/paper.json` 里加一个 `range_dispatch` 阈值（如 CMD 20）。
+3. 数据包：`item_display` 的 item 写 `custom_model_data {floats:[阈值]}`，变换按 `docs/SIGNAL-LAMP.md` 的公式算。
+4. 回收时该 `item_display` 的实体位置在方块角，按 0.1 格删除即可。
+
 ## 版本规则
 
 版本号格式 `YY.F.B`：
@@ -175,9 +195,11 @@ dist/airport-lights-clean-datapack.zip
 26.1.1   修了一个 bug
 26.2.1   又加了一种灯（F 累加，B 保持）
 26.2.2   又修了一个 bug
+26.3.0   新增公路-机动车灯红（墙面信号灯，item 模型 + 四朝向）
 27.0.0   2027 年第一版（F、B 归零）
 ```
 
 26.2.2   修复灯体被统一放大 1.6667 倍的问题（该缩放只应作用于 PAPI）
+26.3.0   新增公路-机动车灯红（墙挂信号灯，item_display + CMD 模型，不占方块档位）
 
-当前版本：**26.2.2**。
+当前版本：**26.3.0**。

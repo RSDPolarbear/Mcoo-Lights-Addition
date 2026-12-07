@@ -14,7 +14,7 @@
         "west": { "uv": [0,0,16,16], "texture": "#body" },
         "east": { "uv": [0,0,16,16], "texture": "#body" }
       } },
-    { "from": [3.6,-2,-2.4], "to": [7.6,2,-1.5], "shade": false, "faces": {
+    { "from": [3.6,-2,-2.4], "to": [7.6,2,-1.5], "shade": false, "light_emission": 15, "faces": {
         "down": { "uv": [0,0,16,16], "texture": "#lens_red" },
         "up": { "uv": [0,0,16,16], "texture": "#lens_red" },
         "north": { "uv": [0,0,16,16], "texture": "#lens_red" },

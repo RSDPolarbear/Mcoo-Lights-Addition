@@ -1,11 +1,12 @@
-# STATUS — 原版灯光扩展 (Mcoo-Lights-addition) v26.2.2
+# STATUS — 原版灯光扩展 (Mcoo-Lights-addition) v26.3.0
 
-更新时间：2026-12-06
+更新时间：2026-12-07
 
-## 灯具清单（11 种）
+## 灯具清单（12 种）
 
 白色跑道边线灯、黄色跑道边线灯、蓝色滑行道边线灯、白色跑道中线灯、红色跑道中线灯、
-绿色滑行道中线灯、快速出口滑行道指示灯、跑道接地带灯、侧边短排灯、进近中线灯、跑道端灯、PAPI灯
+绿色滑行道中线灯、快速出口滑行道指示灯、跑道接地带灯、侧边短排灯、进近中线灯、跑道端灯、PAPI灯、
+公路-机动车灯红（墙面信号灯）
 
 ## PAPI 灯（最终参数）
 
@@ -44,6 +45,16 @@
 - 阈值：`6.2 / 4.6 / 1.4 / -0.2`（度）
 - 注入点：`Display$BlockDisplay.blockRenderState()`
 
+## 信号灯（公路-机动车灯红）
+
+- 墙面展示框（Facing 2/3/4/5）专用；天花板朝下的框不转换
+- **整灯 1 个 `item_display`**：paper + CMD 20 → `airport:item/item_vehicle_red`
+- 红灯罩 `light_emission: 15`（自发光），外壳跟随环境光，不需要 `brightness` 覆盖
+- 模型 1.1 × 0.45 × 0.1875 格，不占 `light`/`barrier` 档位
+- 变换：`T = C − R·(0.5,−0.5,0.5)`，`C = (0.5,0.5,0.5) − 0.386·d`
+- 四朝向参数与推导见 `docs/SIGNAL-LAMP.md`
+- 点击箱放在灯心（1.2 × 0.5），回收按方块角 0.1 格精确删除
+
 ## 已修复的问题
 
 - `summon` 时 `transformation` 会被重置 → 必须先 summon 再 `data merge`
@@ -58,6 +69,7 @@
 - 灯罩（light level）：1,2,3,4,6,7,9,10,11,12,13,14,15；空余 5、0
 - 灯体：`barrier`（2 态）、`structure_void`、`void_air`（PAPI）
 - 灯头：`light[8]`（白）、`cave_air`（红）
+- 信号灯：**不占档位**（item 模型 CMD 20）
 
 ## 已知限制
 
@@ -65,15 +77,18 @@
 - PAPI 灯排 7.5 格加宽方案已尝试并回退（Z 对齐问题），当前 5 格为稳定版
 - 模组远距离放大：已决定不做
 - 多人时数据包只能跟最近玩家；装了模组的玩家各自独立
+- 信号灯只能装在墙面（水平四向），天花板朝下的框不转换；灯宽 1.1 格，会伸出所在方块
 
 ## 待办
 
+- 信号灯四朝向游戏内验证（贴墙、回收、相邻不误伤）
 - 跑道端灯比例（底座长度/宽度、灯罩大小与间距）——等用户给数字
-- 可能新增灯型（需先解决档位容量）
+- 可能新增灯型（改用 item 模型 CMD 分派后不再受档位限制）
 - 推 GitHub（等用户指示）
 
 ## 文件
 
 - 工程：`E:\Harness\airport-lights-26.2-clean\`
-- 产物：`dist\Mcoo-Lights-addition-26.2.0-{resourcepack,datapack}.zip`
+- 产物：`dist\Mcoo-Lights-addition-26.3.0-{resourcepack,datapack}.zip`
 - 模组对接：`docs\PAPI-MOD-CONTRACT.md`、`docs\PAPI-RENDER-HANDOFF.md`
+- 信号灯：`docs\SIGNAL-LAMP.md`
