@@ -196,7 +196,7 @@ execute if entity @s[tag=airport_kind_obstruction] align xyz run summon minecraf
 # 直升机坪灯（airport_kind_helipad）：绕 Y 轴对称，无需旋转
 execute if entity @s[tag=airport_kind_helipad,tag=airport_src_glow] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:gray_concrete"},Tags:["airport_lamp","airport_body","airport_src_glow"],transformation:{translation:[0.375f,0f,0.375f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.25f,0.03125f,0.25f]},view_range:4.0f}
 execute if entity @s[tag=airport_kind_helipad,tag=airport_src_plain] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:gray_concrete"},Tags:["airport_lamp","airport_body","airport_src_plain"],transformation:{translation:[0.375f,0f,0.375f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.25f,0.03125f,0.25f]},view_range:4.0f}
-execute if entity @s[tag=airport_kind_helipad] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:lime_concrete"},Tags:["airport_lamp","airport_lens","airport_light_helipad"],transformation:{translation:[0.40625f,0.03125f,0.40625f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.1875f,0.09375f,0.1875f]},brightness:{block:15,sky:15},view_range:4.0f}
+execute if entity @s[tag=airport_kind_helipad] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:lime_concrete"},Tags:["airport_lamp","airport_lens","airport_light_helipad"],transformation:{translation:[0.40625f,0.03125f,0.40625f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.1875f,0.0625f,0.1875f]},brightness:{block:15,sky:15},view_range:4.0f}
 # ---- 扩展灯结束 ----
 
 # 点击箱：普通灯在格子中心（0.5 格小箱）；信号灯另有一套（见下）
