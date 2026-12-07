@@ -43,6 +43,7 @@
 - [x] **26.11.0 — 新增 15–17 号**：跑道入口翼排灯（3 件：复用端灯长条灯体 + 单侧 2 绿珠，四朝向）、障碍灯（3 件，杆顶红**正方体** 0.375³，**慢闪 30 闪/分钟**）、直升机坪灯（2 件，绿）；`gen_extra_lamps.py` 在 `convert_now` 里独占一段区域，五个生成器任意顺序 `--write` 都是 no-op。实机：三盏转换件数/几何正确、回收各还 1 纸。证据 `docs/evidence/2026-12-08-extra-lamps.md`、`docs/evidence/2026-12-08-obstruction-blink.md`。
 - [x] **26.12.0 — 坪灯双色**：17 号改名 `绿色直升机坪灯`；新增 **18 号 `白色直升机坪灯`**（同几何、只换灯罩混凝土色，各自独立灯罩标签 → 回收还各自的纸）。实机：两盏转换各 2 件、回收各还 1 纸。证据 `docs/evidence/2026-12-08-helipad-white.md`。
 - [ ] **26.12.0 实机全量验收**（Active，见 T1，18 种灯）
+- [ ] **夜间/雨天自动亮灯**（`deferred`）—— 用户明确"先不做、保持常亮，以后再说"。可行性已实测：光照谓词 + `weather_check` 组合谓词可覆盖夜晚/遮挡/雨/雷雨；**普通下雨不降服务端光照**、雷雨降 4 档。方案与实测数据见 `docs/evidence/2026-12-08-light-weather-probe.md`。
 - [ ] **跑道端灯全方块化**（T5）
 - [ ] **26.12.0 发布**（T2：打 tag、GitHub Release、推送）
 - [ ] **PAPI 模组侧更新**（T4：契约已交接给 Mcoo-Flight-Simulator，等对方改 `PapiDisplayMixin`）
@@ -132,4 +133,5 @@
 | 2026-12-08 | `docs/evidence/2026-12-08-extra-lamps.md` | 26.11.0 新增 15–17 号：三盏件表、`gen_extra_lamps` 区域隔离、实机件数与回收还纸 |
 | 2026-12-08 | `docs/evidence/2026-12-08-obstruction-blink.md` | 26.11.0 障碍灯慢闪：2s 周期选型、`obstruction_blink` 相位、实机亮度采样 |
 | 2026-12-08 | `docs/evidence/2026-12-08-helipad-white.md` | 26.12.0 坪灯双色：17 改名 + 18 新增（同几何换色）、两盏回收各还对应纸 |
+| 2026-12-08 | `docs/evidence/2026-12-08-light-weather-probe.md` | 光照/天气自动亮灯可行性实测（未实现，暂缓）：服务端光照、雨/雷雨差异、`weather_check` 用法与推荐方案 |
 | — | `docs/evidence/README.md` | 证据目录约定与命名规则 |
