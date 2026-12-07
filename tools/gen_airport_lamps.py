@@ -136,33 +136,29 @@ def check():
     print(f"件表自检通过：{len(BODY)} 类灯体、{len(LENS)} 种灯罩，全部贴地且在 0..1 格内")
 
 
-# ---- 写回（按区域整段替换，可反复执行）----
+# ---- 写回（只替换本生成器负责的两段，端灯 / PAPI 段原样保留）----
 def write():
     lines = io.open(CONVERT_NOW, encoding="utf-8").read().splitlines()
     try:
         b_start = next(i for i, l in enumerate(lines) if l.startswith("# 灯体"))
-        b_end = next(i for i, l in enumerate(lines) if "airport_kind_papi" in l)
-        l_start = next(i for i, l in enumerate(lines) if l.startswith("# 灯罩"))
-        l_end = next(i for i, l in enumerate(lines) if l.startswith("# 点击箱"))
+        # 端灯灯体段从它的注释头开始；本生成器到那里就收手，后面整段原样保留
+        body_end = next(i for i, l in enumerate(lines) if i > b_start and l.startswith("# 跑道端灯"))
+        l_start = next(i for i, l in enumerate(lines) if i > body_end and l.startswith("# 灯罩"))
+        lens_end = next(i for i, l in enumerate(lines) if i > l_start and l.startswith("# 跑道端灯"))
+        l_end = next(i for i, l in enumerate(lines) if i > lens_end and l.startswith("# 点击箱"))
     except StopIteration:
-        sys.exit("找不到区域锚点（# 灯体 / airport_kind_papi / # 灯罩 / # 点击箱），未写入")
-    if not (b_start < b_end < l_start < l_end):
+        sys.exit("找不到区域锚点（# 灯体 / # 跑道端灯 / # 灯罩 / # 点击箱），未写入")
+    if not (b_start < body_end < l_start < lens_end < l_end):
         sys.exit("锚点顺序异常，未写入")
-
-    end_body = [l for l in lines[b_start:b_end] if "airport_kind_end" in l]
-    end_lens = [l for l in lines[l_start:l_end] if "airport_light_red_end" in l]
 
     out = (lines[:b_start]
            + BODY_COMMENT_NEW.splitlines() + body_lines()
-           + ["# 跑道端灯：暂留资源包模型（end_body_r0/r1），下一步再改"] + end_body + [""]
-           + lines[b_end:l_start]
+           + lines[body_end:l_start]
            + LENS_COMMENT_NEW.splitlines() + lens_lines()
-           + ["# 跑道端灯灯罩：暂留资源包模型（end_lens_r0..r3）"] + end_lens + [""]
-           + lines[l_end:])
+           + lines[lens_end:])
     io.open(CONVERT_NOW, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
-    print(f"已写入 {os.path.relpath(CONVERT_NOW, ROOT)}："
-          f"灯体 {len(body_lines())} 条（端灯保留 {len(end_body)} 条），"
-          f"灯罩 {len(lens_lines())} 条（端灯保留 {len(end_lens)} 条）")
+    print(f"已写入 {os.path.relpath(CONVERT_NOW, ROOT)}：灯体 {len(body_lines())} 条、"
+          f"灯罩 {len(lens_lines())} 条（端灯 / PAPI 段未改动）")
 
 
 def main():

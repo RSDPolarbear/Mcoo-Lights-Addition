@@ -28,10 +28,11 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | :--- | :--- | :--- | :--- |
 | A 完整 | ✅ | ✅ | 全部灯具正常 |
 | B 只有资源包 | ✅ | ❌ | 原版纸和框正常，不会转换；无副作用 |
-| C 只有数据包 | ❌ | ✅ | 12 种灯光**框消失、原地空白**（实体存在但载体方块无模型）；**唯一的例外是墙面信号灯**（26.5.0 起 4 件全是原版方块，照常显示）——仍**禁止**只发数据包 |
+| C 只有数据包 | ❌ | ✅ | **26.8.0 起 13 种灯全部是原版方块，没资源包也照常显示**（旧的“框消失、原地空白”已不存在）；资源包只剩退役模型资产，作旧存档/截图对照 |
 | D 装了飞行模拟模组 | ✅ | ✅ | PAPI 由客户端按本地玩家计算颜色，服务端只兜底 |
 
-> 例外说明：`公路-机动车灯红` 用 `black/gray/red_concrete` + 实体 `brightness` 全亮，**不引用任何自定义模型或 CMD**，所以没资源包也长得一样。其余 12 种灯（11 种机场灯 + PAPI）都靠资源包重定义 `light` / `barrier` / `structure_void` / `void_air` / `cave_air` 的模型，**仍必须装资源包**。这个例外也是后续新灯型走混合方案（`HYBRID-LAMP.md`）的样板。
+> 说明：26.6.0–26.8.0 把 1–13 号灯逐个改成原版方块后，数据包对自定义模型 / CMD / `light` 档位的引用为 0（§6）。
+> **发布形态仍按 D9 两包齐发**；是否改单端发布（只发数据包）是待决策项，见 `docs/NEW-SESSION.md` §2.2。
 
 - 数据包按世界加载：`world/datapacks/`，`/reload` 或重启生效。
 - 资源包可客户端手动启用，或服务端 `resource-pack=` 下发；建议 `require-resource-pack=true`。
@@ -55,11 +56,11 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | 9 | 侧边短排灯 | 扁平 | `convert_side_row` | 同上 | `red_concrete` 0.25²×0.03125 |
 | 10 | 进近中线灯 | 扁平 | `convert_approach` | 同上 | `white_concrete` 0.25²×0.03125 |
 | 11 | 跑道端灯 | 长条 | `convert_end_red` | `gray_concrete` 长条 0.75×0.25×0.1875（X 向 for r0/r2、Z 向 for r1/r3） | 2 × `lime_concrete` 0.1875²×0.0875（两端）+ 1 × `red_concrete` 0.25×0.1（中间） |
-| 12 | PAPI灯 | 灯排 | `convert_papi` | `void_air` → `papi_body` | `light[8]` 白 / `cave_air` 红 |
+| 12 | PAPI灯 | 灯排 | `convert_papi` | 7 块 `gray_concrete`（底座 / 立柱 / 5 格横梁 / 4 块灯箱面板） | 4 个 `white_concrete` / `red_concrete` 灯头 0.6×0.6×0.075（中心 = 实体 y + 1.5） |
 | 13 | 公路-机动车灯红 | 墙面混合 | `convert_sig1` | 4 × `block_display`（`black_concrete` 外壳 + 2 × `gray_concrete` 灭灯罩 + `red_concrete` 红灯罩） | 灯罩 `brightness` 全亮（原版方块，零资源包） |
 
 > 命名空间固定 `airport`（历史原因，含道路信号灯）。
-> 1–11 号与 13 号**全部为原版方块，不需要资源包**（11 号自 26.7.0 起）；只有 12 号 PAPI 仍用资源包模型（`light[8]`/`cave_air` 是模组识别契约）。
+> **13 种灯全部为原版方块、不需要资源包**（11 号自 26.7.0 起，12 号自 26.8.0 起）；PAPI 灯头的模组识别契约是 `white_concrete`/`red_concrete` + `scale ≈ (0.6, 0.6, 0.075)`（见 `docs/PAPI-MOD-CONTRACT.md`）。
 
 ### 3.2 跑道端灯（朝向由最近的玩家决定）
 
@@ -150,13 +151,13 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 
 ### FR-06 PAPI 模组契约
 
-- 模组客户端识别 `light[8]` / `cave_air` 且 `scale≈1.6667` 的灯头，按本地玩家角度覆盖颜色。
+- 模组客户端识别 `white_concrete` / `red_concrete` 且 `scale ≈ (0.6, 0.6, 0.075)` 的灯头（26.8.0 起），按本地玩家角度覆盖颜色。
 - 阈值、几何、识别 state 变更必须同步 `docs/PAPI-MOD-CONTRACT.md` 与模组侧常量。
 
 ### FR-07 模型档位与扩展
 
-- `light` 16 档已全部分配（§6 表）；新增灯型必须走 `item_display` + CMD（不占档位），或先腾档位。
-- 物品模型分派：`assets/minecraft/items/paper.json` 的 `range_dispatch`，阈值 20 = 信号灯，30/31/32 预留灯罩色。
+- `light` 16 档 + `barrier` 两状态 + `structure_void` / `void_air` / `cave_air` **全部空闲**（§6）；新灯型一律优先原版方块，需要高光/细节时才用 `item_display` + CMD（不占档位）。
+- 物品模型分派（旧资产，数据包已不引用）：`assets/minecraft/items/paper.json` 的 `range_dispatch`，阈值 20 = 信号灯，30/31/32 预留灯罩色。
 
 ### FR-08 打包与版本
 

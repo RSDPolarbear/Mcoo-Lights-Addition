@@ -126,7 +126,9 @@ def head_lines():
         t = tuple(mv(r, tuple(center_local[k] - half[k] for k in range(3)))[i] for i in range(3))
         for i, (x, y, z) in enumerate(HEAD_POS[rot]):
             for color in ("white",):
-                pred = f"tag=airport_kind_papi,tag=airport_papi_rot_{rot},tag=airport_papi_i{i}"
+                # 谓词只能看展示框上的标签：框只有 airport_kind_papi + rot（i0..i3 是给召唤出来的
+                # 灯头自己用的，papi_head_update 靠它算红白）。把它写进谓词会导致一个灯头都不召唤。
+                pred = f"tag=airport_kind_papi,tag=airport_papi_rot_{rot}"
                 out.append(summon(pred, LENS_BLOCK[color], size, t, LENS_ROT[rot],
                                   ["airport_lamp", "airport_lens", "airport_papi_head",
                                    f"airport_papi_i{i}", f"airport_papi_rot_{rot}"], True)
