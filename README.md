@@ -1,6 +1,7 @@
 # Mcoo-Lights-addition — 原版灯光扩展
 
-Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**资源包**（模型/贴图）+ **数据包**（逻辑）。
+Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**数据包**（逻辑）+ **资源包**（旧版模型资产）。
+26.8.0 起 13 种灯全部用原版方块拼装，**只装数据包就能正常显示**。
 
 把纸用铁砧改名，放进物品展示框，原地就会变成一盏灯；对着灯右键，纸和展示框原样回来。
 
@@ -57,15 +58,7 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**资源包**（�
 
 ## 安装
 
-### 资源包（客户端）
-
-任选一种：
-
-- 把 `Mcoo-Lights-addition-<版本>-resourcepack.zip` 放进 `.minecraft/resourcepacks/`，在“选项 → 资源包”里启用；
-- 或由服务器统一下发（推荐）：把 zip 放到可访问的直链，在 `server.properties` 里配置
-  `resource-pack=` 与 `resource-pack-sha1=`，建议 `require-resource-pack=true`，否则没装包的玩家会看到“框消失、原地什么都没有”。
-
-### 数据包（服务端）
+### 数据包（服务端，必需）
 
 把 `Mcoo-Lights-addition-<版本>-datapack.zip` 放进世界的 `datapacks/` 目录：
 
@@ -75,6 +68,15 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**资源包**（�
 
 重启服务器，或在控制台执行 `/reload`；用 `/datapack list` 确认已启用。
 
+### 资源包（客户端，可选）
+
+26.8.0 起所有灯具都是原版方块，**不装资源包也能正常显示**；资源包里只剩旧版模型资产（旧存档/截图对照用）。
+
+要装的话任选一种：
+
+- 把 `Mcoo-Lights-addition-<版本>-resourcepack.zip` 放进 `.minecraft/resourcepacks/`，在“选项 → 资源包”里启用；
+- 或由服务器统一下发：把 zip 放到可访问的直链，在 `server.properties` 里配置 `resource-pack=` 与 `resource-pack-sha1=`。
+
 ### 要求
 
 | 项 | 值 |
@@ -83,7 +85,7 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**资源包**（�
 | 数据包 `pack_format` | 107 |
 | 资源包 `pack_format` | 88 |
 
-**资源包和数据包必须一起装**，并且版本一致：只装数据包会看到“框消失、原地空白”；只装资源包则不会发生转换。
+数据包是**唯一必需**的一侧；资源包可装可不装（装了不会改变现有 13 种灯的外观）。两个 zip 同版本发布，装资源包时请与数据包版本保持一致。
 
 ---
 
@@ -97,9 +99,10 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**资源包**（�
 
 ## 兼容与冲突
 
-- 本包覆盖了 `minecraft:light`、`minecraft:barrier`、`minecraft:structure_void`、`minecraft:cave_air`、`minecraft:void_air` 的 blockstates。
-  这几种方块在世界里本来就不可见，覆盖模型不影响正常玩法；但如果服务器上还有**别的资源包**也改了这几种方块，会冲突，只能二选一。
-- 不要和另一套机场灯包同时启用：模型档位（`light` 的 level 0–15）是全局共享的，两套会互相覆盖。
+- 资源包（如果装的话）仍然覆盖了 `minecraft:light`、`minecraft:barrier`、`minecraft:structure_void`、
+  `minecraft:cave_air`、`minecraft:void_air` 的 blockstates。这几种方块在世界里本来就不可见，覆盖模型不影响正常玩法；
+  数据包从 26.8.0 起已不再使用它们，所以与其他资源包冲突时**直接不装本资源包**即可。
+- 不要和另一套机场灯包同时启用：两套会抢同一批纸名与实体标签。
 
 ## 版本与下载
 
@@ -107,7 +110,7 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**资源包**（�
 
 到 [Releases](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases) 下载对应版本的两个 zip：
 
-- `Mcoo-Lights-addition-<版本>-resourcepack.zip` —— 资源包（客户端）
-- `Mcoo-Lights-addition-<版本>-datapack.zip` —— 数据包（服务端）
+- `Mcoo-Lights-addition-<版本>-datapack.zip` —— 数据包（服务端，必需）
+- `Mcoo-Lights-addition-<版本>-resourcepack.zip` —— 资源包（客户端，可选；只有旧版模型资产）
 
 许可证与致谢见仓库根目录。
