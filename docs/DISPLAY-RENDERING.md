@@ -98,16 +98,18 @@ T = C − R_left · ( 0.5, −0.5, 0.5 )
 
 ## 4. 案例：信号灯四朝向参数
 
-26.4.0 起信号灯是**混合方案**（结构件 + 发光件，见 `docs/HYBRID-LAMP.md`）：3 个 `block_display` + 1 个 `item_display`，同格同角，全部靠 `translation` 推出。
+26.5.0 起信号灯是**全原版方块的混合方案**（见 `docs/HYBRID-LAMP.md`）：**4 个 `block_display`**，同格同角，全部靠 `translation` 推出，**不依赖资源包**。
 
 南向（`R = 单位`）规范布局的件心 `C_p` 与尺寸：
 
-| 件 | 层 | 外观 | `C_p` | `S` |
-| :--- | :--- | :--- | :--- | :--- |
-| 外壳 | block | `minecraft:black_concrete` | (0.5, 0.5, 0.11375) | 1.1 × 0.45 × 0.1875 |
-| 灭灯罩 L | block | `minecraft:gray_concrete` | (0.15, 0.5, 0.255) | 0.25 × 0.25 × 0.115 |
-| 灭灯罩 M | block | `minecraft:gray_concrete` | (0.5, 0.5, 0.255) | 0.25 × 0.25 × 0.115 |
-| 亮灯罩 R | item | CMD 30 `airport:item/lens_red` | (0.85, 0.5, 0.26) | 0.25 × 0.25 × 0.125（模型自带，实体 `scale` 恒 1） |
+| 件 | 外观 | `C_p` | `S` |
+| :--- | :--- | :--- | :--- |
+| 外壳 | `minecraft:black_concrete` | (0.5, 0.5, 0.11375) | 1.1 × 0.45 × 0.1875 |
+| 灭灯罩 L | `minecraft:gray_concrete` | (0.15, 0.5, 0.255) | 0.25 × 0.25 × 0.115 |
+| 灭灯罩 M | `minecraft:gray_concrete` | (0.5, 0.5, 0.255) | 0.25 × 0.25 × 0.115 |
+| 红灯罩 R | `minecraft:red_concrete`（实体 `brightness` 全亮） | (0.85, 0.5, 0.255) | 0.25 × 0.25 × 0.115 |
+
+> 对照版本（不发布）：`tools/proto_signal_block.py --variant cmd` 把红灯罩换成 `item_display` + CMD 30 `lens_red`（0.25 × 0.25 × 0.125，模型自带尺寸），按 §2.2 的公式单独补偿 `Ry180`。
 
 灯心与朝向：
 
@@ -118,11 +120,11 @@ T = C − R_left · ( 0.5, −0.5, 0.5 )
 | 4 西 | (−1,0,0) | (0.88625, 0.5, 0.5) | `[0,−0.70711,0,0.70711]` |
 | 5 东 | (1,0,0) | (0.11375, 0.5, 0.5) | `[0,0.70711,0,0.70711]` |
 
-逐件 `translation` 由 `T = C_lamp(d) + R·(C_p − C_lamp(南) − S/2)`（结构件）与 `T = C_lamp(d) + R·(C_p − C_lamp(南)) − R·(0.5,−0.5,0.5)`（发光件）算出，见 `docs/HYBRID-LAMP.md` §3.1.1。
+逐件 `translation` 由 `T = C_lamp(d) + R·(C_p − C_lamp(南) − S/2)` 算出（4 件全是 `block_display`），见 `docs/HYBRID-LAMP.md` §3.1.1。
 
 - **生成**：`python tools/proto_signal_block.py --write` 直接改写 `convert_now.mcfunction` 的信号灯段；**不要手改数值**。
-- **校验**：`python tools/check_transforms.py` 解析数据包文本，按上式独立重算四朝向包围盒（贴墙 0.02、1.1×0.45×0.302、灯面朝外）。
-- 整灯包围盒：`x[-0.05,1.05] y[0.275,0.725] z[0.02,0.3225]`（南向）。
+- **校验**：`python tools/check_transforms.py` 解析数据包文本，按上式独立重算四朝向包围盒（贴墙 0.02、1.1×0.45×**0.2925**、灯面朝外）。
+- 整灯包围盒：`x[-0.05,1.05] y[0.275,0.725] z[0.02,0.3125]`（南向）。
 
 ---
 

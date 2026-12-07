@@ -54,7 +54,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | 10 | 进近中线灯 | 扁平 | `convert_approach` | 同上 | `light[10]` → `centerline_lens_white` |
 | 11 | 跑道端灯 | 长条 | `convert_end_red` | `structure_void` → `end_body_r0`（北/南）<br>`light[0]` → `end_body_r1`（东/西） | `light[7/2/1/15]` → `end_lens_r0/r1/r2/r3` |
 | 12 | PAPI灯 | 灯排 | `convert_papi` | `void_air` → `papi_body` | `light[8]` 白 / `cave_air` 红 |
-| 13 | 公路-机动车灯红 | 墙面混合 | `convert_sig1` | 3 × `block_display`（`black_concrete` 外壳 + 2 × `gray_concrete` 灭灯罩）+ `item_display` | CMD 30 `lens_red`（`brightness` 全亮） |
+| 13 | 公路-机动车灯红 | 墙面混合 | `convert_sig1` | 4 × `block_display`（`black_concrete` 外壳 + 2 × `gray_concrete` 灭灯罩 + `red_concrete` 红灯罩） | 灯罩 `brightness` 全亮（原版方块，零资源包） |
 
 > 命名空间固定 `airport`（历史原因，含道路信号灯）。
 
@@ -97,15 +97,17 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 - 只检测灯面正面（前向距离 > 0），10 格内冻结，±10% 迟滞，每 5 tick 更新。
 - **160 格内无玩家 → 自动恢复全白**；**玩家在灯背面 → 全白**（正面但 <10 格仍冻结）。
 
-### 3.4 公路-机动车灯红（墙面信号灯，混合方案）
+### 3.4 公路-机动车灯红（墙面信号灯，全原版方块混合方案）
 
 - 只支持墙面展示框（`Facing` 2/3/4/5）；天花板朝下（0）与地面（1）不转换。
-- 整灯 = **3 个 `block_display`（结构层）+ 1 个 `item_display`（发光层）+ 1 个 `interaction`**：
-  - 结构层：`black_concrete` 外壳 1.1 × 0.45 × 0.1875；`gray_concrete` 灭灯罩 2 块 0.25 × 0.25 × 0.115；
-  - 发光层：`paper` + `custom_model_data {floats:[30]}` → `airport:item/lens_red`（0.25 × 0.25 × 0.125），`brightness:{block:15,sky:15}` 强制全亮 —— **只发光、不产生真实光照**（展示实体不参与光照）。
-- 整灯包围盒 1.1 × 0.45 × 0.302 格，背面距墙 0.02 格。
+- 整灯 = **4 个 `block_display` + 1 个 `interaction`**，**全部使用原版方块，不需要资源包**：
+  - 外壳：`black_concrete` 1.1 × 0.45 × 0.1875；
+  - 灭灯罩 ×2：`gray_concrete` 0.25 × 0.25 × 0.115；
+  - 红灯罩：`red_concrete` 0.25 × 0.25 × 0.115，`brightness:{block:15,sky:15}` 强制全亮 —— **只发光、不产生真实光照**（展示实体不参与光照）。
+- 整灯包围盒 1.1 × 0.45 × **0.2925** 格，背面距墙 0.02 格。
 - 变换：`C_lamp(d) = (0.5,0.5,0.5) − d·k`，`k = 0.5 − 0.02 − 0.1875/2 = 0.38625`；多件枢轴式见 `docs/HYBRID-LAMP.md` §3.1.1，16 条数值由 `tools/proto_signal_block.py --write` 生成，`tools/check_transforms.py` 校验。
 - 点击箱 1 个 `interaction`（1.2 × 0.5，格子中心，带 `airport_signal_interact`）；来源框类型记在**交互箱**上；回收按方块角 **0.1 格**删除全部 4 件。
+- 备选（不发布，仅对照）：`tools/proto_signal_block.py --variant cmd` 可生成「`item_display` + CMD 30 玻璃罩」版本，用于观感 A/B。
 
 ---
 
@@ -213,8 +215,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | CMD | 模型 | 用途 |
 | :--- | :--- | :--- |
 | 20 | `airport:item/item_vehicle_red` | 旧版信号灯整灯（26.3.0，已被混合方案取代，资产保留） |
-| 30 | `airport:item/lens_red` | 信号灯**亮灯罩**（混合方案，26.4.0 在用） |
-| 31 / 32 | `airport:item/lens_yellow` / `lens_green` | 预留：黄 / 绿信号灯罩 |
+| 30 / 31 / 32 | `airport:item/lens_red` / `lens_yellow` / `lens_green` | 预留：玻璃灯罩（26.5.0 起信号灯改用 `red_concrete` 方块，不再占用） |
 
 ---
 
@@ -234,6 +235,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | D10 | 仓库分支 | 已确认 | `main` 文档+双端源码；`resourcepack` / `datapack` 单端分支；Releases 放 zip |
 | D11 | 亮度策略 | 已确认 | 灯体跟随环境光；灯罩 `brightness 15`；信号灯红灯罩用 `light_emission:15` |
 | D12 | 文档结构 | 已确认 | AGENTS / REQUIREMENTS / PLAN / docs（契约、案例、部署、证据）；README 玩家向 |
+| D13 | 信号灯发光层 | 已确认 | 26.5.0 起用**原版方块**（`red_concrete` + 实体 `brightness` 全亮），整灯零资源包；CMD 30 玻璃罩退为对照组（`--variant cmd`） |
 
 ---
 
@@ -242,7 +244,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 1. `/reload` 后无 `Failed to load function` 报错。
 2. 地面框放 11 种机场灯：模型、颜色、朝向正确；右键返还纸 + 原框。
 3. PAPI：4 灯头按高度红白变化；无玩家/背面全白。
-4. 墙面框四向放 `公路-机动车灯红`：贴墙、面朝外、红灯亮、不歪；每盏 4 个展示实体（外壳 + 2 灭灯罩 + 1 亮灯罩）齐全。
+4. 墙面框四向放 `公路-机动车灯红`：贴墙、面朝外、红灯亮、不歪；每盏 4 个展示实体（外壳 + 2 灭灯罩 + 1 红灯罩）齐全，**不需要资源包也是这个样子**。
 5. 相邻两格各一盏信号灯：回收其中一盏，另一盏仍完好。
 6. 天花板框放同名纸：不转换，框和纸都在。
 7. 两个 `pack.mcmeta` 版本匹配、dist 两个 zip 同版本、资源包 SHA-1 与 `docs/DEPLOY.md` 一致。

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""混合灯具（docs/HYBRID-LAMP.md）：结构层原版方块 + 发光层 CMD 灯罩 —— 生成 / 自检 / 落盘。
+"""混合灯具（docs/HYBRID-LAMP.md）：结构层原版方块 + 发光层原版方块（默认）—— 生成 / 自检 / 落盘。
 
 用法：
     python tools/proto_signal_block.py              # 预览：四朝向 summon 命令 + 包围盒自检
     python tools/proto_signal_block.py --check      # 只自检（CI / 提交前）
     python tools/proto_signal_block.py --write      # 把信号灯段写进 convert_now.mcfunction
-    python tools/proto_signal_block.py --variant allblock   # 对照：灯罩也用原版方块
+    python tools/proto_signal_block.py --variant cmd    # 对照：灯罩改用 CMD 30 玻璃模型
 
 三层（HYBRID-LAMP.md §2）：
     ① 结构层  block_display + 原版方块   —— 不占档位、不需要资源包
@@ -54,6 +54,12 @@ OFF_CZ = LENS_BACK + OFF_SZ[2] / 2
 LIT_SZ = (0.25, 0.25, 0.125)       # 亮灯罩：lens_red 模型实际尺寸（4×4×2 px）
 LIT_CZ = LENS_BACK + LIT_SZ[2] / 2
 
+# 亮灯罩：默认用原版方块（零资源包）；--variant cmd 可换回 CMD 30 玻璃罩做对照
+BLOCK_LENS = ("lens_lit_r", "block", "minecraft:red_concrete", (0.85, 0.5, OFF_CZ), OFF_SZ,
+              "brightness:{block:15,sky:15},", "airport_sig_lens")
+CMD_LENS = ("lens_lit_r", "item", "lens_red", (0.85, 0.5, LIT_CZ), LIT_SZ,
+            "brightness:{block:15,sky:15},", "airport_sig_lens")
+
 # name, layer, 外观, 南向件心, 尺寸, 额外 NBT, 部件标签
 PIECES = [
     ("housing", "block", "minecraft:black_concrete", (0.5, 0.5, C0[2]), (1.1, 0.45, H),
@@ -62,11 +68,8 @@ PIECES = [
      "", "airport_sig_lens_off"),
     ("lens_off_m", "block", "minecraft:gray_concrete", (0.50, 0.5, OFF_CZ), OFF_SZ,
      "", "airport_sig_lens_off"),
-    ("lens_lit_r", "item", "lens_red", (0.85, 0.5, LIT_CZ), LIT_SZ,
-     "brightness:{block:15,sky:15},", "airport_sig_lens"),
+    BLOCK_LENS,
 ]
-ALLBLOCK_LIT = ("lens_lit_r", "block", "minecraft:red_concrete", (0.85, 0.5, OFF_CZ), OFF_SZ,
-                "brightness:{block:15,sky:15},", "airport_sig_lens")
 CMD = {"lens_red": 30, "lens_yellow": 31, "lens_green": 32}
 
 
@@ -92,10 +95,10 @@ def sub(a, b):
     return tuple(a[i] - b[i] for i in range(3))
 
 
-def pieces(variant):
+def pieces(variant="block"):
     out = list(PIECES)
-    if variant == "allblock":
-        out[3] = ALLBLOCK_LIT
+    if variant == "cmd":
+        out[3] = CMD_LENS
     return out
 
 
@@ -165,16 +168,16 @@ def command(facing, piece, predicate, dx=0, dz=0, facing_tag=True):
 def function_block():
     """写入 convert_now.mcfunction 的信号灯段。"""
     out = [
-        "# ---- 公路-机动车灯红（混合方案，26.4.0）----",
-        "# 结构层 3 个 block_display（黑混凝土外壳 + 2 块灰色灭灯罩板）：不占档位、不需要资源包",
-        "# 发光层 1 个 item_display（CMD 30 = airport:item/lens_red）：靠 brightness 全亮，只发光不照明",
+        "# ---- 公路-机动车灯红（全原版方块混合方案，26.5.0）----",
+        "# 4 个 block_display：黑混凝土外壳 + 2 块灰混凝土灭灯罩 + 红混凝土亮灯罩（全原版方块，零资源包）",
+        "# 亮灯罩 red_concrete + brightness 全亮：只发光不照明（展示实体不参与光照）",
         "# 灯心 C_lamp(d) = (0.5,0.5,0.5) − d·k，k = 0.5 − 0.02 − 0.1875/2 = 0.38625；推导见 docs/HYBRID-LAMP.md §3.1.1",
         "# 以下 16 条数值由 tools/proto_signal_block.py 生成（同一公式），禁止手调；自检见 tools/check_transforms.py",
     ]
     for facing in (2, 3, 4, 5):
         out.append(f"# 朝{FRACING[facing]}（Facing {facing}）")
         pred = f"if entity @s[tag=airport_signal_v1,nbt={{Facing:{facing}b}}]"
-        for piece in pieces("hybrid"):
+        for piece in pieces("block"):
             out.append(command(facing, piece, pred))
     out += [
         "",
@@ -226,7 +229,7 @@ def expected(variant):
     return {facing: bbox(facing, variant) for facing in (2, 3, 4, 5)}
 
 
-def check(variant):
+def check(variant, quiet=False):
     errors = []
     for facing in (2, 3, 4, 5):
         lo, hi = bbox(facing, variant)
@@ -242,9 +245,10 @@ def check(variant):
         normal = mv(qmat(QUAT[facing]), (0, 0, 1))
         d = DIRV[facing]
         dot = sum(normal[i] * d[i] for i in range(3))
-        print(f"Facing {facing} ({FRACING[facing]}): "
-              f"x[{lo[0]:.4f},{hi[0]:.4f}] y[{lo[1]:.4f},{hi[1]:.4f}] z[{lo[2]:.4f},{hi[2]:.4f}] "
-              f"距墙={gap:.4f} 尺寸={span[0]:.3f}×{span[1]:.3f}×{span[2]:.3f} 灯面·朝向={dot:.3f}")
+        if not quiet:
+            print(f"Facing {facing} ({FRACING[facing]}): "
+                  f"x[{lo[0]:.4f},{hi[0]:.4f}] y[{lo[1]:.4f},{hi[1]:.4f}] z[{lo[2]:.4f},{hi[2]:.4f}] "
+                  f"距墙={gap:.4f} 尺寸={span[0]:.3f}×{span[1]:.3f}×{span[2]:.3f} 灯面·朝向={dot:.3f}")
         if not (0.005 <= gap <= 0.06):
             errors.append(f"Facing {facing}: 背面距墙 {gap:.4f} 不在 0.005~0.06")
         if abs(span[1] - 0.45) > 1e-4:
@@ -263,8 +267,47 @@ def check(variant):
 OFFSET = {2: (3, -1), 3: (3, 1), 4: (2, 0), 5: (4, 0)}
 
 
+def at_block(facing, x, y, z, variant="block"):
+    """绝对坐标：先清掉该角的旧件，再按当前参数生成一盏（调外观时快速迭代用）。
+
+    注意：`execute positioned 3 -55 18` 的整数坐标会做「块中心校正」（落到 3.5/18.5），
+    所以必须再 `align xyz` 回到方块角，kill 与 summon 共用同一个对齐后的位置。
+    """
+    base = f"execute positioned {x} {y} {z} align xyz"
+    out = [f"# 原型灯 @ ({x},{y},{z}) Facing {facing}（{FRACING[facing]}） variant={variant}",
+           f"{base} run kill @e[type=minecraft:block_display,tag=airport_signal_v1,distance=..0.1]",
+           f"{base} run kill @e[type=minecraft:item_display,tag=airport_signal_v1,distance=..0.1]"]
+    for piece in pieces(variant):
+        out.append(command(facing, piece, None, 0, 0, facing_tag=True).replace(
+            "align xyz run summon", f"{base} run summon"))
+    return out
+
+
+def emit(lines, out_path):
+    text = "\n".join(lines) + "\n"
+    if out_path:
+        with open(out_path, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        print(f"written {len(lines)} lines -> {out_path}")
+    else:
+        print(text, end="")
+
+
 def main():
-    variant = "allblock" if "--variant" in sys.argv and "allblock" in sys.argv else "hybrid"
+    argv = sys.argv[1:]
+    variant = "cmd" if "--variant" in argv and "cmd" in argv else "block"
+    quiet = "--quiet" in argv
+    out_path = argv[argv.index("--out") + 1] if "--out" in argv else None
+    if "--at" in argv:
+        i = argv.index("--at")
+        x, y, z = (int(v) for v in argv[i + 1:i + 4])
+        facing = int(argv[argv.index("--facing") + 1]) if "--facing" in argv else 3
+        check(variant, quiet or bool(out_path))
+        if not quiet and not out_path:
+            print(f"# variant = {variant}   k = {K:.5f}")
+        emit(at_block(facing, x, y, z, variant), out_path)
+        return
+
     print(f"# variant = {variant}   k = {K:.5f}")
     check(variant)
 

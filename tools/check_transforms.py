@@ -6,7 +6,7 @@
     python tools/check_transforms.py
 
 校验项：
-  1. 16 条 summon 齐全：4 朝向 × (外壳 1 + 灭灯罩 2 + 亮灯罩 1)，且亮灯罩是 item_display + CMD 30 + brightness；
+  1. 16 条 summon 齐全：4 朝向 × (外壳 1 + 灭灯罩 2 + 亮灯罩 1)，亮灯罩是原版方块 + brightness 全亮；
   2. 每条 translation / left_rotation / scale 与 tools/proto_signal_block.py 的公式结果一致（容差 1e-4，即文本精度）；
   3. 按 DISPLAY-RENDERING.md §2.1 / §2.2 用**解析出来的数值**重算包围盒：
      灯面朝外、背面距墙 0.005~0.06、高度 0.45、长边 1.1。
@@ -64,10 +64,10 @@ def parse():
 
 
 def expected():
-    """{(facing, part_tag): [ (layer, T, R, S, cmd) ... ]}  来自公式"""
+    """{(facing, part_tag): [ (layer, T, R, S, cmd) ... ]}  来自公式（默认 block 变体）"""
     out = {}
     for facing in (2, 3, 4, 5):
-        for piece in proto.pieces("hybrid"):
+        for piece in proto.pieces("block"):
             name, layer, look, cp, size, extra, part = piece
             t, rot, _ = proto.placement(facing, piece)
             cmd = proto.CMD[look] if layer == "item" else None
@@ -135,6 +135,7 @@ def main():
             if el == "item":
                 if gc != ec:
                     errors.append(f"{where}: CMD {gc} != {ec}")
+            if part == "airport_sig_lens":
                 with open(CONVERT_NOW, encoding="utf-8") as f:
                     text = f.read().splitlines()[gln - 1]
                 if "brightness:{block:15,sky:15}" not in text:
@@ -144,7 +145,7 @@ def main():
         for e in errors:
             print("ERROR", e)
         sys.exit(1)
-    print("16 条 summon 与公式一致（外壳 1 + 灭灯罩 2 + 亮灯罩 1）× 4 朝向；CMD=30、亮灯罩 brightness 全亮")
+    print("16 条 summon 与公式一致（外壳 1 + 灭灯罩 2 + 亮灯罩 1）× 4 朝向；亮灯罩 brightness 全亮")
 
     for facing in (2, 3, 4, 5):
         items = [it for (f, _), lst in parsed.items() if f == facing for it in lst]

@@ -1,4 +1,4 @@
-# 2026-12-07 T1 混合信号灯实机验收单（26.4.0）
+# 2026-12-07 T1 混合信号灯实机验收单（26.5.0）
 
 > 状态：**待执行**（离线部分已通过，见 §2 与 `2026-12-07-hybrid-signal-check.md`；实机部分由玩家执行后回填）。
 > 关联：`PLAN.md` T1、`docs/HYBRID-LAMP.md`、`REQUIREMENTS.md` §8 第 4–6 条、`docs/DISPLAY-RENDERING.md` §4 / §7。
@@ -11,13 +11,13 @@
 | 项 | 值 |
 | :--- | :--- |
 | Minecraft 版本 | 26.2 |
-| 数据包 / 资源包版本 | 26.4.0（`VERSION`） |
+| 数据包 / 资源包版本 | 26.5.0（`VERSION`） |
 | 模组 | 无（纯原版） |
 | 单人 / 服务器 | |
 | 测试坐标 | |
 | 测试时间 | |
 
-> 资源包**必须**是 26.4.0：灯罩用的是 CMD 30（`airport:item/lens_red`），旧资源包没有这条分派，红灯罩会消失（`REQUIREMENTS.md` §2 形态 C）。
+> 资源包**必须**是 26.5.0：26.5.0 整灯全用原版方块（`red_concrete` 等），**不需要资源包**；只有配置里的形状/颜色会变，不会有空白。
 
 ---
 
@@ -26,12 +26,12 @@
 | 检查 | 命令 / 依据 | 结果 |
 | :--- | :--- | :--- |
 | JSON / `pack.mcmeta` / 函数引用 | `python tools/build.py --check` | 通过 |
-| 16 条信号灯 summon 与公式一致（CMD 30、亮灯罩 brightness 全亮） | `python tools/check_transforms.py` | 通过 |
-| 四朝向包围盒 1.1 × 0.45 × 0.302、距墙 0.020、灯面朝外 | 同上 + `python tools/proto_signal_block.py --check` | 通过 |
+| 16 条信号灯 summon 与公式一致（亮灯罩 red_concrete + brightness 全亮） | `python tools/check_transforms.py` | 通过 |
+| 四朝向包围盒 1.1 × 0.45 × 0.2925、距墙 0.020、灯面朝外 | 同上 + `python tools/proto_signal_block.py --check` | 通过 |
 | `pack_format` | 107（数据包）/ 88（资源包） | 一致 |
-| `dist/` 两个 zip | `Mcoo-Lights-addition-26.4.0-{datapack,resourcepack}.zip` | 同版本、同一次构建 |
-| 资源包 SHA-1 vs `docs/DEPLOY.md` | `faea1ed652c7ebe63d777edc77b974234cef6d58` | 一致 |
-| 产物内容 | zip 内信号灯段 = 16 条 / CMD 30 × 4 / 无 CMD 20 | 一致 |
+| `dist/` 两个 zip | `Mcoo-Lights-addition-26.5.0-{datapack,resourcepack}.zip` | 同版本、同一次构建 |
+| 资源包 SHA-1 vs `docs/DEPLOY.md` | `e8c0f9db1542d084a165beaa229853e7ba38e8ad` | 一致 |
+| 产物内容 | zip 内信号灯段 = 16 条 / 全 block_display / 无 item_display | 一致 |
 
 > 离线只能证明数值自洽，**证明不了**贴图观感、4 件是否都渲染出来、回收返还、隔离行为——这些只能实机看。
 
@@ -100,7 +100,7 @@ data get entity @e[tag=airport_signal_v1,limit=1] Tags
 data get entity @e[type=minecraft:interaction,tag=airport_signal_interact,limit=1]
 ```
 
-- **整灯空白 / 红灯罩不见** → 资源包不是 26.4.0，或 `paper.json` 的 CMD 30 没生效。
+- **整灯空白 / 红灯罩不见** → 资源包不是 26.5.0，或 `paper.json` 的 CMD 30 没生效。
 - **只有外壳、没有灯罩** → 灯罩的 `translation` 被推到壳里/墙里，查 §4 的件心表。
 - **灯位置整体偏 0.5 格** → 把 `item_display` 的 `T` 套给了 `block_display`（`DISPLAY-RENDERING.md` §2.2 / §9）。
 - **东、西拼不成形（三件各转各的）** → 用了「各自绕自己中心」的旧式，必须用枢轴式（§3.1.1）。
