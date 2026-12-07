@@ -91,6 +91,16 @@ python rcon.py "reload"      # 热重载
 python rcon.py "list"        # 看在线玩家
 ```
 
+服务器目前是**独立进程**（不是某个会话的后台任务），所以换会话/归档不影响它；关掉或重启电脑后用下面命令拉起：
+
+```powershell
+Start-Process -FilePath "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon\bin\java.exe" `
+  -ArgumentList '-Xmx2G','-jar','fabric-server-launch.jar','nogui' `
+  -WorkingDirectory 'E:\Minecraft\PCL\airport-test-server' -WindowStyle Hidden
+```
+
+停止：`python rcon.py "stop"`（会正常存档退出）。
+
 展示台：出生点平台 `y=100`，`tag=airport_showcase`（10 种机场灯 + 4 朝向端灯 + 1 台 PAPI），补给箱 `(-2,100,3)` 里有 10 张灯纸 + 框。
 
 ## 6. 已知坑（都踩过，别再踩）

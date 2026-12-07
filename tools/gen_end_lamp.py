@@ -143,11 +143,12 @@ def check():
 def write():
     """按 summon 行定位，可反复执行；旧注释一并清掉。"""
     lines = io.open(CONVERT_NOW, encoding="utf-8").read().splitlines()
+    stale_comments = set(BODY_COMMENT_NEW.splitlines() + LENS_COMMENT_NEW.splitlines())
     out = []
     body_done = lens_done = False
     for line in lines:
-        if line.startswith("# 跑道端灯"):
-            continue  # 旧注释丢弃，插入时统一重建
+        if line.startswith("# 跑道端灯") or line in stale_comments:
+            continue  # 旧注释（含上一版遗留的续行）丢弃，插入时统一重建
         if "airport_kind_end" in line:
             if not body_done:
                 out.extend(BODY_COMMENT_NEW.splitlines())

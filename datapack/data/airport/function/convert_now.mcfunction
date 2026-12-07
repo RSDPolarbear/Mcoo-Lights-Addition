@@ -10,12 +10,6 @@ execute if entity @s[tag=airport_kind_edge,tag=airport_src_plain] align xyz run 
 execute if entity @s[tag=airport_kind_edge,tag=airport_src_plain] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:gray_concrete"},Tags:["airport_lamp","airport_body","airport_src_plain"],transformation:{translation:[0.4375f,0.0625f,0.4375f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.125f,0.3125f,0.125f]},view_range:4.0f}
 execute if entity @s[tag=airport_kind_center,tag=airport_src_glow] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:gray_concrete"},Tags:["airport_lamp","airport_body","airport_src_glow"],transformation:{translation:[0.3125f,0f,0.3125f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.375f,0.03125f,0.375f]},view_range:4.0f}
 execute if entity @s[tag=airport_kind_center,tag=airport_src_plain] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:gray_concrete"},Tags:["airport_lamp","airport_body","airport_src_plain"],transformation:{translation:[0.3125f,0f,0.3125f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.375f,0.03125f,0.375f]},view_range:4.0f}
-# 红/绿面由 elements 的贴图决定（green=lime_concrete，red=red_concrete），四朝向各自独立
-# 红/绿面由 elements 的贴图决定（green=lime_concrete，red=red_concrete），四朝向各自独立
-# 红/绿面由 elements 的贴图决定（green=lime_concrete，red=red_concrete），四朝向各自独立
-# 红/绿面由 elements 的贴图决定（green=lime_concrete，red=red_concrete），四朝向各自独立
-# 红/绿面由 elements 的贴图决定（green=lime_concrete，red=red_concrete），四朝向各自独立
-# 红/绿面由 elements 的贴图决定（green=lime_concrete，red=red_concrete），四朝向各自独立
 # 跑道端灯（11 号）：1 个长条方块灯体 + 3 个混凝土灯罩片，逐元素从 end_lens_r*.json 生成；
 # 红/绿面由 elements 的贴图决定（green=lime_concrete，red=red_concrete），四朝向各自独立
 execute if entity @s[tag=airport_kind_end,tag=airport_src_glow,tag=airport_rot_0] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:gray_concrete"},Tags:["airport_lamp","airport_body","airport_src_glow","airport_rot_0"],transformation:{translation:[0.125f,0f,0.40625f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.75f,0.25f,0.1875f]},view_range:4.0f}
@@ -26,17 +20,7 @@ execute if entity @s[tag=airport_kind_end,tag=airport_src_glow,tag=airport_rot_1
 execute if entity @s[tag=airport_kind_end,tag=airport_src_plain,tag=airport_rot_180] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:gray_concrete"},Tags:["airport_lamp","airport_body","airport_src_plain","airport_rot_180"],transformation:{translation:[0.125f,0f,0.40625f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.75f,0.25f,0.1875f]},view_range:4.0f}
 execute if entity @s[tag=airport_kind_end,tag=airport_src_glow,tag=airport_rot_270] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:gray_concrete"},Tags:["airport_lamp","airport_body","airport_src_glow","airport_rot_270"],transformation:{translation:[0.40625f,0f,0.125f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.1875f,0.25f,0.75f]},view_range:4.0f}
 execute if entity @s[tag=airport_kind_end,tag=airport_src_plain,tag=airport_rot_270] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:gray_concrete"},Tags:["airport_lamp","airport_body","airport_src_plain","airport_rot_270"],transformation:{translation:[0.40625f,0f,0.125f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[0.1875f,0.25f,0.75f]},view_range:4.0f}
-
-execute align xyz if entity @s[tag=airport_papi_rot_0] run data merge entity @e[type=block_display,tag=airport_body,tag=airport_papi_body,distance=..0.6,sort=nearest,limit=1] {transformation:{translation:[-0.3334f,0f,-0.3334f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[1.6667f,1f,1.6667f]}}
-execute align xyz if entity @s[tag=airport_papi_rot_90] run data merge entity @e[type=block_display,tag=airport_body,tag=airport_papi_body,distance=..0.6,sort=nearest,limit=1] {transformation:{translation:[-0.3334f,0f,1.3334f],left_rotation:[0f,0.70710678f,0f,0.70710678f],right_rotation:[0f,0f,0f,1f],scale:[1.6667f,1f,1.6667f]}}
-execute align xyz if entity @s[tag=airport_papi_rot_180] run data merge entity @e[type=block_display,tag=airport_body,tag=airport_papi_body,distance=..0.6,sort=nearest,limit=1] {transformation:{translation:[1.3334f,0f,1.3334f],left_rotation:[0f,1f,0f,0f],right_rotation:[0f,0f,0f,1f],scale:[1.6667f,1f,1.6667f]}}
-execute align xyz if entity @s[tag=airport_papi_rot_270] run data merge entity @e[type=block_display,tag=airport_body,tag=airport_papi_body,distance=..0.6,sort=nearest,limit=1] {transformation:{translation:[1.3334f,0f,-0.3334f],left_rotation:[0f,0.70710678f,0f,-0.70710678f],right_rotation:[0f,0f,0f,1f],scale:[1.6667f,1f,1.6667f]}}
-
-# PAPI（12 号）：灯体 4 块 gray_concrete（底座/立柱/横梁/背板）+ 4 个混凝土灯头；
-# 灯头 0.6×0.6×0.075，中心 = 实体 y + 1.5（模组常量 PAPI_CENTER_OFFSET 不变），
-# 颜色由 papi_head_update 切 block_state：white_concrete ↔ red_concrete（不再用 light[8]/cave_air）
-
-# PAPI（12 号）：灯体 4 块 gray_concrete（底座/立柱/横梁/背板）+ 4 个混凝土灯头；
+# PAPI（12 号）：灯体 7 件 gray_concrete（底座 / 立柱 / 横梁 / 4 块灯箱面板）+ 4 个混凝土灯头；
 # 灯头 0.6×0.6×0.075，中心 = 实体 y + 1.5（模组常量 PAPI_CENTER_OFFSET 不变），
 # 颜色由 papi_head_update 切 block_state：white_concrete ↔ red_concrete（不再用 light[8]/cave_air）
 execute if entity @s[tag=airport_kind_papi,tag=airport_papi_rot_0,tag=airport_src_glow] align xyz run summon minecraft:block_display ~ ~ ~ {block_state:{Name:"minecraft:gray_concrete"},Tags:["airport_lamp","airport_body","airport_papi_body","airport_papi_rot_0","airport_src_glow"],transformation:{translation:[-0.50007f,0f,0.218694f],left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],scale:[2.00004f,0.125f,0.479176f]},view_range:4.0f}

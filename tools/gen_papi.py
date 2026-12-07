@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""PAPI 灯全原版方块化（数据包侧）：灯体 4 件 + 灯头 4 件。
+"""PAPI 灯全原版方块化（数据包侧）：灯体 7 件 + 灯头 4 件。
 
 用法：
     python tools/gen_papi.py            # 预览件表
@@ -9,8 +9,8 @@
 
 设计要点
 --------
-* 灯体：读 `papi_body.json` 的 elements。底座/立柱/横梁各 1 件，4 根立柱合并成 1 块背板
-  → 4 件（原模型 7 个元素）。用 `gray_concrete`。
+* 灯体：读 `papi_body.json` 的 elements。底座 / 立柱 / 横梁 / 4 块灯箱面板 = 7 件，
+  用 `gray_concrete`（26.8.0 起不再合并面板）。
 * 灯头：`white_concrete` / `red_concrete`，尺寸 0.6 × 0.6 × 0.075（沿用原模型的灯面大小），
   灯罩中心仍 = 实体 y + 1.5（模组常量 PAPI_CENTER_OFFSET 不变）。
 * 灯头颜色由 `papi_head_update` 每 5 tick 切换 block_state；模组侧靠
@@ -47,6 +47,13 @@ HEAD_POS = {
     180: [(2.4793, 0.0, 0.656), (1.1598, 0.0, 0.656), (-0.1597, 0.0, 0.656), (-1.4792, 0.0, 0.656)],
     270: [(0.656, 0.0, -1.4793), (0.656, 0.0, -0.1598), (0.656, 0.0, 1.1597), (0.656, 0.0, 2.4792)],
 }
+
+# 写回时整段替换的注释头（按前缀 "# PAPI" 清理旧副本，保证可反复执行不堆垃圾）
+PAPI_COMMENT = [
+    "# PAPI（12 号）：灯体 7 件 gray_concrete（底座 / 立柱 / 横梁 / 4 块灯箱面板）+ 4 个混凝土灯头；",
+    "# 灯头 0.6×0.6×0.075，中心 = 实体 y + 1.5（模组常量 PAPI_CENTER_OFFSET 不变），",
+    "# 颜色由 papi_head_update 切 block_state：white_concrete ↔ red_concrete（不再用 light[8]/cave_air）",
+]
 
 
 def qmat(q):
@@ -158,12 +165,15 @@ def check():
 
 def write():
     lines = io.open(CONVERT_NOW, encoding="utf-8").read().splitlines()
-    keep = [l for l in lines if "airport_kind_papi" not in l]
+    stale = set(PAPI_COMMENT)
+    keep = [l for l in lines
+            if "airport_kind_papi" not in l and l not in stale and not l.startswith("# PAPI")]
     idx = next(i for i, l in enumerate(keep) if l.startswith("# 灯罩"))
+    while idx > 0 and keep[idx - 1].strip() == "":   # 清掉旧块留下的空行，避免每跑一次多一行
+        keep.pop(idx - 1)
+        idx -= 1
     out = (keep[:idx]
-           + ["# PAPI（12 号）：灯体 4 块 gray_concrete（底座/立柱/横梁/背板）+ 4 个混凝土灯头；",
-              "# 灯头 0.6×0.6×0.075，中心 = 实体 y + 1.5（模组常量 PAPI_CENTER_OFFSET 不变），",
-              "# 颜色由 papi_head_update 切 block_state：white_concrete ↔ red_concrete（不再用 light[8]/cave_air）"]
+           + PAPI_COMMENT
            + body_lines() + head_lines() + [""]
            + keep[idx:])
     io.open(CONVERT_NOW, "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
