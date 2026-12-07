@@ -110,9 +110,11 @@ def lens_lines():
     out = []
     for rot in (0, 90, 180, 270):
         for block, size, center, color in lens_pieces(rot):
+            # airport_light_red_end 必须写进实体 Tags：回收（take_lamp_corner）靠它判断还哪张纸
             out.append(summon(f"tag=airport_light_red_end,tag=airport_rot_{rot}",
                               block, size, center,
-                              ["airport_lamp", "airport_lens", f"airport_rot_{rot}"], True))
+                              ["airport_lamp", "airport_lens", "airport_light_red_end",
+                               f"airport_rot_{rot}"], True))
     return out
 
 

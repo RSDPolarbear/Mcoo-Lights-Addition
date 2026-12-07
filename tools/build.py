@@ -81,6 +81,33 @@ def check_function_refs():
     return errors
 
 
+def check_pickup_tags():
+    """回收按灯罩标签还纸：take_lamp_corner 认的 airport_light_* 必须真的写进某个 summon 的 Tags。
+
+    这类漏标签不会报命令错误，只会"灯收走了但纸没还回来"，线上极难发现，所以进构建校验。
+    """
+    errors = []
+    take = os.path.join(DATAPACK, "data", "airport", "function", "take_lamp_corner.mcfunction")
+    conv = os.path.join(DATAPACK, "data", "airport", "function", "convert_now.mcfunction")
+    wanted = set()
+    with open(take, encoding="utf-8") as f:
+        for line in f:
+            wanted.update(re.findall(r"tag=(airport_light_[a-z_]+)", line))
+    have = set()
+    with open(conv, encoding="utf-8") as f:
+        for line in f:
+            if "summon minecraft:block_display" not in line:
+                continue
+            m = re.search(r"Tags:\[([^\]]*)\]", line)
+            if m:
+                have.update(t for t in re.findall(r'"([^"]+)"', m.group(1))
+                            if t.startswith("airport_light_"))
+    for tag in sorted(wanted - have):
+        errors.append(f"take_lamp_corner 认 {tag}，但 convert_now 没有任何 summon 带上它"
+                      f"（灯罩漏标签 → 回收不还纸）")
+    return errors
+
+
 def check_zip_slash(path):
     if not os.path.exists(path):
         return []
@@ -116,12 +143,12 @@ def main():
     version = read_version()
     print(f"Mcoo-Lights-addition v{version}")
 
-    errors = check_json() + check_pack_mcmeta() + check_function_refs()
+    errors = check_json() + check_pack_mcmeta() + check_function_refs() + check_pickup_tags()
     if errors:
         for e in errors:
             print("  ERROR", e)
         sys.exit(1)
-    print("  校验通过：JSON / pack.mcmeta / 函数引用")
+    print("  校验通过：JSON / pack.mcmeta / 函数引用 / 回收标签")
 
     if check_only:
         return
