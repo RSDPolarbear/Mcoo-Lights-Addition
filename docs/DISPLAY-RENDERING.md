@@ -237,6 +237,12 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 - 尺寸按"航空器从空中看得见"放大过：红灯头 0.375² 是初版 0.25² 的 2.25 倍截面，杆也加粗到 0.1875²。
 - 回收 **0.2 格**（全部在本格内）。
 
+**慢闪（26.11.0）——`obstruction_blink.mcfunction`**
+
+- 灯头带 `airport_light_obstruction`；`tick` 每 5 tick 预过滤（`tag=airport_light_obstruction,tag=airport_lens,limit=1`）后调用。
+- 计数器 `#ob airport.obstruction` 0..7 循环 = **40 tick（2s）**：相位 0/1 亮（0.5s）、相位 2..7 灭（1.5s）→ **30 闪/分钟**（中强度障碍灯惯例）。
+- 亮 = `brightness:{block:15,sky:15}`，灭 = `brightness:{block:0,sky:0}`（红灯变暗，不换方块）。
+
 ### 4.7 案例：直升机坪灯（17 号，26.11.0 新增）
 
 | 件 | 方块 | `S`（格） | `C`（格） |

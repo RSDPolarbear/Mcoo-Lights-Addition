@@ -14,3 +14,7 @@ scoreboard players set #pt airport.papi 0
 # 跑道警戒灯的交替闪计数器（guard_blink）
 scoreboard objectives add airport.guard dummy
 scoreboard players set #gb airport.guard 0
+
+# 障碍灯慢闪计数器（obstruction_blink，2s 一周期 = 30 闪/分钟）
+scoreboard objectives add airport.obstruction dummy
+scoreboard players set #ob airport.obstruction 0
