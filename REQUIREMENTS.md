@@ -60,7 +60,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | 13 | 公路-机动车灯红 | 墙面混合 | `convert_sig1` | 4 × `block_display`（`black_concrete` 外壳 + 2 × `gray_concrete` 灭灯罩 + `red_concrete` 红灯罩） | 灯罩 `brightness` 全亮（原版方块，零资源包） |
 | 14 | 跑道警戒灯 | 警示条 | `convert_guard` | `black_concrete` / `yellow_concrete` / `black_concrete` 三条 0.25×0.03125×0.375（总长 0.75） | 两个 `yellow_concrete` 灯头 0.1875²×0.03125，**交替闪**（0.5s） |
 | 15 | 跑道入口翼排灯 | 翼排 | `convert_wingbar` | `gray_concrete` 长条 0.75×0.25×0.1875（与端灯同款灯体；X 向 for r0/r2、Z 向 for r1/r3） | 2 × `lime_concrete` 0.1875×0.0875×0.03125（只保留**单侧**绿珠） |
-| 16 | 障碍灯 | 杆顶 | `convert_obstruction` | `gray_concrete` 底座 0.25²×0.03125 + 杆 0.125²×0.5 | `red_concrete` 0.25²×0.125（杆顶，y 0.53125–0.65625，`brightness` 全亮） |
+| 16 | 障碍灯 | 杆顶 | `convert_obstruction` | `gray_concrete` 底座 0.375²×0.03125 + 杆 0.1875²×0.5625 | `red_concrete` 0.375²×0.1875（杆顶，y 0.59375–0.78125，`brightness` 全亮） |
 | 17 | 直升机坪灯 | 坪灯 | `convert_helipad` | `gray_concrete` 底座 0.25²×0.03125 | `lime_concrete` 0.1875²×0.09375（y 0.03125–0.125，`brightness` 全亮） |
 
 > 命名空间固定 `airport`（历史原因，含道路信号灯）。
@@ -142,8 +142,9 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 ### 3.7 障碍灯（杆顶红，26.11.0 新增）
 
 - 地面朝上的展示框；整灯 = **3 个 `block_display` + 1 个 `interaction`**。
-- 底座 `gray_concrete` 0.25²×0.03125 + 杆 `gray_concrete` 0.125²×0.5（y 0.03125–0.53125）+ 灯头 `red_concrete` 0.25²×0.125（y 0.53125–0.65625，`brightness` 全亮）。
-- 整灯 **0.25 × 0.65625 × 0.25**，绕 Y 轴对称，**不需要朝向**；回收 0.2。
+- 底座 `gray_concrete` 0.375²×0.03125 + 杆 `gray_concrete` 0.1875²×0.5625（y 0.03125–0.59375）+ 灯头 `red_concrete` 0.375²×0.1875（y 0.59375–0.78125，`brightness` 全亮）。
+- 整灯 **0.375 × 0.78125 × 0.375**，绕 Y 轴对称，**不需要朝向**；回收 0.2。
+- 尺寸按"航空器从空中要看得见"放大过一轮（红灯头面积是 0.25² 版的 2.25 倍）。
 - 常亮（不闪）；要做"闪"可以复用 `guard_blink` 的模式，但需另立一组标签。
 
 ### 3.8 直升机坪灯（地面，26.11.0 新增）
@@ -283,7 +284,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 7. 两个 `pack.mcmeta` 版本匹配、dist 两个 zip 同版本、资源包 SHA-1 与 `docs/DEPLOY.md` 一致。
 8. 跑道警戒灯：四朝向各放一次（长边朝向随玩家转），底座黑黄黑、两个黄灯头**交替闪**（约 1 秒一循环）；右键回收返还 `跑道警戒灯` 纸 + 原框；相邻两格回收互不影响。
 9. 跑道入口翼排灯：四朝向各放一次，灯体与端灯同款、单侧两颗绿珠；回收返还纸 + 框。
-10. 障碍灯：杆顶红灯亮、杆高约 0.53 格；回收返还纸 + 框。
+10. 障碍灯：杆顶红灯亮、杆高 0.5625 格（整灯 0.78 格高）；回收返还纸 + 框。
 11. 直升机坪灯：绿色坪灯、总高 0.125；回收返还纸 + 框。
 
 ---

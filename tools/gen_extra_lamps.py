@@ -55,9 +55,10 @@ LAMPS = [
         "name": "障碍灯",
         "rotate": False,
         "pieces": [
-            ("minecraft:gray_concrete", (0.25, 0.03125, 0.25), (0.5, 0.015625, 0.5), "body", ""),
-            ("minecraft:gray_concrete", (0.125, 0.5, 0.125), (0.5, 0.28125, 0.5), "body", ""),
-            ("minecraft:red_concrete", (0.25, 0.125, 0.25), (0.5, 0.59375, 0.5), "lens", ""),
+            # 放大版：给航空器从空中看，红灯头 0.375²×0.1875（原 0.25²×0.125），杆加粗加高
+            ("minecraft:gray_concrete", (0.375, 0.03125, 0.375), (0.5, 0.015625, 0.5), "body", ""),
+            ("minecraft:gray_concrete", (0.1875, 0.5625, 0.1875), (0.5, 0.3125, 0.5), "body", ""),
+            ("minecraft:red_concrete", (0.375, 0.1875, 0.375), (0.5, 0.6875, 0.5), "lens", ""),
         ],
     },
     {
