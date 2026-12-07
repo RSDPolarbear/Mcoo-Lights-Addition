@@ -54,17 +54,19 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | 8 | 跑道接地带灯 | 扁平 | `convert_tdz` | 同上 | `white_concrete` 0.125²×0.03125 |
 | 9 | 侧边短排灯 | 扁平 | `convert_side_row` | 同上 | `red_concrete` 0.25²×0.03125 |
 | 10 | 进近中线灯 | 扁平 | `convert_approach` | 同上 | `white_concrete` 0.25²×0.03125 |
-| 11 | 跑道端灯 | 长条 | `convert_end_red` | `structure_void` → `end_body_r0`（北/南）<br>`light[0]` → `end_body_r1`（东/西） | `light[7/2/1/15]` → `end_lens_r0/r1/r2/r3` |
+| 11 | 跑道端灯 | 长条 | `convert_end_red` | `gray_concrete` 长条 0.75×0.25×0.1875（X 向 for r0/r2、Z 向 for r1/r3） | 2 × `lime_concrete` 0.1875²×0.0875（两端）+ 1 × `red_concrete` 0.25×0.1（中间） |
 | 12 | PAPI灯 | 灯排 | `convert_papi` | `void_air` → `papi_body` | `light[8]` 白 / `cave_air` 红 |
 | 13 | 公路-机动车灯红 | 墙面混合 | `convert_sig1` | 4 × `block_display`（`black_concrete` 外壳 + 2 × `gray_concrete` 灭灯罩 + `red_concrete` 红灯罩） | 灯罩 `brightness` 全亮（原版方块，零资源包） |
 
 > 命名空间固定 `airport`（历史原因，含道路信号灯）。
-> 1–10 号自 26.6.0 起**全部为原版方块，不需要资源包**；11（跑道端灯）与 12（PAPI）仍用资源包模型，13 是零资源包的混合方案。
+> 1–11 号与 13 号**全部为原版方块，不需要资源包**（11 号自 26.7.0 起）；只有 12 号 PAPI 仍用资源包模型（`light[8]`/`cave_air` 是模组识别契约）。
 
 ### 3.2 跑道端灯（朝向由最近的玩家决定）
 
 - 转换瞬间取 8 格内最近玩家 yaw，分四档：`airport_rot_0/90/180/270`（0=南，180=北，90=西，270=东）。
-- 绿灯面朝玩家；灯体只有两种几何（X 向长 / Z 向长），四档差异由**灯罩模型**区分（`end_lens_r0..r3`，r0 与 r2 几何相同、红绿面相反）。
+- 绿灯面朝玩家；灯体只有两种几何（X 向长 / Z 向长），四档差异由**灯罩 3 片的朝外方向**区分：`r0`/`r2` 互为镜像、`r1`/`r3` 是 90° 版。
+- 26.7.0 起灯体与灯罩都是原版方块（见 §3.1 第 11 行），件表由 `tools/gen_end_lamp.py` **逐元素**从原模型换算，禁止手改。
+- 整灯 = 1 灯体 + 3 灯罩 = **4 个展示实体**（资源包模型版是 2 个）。
 - 放下后不能旋转。
 
 ### 3.3 PAPI 灯（最终参数）
@@ -185,28 +187,20 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 
 ---
 
-## 6. 模型档位分配（26.6.0 后：大部分已释放）
+## 6. 模型档位分配（26.7.0 后：只剩 PAPI）
 
-26.6.0 把 1–10 号灯改成原版方块后，`light` 只被**跑道端灯**和 **PAPI** 占用：
+26.6.0 / 26.7.0 把 1–11 号灯改成原版方块后，`light` / `barrier` / `structure_void` 全部释放，只剩 PAPI：
 
 | 载体 | 状态 / level | 模型 | 用途 |
 | :--- | :--- | :--- | :--- |
-| `light` | 0 | `end_body_r1` | 端灯灯体（东/西） |
-| `light` | 1 | `end_lens_r2` | 端灯灯罩（r180） |
-| `light` | 2 | `end_lens_r1` | 端灯灯罩（r90） |
-| `light` | 7 | `end_lens_r0` | 端灯灯罩（r0） |
-| `light` | 8 | `papi_head_white` | PAPI 白灯头 |
-| `light` | 15 | `end_lens_r3` | 端灯灯罩（r270） |
-| `structure_void` | — | `end_body_r0` | 端灯灯体（南/北） |
+| `light` | 8 | `papi_head_white` | PAPI 白灯头（模组识别契约，见 `docs/PAPI-MOD-CONTRACT.md`） |
 | `void_air` | — | `papi_body` | PAPI 灯体 |
 | `cave_air` | — | `papi_head_red` | PAPI 红灯头 |
 
-**26.6.0 释放的档位**（可给未来的单模型灯具复用，但优先走混合方案）：
+**已释放**：`light` 0–7 与 9–15（共 15 档）、`barrier` 两个状态、`structure_void`。
 
-- `light` 3 / 4 / 5 / 6 / 9 / 10 / 11 / 12 / 13 / 14（共 10 档）
-- `barrier` 的两个状态（`waterlogged=false/true`）
-
-**结论：档位不再是瓶颈。** 新灯型路线优先级见 `AGENTS.md` 铁律三：混合方案（原版方块）→ `item_display` + CMD → 腾档位。
+**结论**：档位完全不是瓶颈。新灯型不用考虑档位，直接走原版方块（`docs/HYBRID-LAMP.md`）。
+清空 PAPI 依赖后，资源包将只剩 PAPI 一个用途（见 `PLAN.md` T4）。
 
 物品模型分派（`assets/minecraft/items/paper.json`）：
 
@@ -217,7 +211,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 
 ---
 
-## 7. 决策记录（D1–D14）
+## 7. 决策记录（D1–D15）
 
 | ID | 决策项 | 状态 | 结论 |
 | :--- | :--- | :--- | :--- |
@@ -234,7 +228,8 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | D11 | 亮度策略 | 已确认 | 灯体跟随环境光；灯罩 `brightness 15`；信号灯红灯罩用 `light_emission:15` |
 | D12 | 文档结构 | 已确认 | AGENTS / REQUIREMENTS / PLAN / docs（契约、案例、部署、证据）；README 玩家向 |
 | D13 | 信号灯发光层 | 已确认 | 26.5.0 起用**原版方块**（`red_concrete` + 实体 `brightness` 全亮），整灯零资源包；CMD 30 玻璃罩退为对照组（`--variant cmd`） |
-| D14 | 机场灯实现 | 已确认 | 26.6.0 起 1–10 号机场灯用**原版方块**（灰混凝土底座/柱 + 彩色混凝土灯罩），灯体/灯罩由 `tools/gen_airport_lamps.py` 件表生成；端灯与 PAPI 仍走资源包模型 |
+| D14 | 机场灯实现 | 已确认 | 26.6.0 起 1–10 号机场灯用**原版方块**（灰混凝土底座/柱 + 彩色混凝土灯罩），灯体/灯罩由 `tools/gen_airport_lamps.py` 件表生成 |
+| D15 | 跑道端灯实现 | 已确认 | 26.7.0 起端灯也用原版方块：`gray_concrete` 长条 0.75×0.25×0.1875 + 2 绿 1 红混凝土灯罩（逐元素从原模型换算，`tools/gen_end_lamp.py`）；只剩 PAPI 依赖资源包 |
 
 ---
 
