@@ -59,7 +59,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | 12 | PAPI灯 | 灯排 | `convert_papi` | 7 块 `gray_concrete`（底座 / 立柱 / 5 格横梁 / 4 块灯箱面板） | 4 个 `white_concrete` / `red_concrete` 灯头 0.6×0.6×0.075（中心 = 实体 y + 1.5） |
 | 13 | 公路-机动车灯红 | 墙面混合 | `convert_sig1` | 4 × `block_display`（`black_concrete` 外壳 + 2 × `gray_concrete` 灭灯罩 + `red_concrete` 红灯罩） | 灯罩 `brightness` 全亮（原版方块，零资源包） |
 | 14 | 跑道警戒灯 | 警示条 | `convert_guard` | `black_concrete` / `yellow_concrete` / `black_concrete` 三条 0.25×0.03125×0.375（总长 0.75） | 两个 `yellow_concrete` 灯头 0.1875²×0.03125，**交替闪**（0.5s） |
-| 15 | 跑道入口翼排灯 | 翼排 | `convert_wingbar` | `gray_concrete` 底板 0.75×0.03125×0.1875（X 向 for r0/r2、Z 向 for r1/r3） | 3 × `lime_concrete` 0.1875²×0.03125 排成一列（间距 0.25） |
+| 15 | 跑道入口翼排灯 | 翼排 | `convert_wingbar` | `gray_concrete` 长条 0.75×0.25×0.1875（与端灯同款灯体；X 向 for r0/r2、Z 向 for r1/r3） | 2 × `lime_concrete` 0.1875×0.0875×0.03125（只保留**单侧**绿珠） |
 | 16 | 障碍灯 | 杆顶 | `convert_obstruction` | `gray_concrete` 底座 0.25²×0.03125 + 杆 0.125²×0.5 | `red_concrete` 0.25²×0.125（杆顶，y 0.53125–0.65625，`brightness` 全亮） |
 | 17 | 直升机坪灯 | 坪灯 | `convert_helipad` | `gray_concrete` 底座 0.25²×0.03125 | `lime_concrete` 0.1875²×0.09375（y 0.03125–0.125，`brightness` 全亮） |
 
@@ -132,11 +132,12 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 
 ### 3.6 跑道入口翼排灯（地面，26.11.0 新增）
 
-- 地面朝上的展示框；整灯 = **4 个 `block_display` + 1 个 `interaction`**，全原版方块。
-- **底板**：`gray_concrete` 0.75 × 0.03125 × 0.1875（贴地），**3 颗绿灯** `lime_concrete` 0.1875 × 0.03125 × 0.1875 排成一列（x 0.25 / 0.5 / 0.75，间距 0.25），`brightness` 全亮。
-- 整灯 **0.75 × 0.0625 × 0.1875**，全部在 0..1 格内 → 回收 0.2。
-- 四朝向按最近玩家 yaw（与端灯/警戒灯同一套 `airport_rot_*`）：件绕方块中轴转 90° 整数倍（X/Z 尺寸互换），无 `left_rotation`。生成器 `tools/gen_extra_lamps.py`。
-- 用途：配 11 号端灯摆跑道口两端，朝进近方向伸出，帮飞行员认入口线和跑道边缘（入口内收时尤其有用）。
+- 地面朝上的展示框；整灯 = **3 个 `block_display` + 1 个 `interaction`**，全原版方块。
+- **灯体复用 11 号端灯**：`gray_concrete` 长条 0.75 × 0.25 × 0.1875（长条方向随朝向换 X/Z）。
+- **灯珠只留单侧绿珠**：2 个 `lime_concrete` 0.1875 × 0.0875 × 0.03125，贴在长条**同一侧**两端（去掉了端灯的红珠），`brightness` 全亮。
+- 整灯 **0.75 × 0.25 × 0.21875**（含灯珠外凸），全部在 0..1 格内 → 回收 0.2。
+- 四朝向按最近玩家 yaw（与端灯同一套 `airport_rot_*`）：件绕方块中轴转 90° 整数倍（X/Z 尺寸互换），无 `left_rotation`。生成器 `tools/gen_extra_lamps.py`。
+- 用途：配 11 号端灯摆跑道口两端，绿珠朝进近方向，帮飞行员认入口线和跑道边缘（入口内收时尤其有用）。
 
 ### 3.7 障碍灯（杆顶红，26.11.0 新增）
 
@@ -281,7 +282,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 6. 天花板框放同名纸：不转换，框和纸都在。
 7. 两个 `pack.mcmeta` 版本匹配、dist 两个 zip 同版本、资源包 SHA-1 与 `docs/DEPLOY.md` 一致。
 8. 跑道警戒灯：四朝向各放一次（长边朝向随玩家转），底座黑黄黑、两个黄灯头**交替闪**（约 1 秒一循环）；右键回收返还 `跑道警戒灯` 纸 + 原框；相邻两格回收互不影响。
-9. 跑道入口翼排灯：四朝向各放一次，3 颗绿灯顺跑道方向排成一列；回收返还纸 + 框。
+9. 跑道入口翼排灯：四朝向各放一次，灯体与端灯同款、单侧两颗绿珠；回收返还纸 + 框。
 10. 障碍灯：杆顶红灯亮、杆高约 0.53 格；回收返还纸 + 框。
 11. 直升机坪灯：绿色坪灯、总高 0.125；回收返还纸 + 框。
 

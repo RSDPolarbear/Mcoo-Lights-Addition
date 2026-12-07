@@ -40,7 +40,7 @@
 - [x] **26.9.0 — 新增跑道警戒灯（14 号）**：黑/黄/黑警示条底座 + 红/黄灯头，全原版方块、5 件 + 1 交互箱；四朝向绕方块竖直中轴旋转（`tools/gen_guard.py` 生成，无 `left_rotation`）。实机探针：转换 5 件齐全、走 `take_lamp_floor` 回收返还 `跑道警戒灯` 纸 + 原框。证据 `docs/evidence/2026-12-08-guard-lamp.md`。
 - [x] **26.9.1 — 修"回收不还纸"**：端灯（26.7.0 起）与 PAPI（26.8.0 起）的灯罩 `Tags` 漏了 `airport_light_red_end` / `airport_light_papi`，回收只还框不给纸。补标签重生成 28 行，`build.py` 新增回收标签校验（漏标签直接构建失败）。证据 `docs/evidence/2026-12-08-pickup-paper-regression.md`。
 - [x] **26.10.0 — 警戒灯压扁 + 交替闪**：总高 0.25→**0.0625**（两轮压扁，底座/灯头各 0.03125）；红/黄双灯改为**两个黄灯头**，`guard_blink` 用 `brightness` 15↔2 错相闪（半周期 0.5s、整周期 1s），`tick` 每 5 tick 预过滤调用。修了 `data merge entity` 多目标导致函数加载失败的问题，`build.py` 增加对应 lint。证据 `docs/evidence/2026-12-08-guard-blink.md`。
-- [x] **26.11.0 — 新增 15–17 号**：跑道入口翼排灯（4 件，四朝向）、障碍灯（3 件，杆顶红）、直升机坪灯（2 件，绿）；`gen_extra_lamps.py` 在 `convert_now` 里独占一段区域，五个生成器任意顺序 `--write` 都是 no-op。实机：三盏转换件数/几何正确、回收各还 1 纸。证据 `docs/evidence/2026-12-08-extra-lamps.md`。
+- [x] **26.11.0 — 新增 15–17 号**：跑道入口翼排灯（3 件：复用端灯长条灯体 + 单侧 2 绿珠，四朝向）、障碍灯（3 件，杆顶红）、直升机坪灯（2 件，绿）；`gen_extra_lamps.py` 在 `convert_now` 里独占一段区域，五个生成器任意顺序 `--write` 都是 no-op。实机：三盏转换件数/几何正确、回收各还 1 纸。证据 `docs/evidence/2026-12-08-extra-lamps.md`。
 - [ ] **26.8.0 实机全量验收**（Active，见 T1）
 - [ ] **跑道端灯全方块化**（T5）
 - [ ] **26.8.0 发布**（T2：打 tag、GitHub Release、推送）
