@@ -34,9 +34,10 @@ REQUIREMENTS.md          需求、灯具规格、档位表、D 决策表
 PLAN.md                  活态进度、路线图、任务卡、里程碑
 docs/
   DISPLAY-RENDERING.md   展示实体渲染与变换契约（所有灯具共用）
+  HYBRID-LAMP.md         混合方案：原版方块结构件 + CMD 发光件 + 交互箱
   PAPI-MOD-CONTRACT.md   PAPI 数据包 ↔ 飞行模拟模组的对接约定
   PAPI-RENDER-HANDOFF.md PAPI 客户端渲染交接说明（历史，保留参考）
-  SIGNAL-LAMP.md         公路-机动车灯红：具体案例与推导
+  SIGNAL-LAMP.md         公路-机动车灯红：单模型版（26.3.0）推导，作历史基线保留
   DEPLOY.md              服务端/客户端部署步骤、SHA-1 校验
   archive/               已过时但保留的历史文档
   evidence/              实机验证证据（截图 / 日志 / 命令 / 数值）
@@ -69,7 +70,8 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 ### 铁律三：档位预算（`light` 已满）
 
 - `light` 的 16 个 level 已全部分配（见 `REQUIREMENTS.md` §6），**没有空档**。
-- 新增灯型只能走 **`item_display` + `custom_model_data`**（不占档位），或先腾出档位并在同一次提交更新档位表与本文铁律。
+- 新增灯型的路线优先级：**混合方案**（原版方块结构件 + 可选 CMD 发光件，见 `docs/HYBRID-LAMP.md`）→ **`item_display` + `custom_model_data`**（不占档位）→ 先腾出档位并在同一次提交更新档位表与本文铁律。
+- 混合方案是「实体数换档位」：只用于稀疏灯具（信号灯、路灯）；密集灯场仍用单模型。
 - 不得把不同朝向/颜色硬塞进同一个模型靠 `left_rotation` 糊弄；朝向差异大就单独建模或用统一变换公式计算。
 
 ### 铁律四：变换必须推导，禁止手调魔数
@@ -184,6 +186,7 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 26.2.1   PAPI 外观调整 + 无玩家/背面全白 + 回收修复
 26.2.2   修复灯体被统一放大
 26.3.0   新增公路-机动车灯红（墙面信号灯）
+26.4.0   信号灯改为混合方案（原版方块结构 + CMD 灯罩，一盏 4 实体）
 27.0.0   2027 年第一版（F、B 归零）
 ```
 

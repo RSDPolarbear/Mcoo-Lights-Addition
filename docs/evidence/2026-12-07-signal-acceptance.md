@@ -1,8 +1,8 @@
-# 2026-12-07 T1 信号灯四朝向实机验收单
+# 2026-12-07 T1 混合信号灯实机验收单（26.4.0）
 
-> 状态：**待执行**（离线预检已通过，见 §2；实机部分由玩家执行后回填）。
-> 关联：`PLAN.md` T1、`REQUIREMENTS.md` §8 第 4–6 条、`docs/SIGNAL-LAMP.md`「测试清单」、`docs/DISPLAY-RENDERING.md` §4 / §7。
-> 填写规则：每项在「结果」列写 `通过` / `失败`，失败写现象一句话；截图存本目录，命名 `2026-12-07-signal-acceptance-<朝向|场景>.png`；最后改顶部状态。
+> 状态：**待执行**（离线部分已通过，见 §2 与 `2026-12-07-hybrid-signal-check.md`；实机部分由玩家执行后回填）。
+> 关联：`PLAN.md` T1、`docs/HYBRID-LAMP.md`、`REQUIREMENTS.md` §8 第 4–6 条、`docs/DISPLAY-RENDERING.md` §4 / §7。
+> 填写规则：每项在「结果」列写 `通过` / `失败`，失败写现象一句话；截图存本目录，命名 `2026-12-07-hybrid-<朝向|场景>.png`；最后改顶部状态。
 
 ---
 
@@ -11,28 +11,29 @@
 | 项 | 值 |
 | :--- | :--- |
 | Minecraft 版本 | 26.2 |
-| 数据包 / 资源包版本 | 26.3.0（`VERSION`） |
+| 数据包 / 资源包版本 | 26.4.0（`VERSION`） |
 | 模组 | 无（纯原版） |
 | 单人 / 服务器 | |
 | 测试坐标 | |
 | 测试时间 | |
 
-> 资源包**必须**是 26.3.0，否则 `airport:item/item_vehicle_red` 缺失，框消失原地空白（`REQUIREMENTS.md` §2 形态 C）。
+> 资源包**必须**是 26.4.0：灯罩用的是 CMD 30（`airport:item/lens_red`），旧资源包没有这条分派，红灯罩会消失（`REQUIREMENTS.md` §2 形态 C）。
 
 ---
 
-## 2. 离线预检（2026-12-07 已通过，可复核）
+## 2. 离线预检（2026-12-07 已通过）
 
 | 检查 | 命令 / 依据 | 结果 |
 | :--- | :--- | :--- |
 | JSON / `pack.mcmeta` / 函数引用 | `python tools/build.py --check` | 通过 |
-| 8 条信号灯 `summon` 与契约一致（CMD=20） | `python tools/check_transforms.py` | 通过 |
-| 四朝向包围盒（灯面朝外、距墙 0.020 格、尺寸 1.1×0.45） | 同上 | 通过 |
+| 16 条信号灯 summon 与公式一致（CMD 30、亮灯罩 brightness 全亮） | `python tools/check_transforms.py` | 通过 |
+| 四朝向包围盒 1.1 × 0.45 × 0.302、距墙 0.020、灯面朝外 | 同上 + `python tools/proto_signal_block.py --check` | 通过 |
 | `pack_format` | 107（数据包）/ 88（资源包） | 一致 |
-| `dist/` 两个 zip | `Mcoo-Lights-addition-26.3.0-{datapack,resourcepack}.zip` | 同版本、同一次构建 |
-| 资源包 SHA-1 vs `docs/DEPLOY.md` | `39e2724834a8595ae09d8b6899690d225371a33e` | 一致 |
+| `dist/` 两个 zip | `Mcoo-Lights-addition-26.4.0-{datapack,resourcepack}.zip` | 同版本、同一次构建 |
+| 资源包 SHA-1 vs `docs/DEPLOY.md` | `faea1ed652c7ebe63d777edc77b974234cef6d58` | 一致 |
+| 产物内容 | zip 内信号灯段 = 16 条 / CMD 30 × 4 / 无 CMD 20 | 一致 |
 
-> 离线只能证明数值自洽，**证明不了**贴图朝向、`light_emission` 观感、回收与隔离行为——这些只能实机看。
+> 离线只能证明数值自洽，**证明不了**贴图观感、4 件是否都渲染出来、回收返还、隔离行为——这些只能实机看。
 
 ---
 
@@ -48,8 +49,8 @@ give @s minecraft:item_frame 4
 setblock ~3 ~ ~ minecraft:stone
 summon minecraft:glow_item_frame ~3 ~ ~-1 {Facing:2b}
 summon minecraft:glow_item_frame ~3 ~ ~1 {Facing:3b}
-summon minecraft:glow_item_frame ~2 ~ ~ {Facing:4b}
-summon minecraft:glow_item_frame ~4 ~ ~ {Facing:5b}
+summon minecraft:item_frame ~2 ~ ~ {Facing:4b}
+summon minecraft:item_frame ~4 ~ ~ {Facing:5b}
 
 # 天花板（朝下）框：不转换、不吞纸
 setblock ~3 ~2 ~ minecraft:stone
@@ -70,38 +71,44 @@ summon minecraft:item_frame ~7 ~ ~1 {Facing:3b}
 | # | 检查项 | 判定标准 | 结果 | 证据 |
 | :--- | :--- | :--- | :--- | :--- |
 | 0 | `/reload` | 聊天栏无 `Failed to load function`；`latest.log` 无相关报错 | | 日志行 |
-| 1 | 北（Facing 2） | 灯贴在柱北面、灯面朝北、红灯亮、水平不歪 | | 截图 |
+| 1 | 北（Facing 2） | 4 件齐全（外壳 + 2 灰灯罩 + 1 红灯罩）；贴柱北面、灯面朝北、红灯全亮、水平不歪 | | 截图 |
 | 2 | 南（Facing 3） | 同上，朝南 | | 截图 |
-| 3 | 西（Facing 4） | 同上，朝西（东/西是最易写反的一对） | | 截图 |
+| 3 | 西（Facing 4） | 同上，朝西（东/西是最易拼错的一对） | | 截图 |
 | 4 | 东（Facing 5） | 同上，朝东 | | 截图 |
-| 5 | 右键回收 | 灯整体消失；拿回纸（名字不变）+ **对应类型**的框（发光框还发光框、普通框还普通框） | | 截图 / 聊天栏 |
-| 6 | 相邻隔离 | 相邻两格各一盏，回收其中一盏 → 另一盏完好；纸/框不多不少 | | 截图 |
-| 7 | 天花板框 | 朝下框放同名纸：**不转换**，框和纸都在 | | 截图 |
-| 8 | 反向保护 | 框里放**别的名字**的纸：不转换、不吞纸 | | 文字 |
+| 5 | 右键回收 | **4 件全部消失**；拿回纸（名字不变）+ **对应类型**的框（发光框还发光框、普通框还普通框）；灯还在的格子里不该多出纸 | | 截图 / 聊天栏 |
+| 6 | 相邻隔离 | 相邻两格各一盏，回收其中一盏 → 另一盏 4 件完好，纸/框不多不少 | | 截图 |
+| 7 | 同格隔离 | 同一格再放一盏普通机场灯（地面框）：回收普通灯 → 信号灯不少件；再回收信号灯 → 普通灯不消失 | | 截图 |
+| 8 | 天花板框 | 朝下框放同名纸：**不转换**，框和纸都在 | | 截图 |
+| 9 | 反向保护 | 框里放**别的名字**的纸：不转换、不吞纸 | | 文字 |
 
-> 通过标准：0–8 全绿。任一项失败即 T1 失败，按 §6 诊断后按 `docs/DISPLAY-RENDERING.md` 修公式，**不要手调 `translation`**。
+> 通过标准：0–9 全绿。任一项失败即 T1 失败，按 §6 诊断后按 `docs/HYBRID-LAMP.md` §3.1.1 修，**不要手调 `translation`**。
 
 ---
 
 ## 5. 失败时的诊断命令
 
 ```mcfunction
-# 本次转换生成了几条信号灯（应等于你放了几盏）
+# 当前有几盏灯、几个实体（kill 会报数量；先数再决定要不要清理）
+kill @e[type=minecraft:block_display,tag=airport_signal_v1]
 kill @e[type=minecraft:item_display,tag=airport_signal_v1]
 
-# 看某一盏的实际变换 / 标签（先别 kill 的时候查）
-data get entity @e[type=minecraft:item_display,tag=airport_signal_v1,limit=1] transformation
-data get entity @e[type=minecraft:item_display,tag=airport_signal_v1,limit=1] Tags
+# 看某一盏的实际变换 / 部件 / 朝向标签
+data get entity @e[tag=airport_signal_v1,tag=airport_sig_housing,limit=1] transformation
+data get entity @e[tag=airport_signal_v1,limit=1] Tags
 
-# 看点击箱
+# 看点击箱（灯心、来源框类型）
 data get entity @e[type=minecraft:interaction,tag=airport_signal_interact,limit=1]
 ```
 
-- **灯在但看不见 / 空白** → 资源包不是 26.3.0，或 `paper.json` 的 CMD 20 没生效。
-- **灯位置整体偏 0.5 格** → 把 `block_display` 的 `T` 套给了 `item_display`（`DISPLAY-RENDERING.md` §2.2 / §9）。
-- **东、西背对玩家** → `+90°` / `−90°` 写反（§2.3）。
-- **回收后隔壁没了** → 用了大半径，回到 `distance=..0.1` + `align xyz`（§7，铁律五）。
-- **转换后地上多出纸** → 框内物品没清掉就 `kill`，记录现象，再决定是否改 `convert_now.mcfunction` 末两行。
+- **整灯空白 / 红灯罩不见** → 资源包不是 26.4.0，或 `paper.json` 的 CMD 30 没生效。
+- **只有外壳、没有灯罩** → 灯罩的 `translation` 被推到壳里/墙里，查 §4 的件心表。
+- **灯位置整体偏 0.5 格** → 把 `item_display` 的 `T` 套给了 `block_display`（`DISPLAY-RENDERING.md` §2.2 / §9）。
+- **东、西拼不成形（三件各转各的）** → 用了「各自绕自己中心」的旧式，必须用枢轴式（§3.1.1）。
+- **回收后隔壁灯少件 / 同格普通灯被删** → 检查结构件是不是被标了 `airport_lamp`（`HYBRID-LAMP.md` §5 第 3 条）。
+- **回收拿错框类型** → 交互箱缺 `airport_src_glow/plain`（`take_signal` 现在从交互箱读）。
+- **转换后地上多出纸** → 框内物品没清掉就 `kill`（`convert_now.mcfunction` 末两行），记录现象再决定是否改。
+
+> 已知退化场景（不算失败）：**同一格的两面墙**各挂一盏信号灯时，两盏的实体都在同一个方块角，回收会整组删除并只返还一份纸/框。26.3.0 起既有，见 `docs/HYBRID-LAMP.md` §8。
 
 ---
 
