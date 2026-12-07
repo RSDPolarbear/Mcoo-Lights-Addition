@@ -53,6 +53,7 @@
   5. 相邻两格各放一盏，回收一盏，确认另一盏不受影响；
   6. 天花板朝下的框放同名纸，确认不转换、不吞纸。
 - **通过标准**：以上 6 条全部通过；截图与日志放 `docs/evidence/`。
+- **验收单**：`docs/evidence/2026-12-07-signal-acceptance.md`（已含搭台命令、诊断命令、逐项回填表）。
 - **失败时**：按 `docs/DISPLAY-RENDERING.md` 复核 `Facing` 与变换，不要手调数值；修完重新走 T1。
 
 ### T2 — 26.3.0 发布（`pending`）
@@ -92,4 +93,5 @@
 | 日期 | 文件 | 内容 |
 | :--- | :--- | :--- |
 | 2026-12-07 | `docs/evidence/2026-12-07-signal-transform-check.md` | 信号灯四朝向包围盒自检 + 8 条 summon 参数校验（离线） |
+| 2026-12-07 | `docs/evidence/2026-12-07-signal-acceptance.md` | T1 实机验收单（离线预检已过，实机待填） |
 | — | `docs/evidence/README.md` | 证据目录约定与命名规则 |
