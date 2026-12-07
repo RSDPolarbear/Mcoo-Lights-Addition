@@ -14,7 +14,7 @@
 - **日期**：2026-12-08
 - **版本**：`26.10.0`（唯一事实源 `VERSION`）
 - **阶段**：**26.10.0 警戒灯压扁 + 两个黄灯头交替闪已实机验证；下一步：助航灯 1–12 号外观微调 + 全量验收 → 发布**（Active）
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 18 个提交，**未推送**）
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 20 个提交，**未推送**）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py`（生成/自检/原地预览）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
