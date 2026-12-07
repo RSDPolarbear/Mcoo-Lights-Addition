@@ -39,7 +39,7 @@
 - [x] **26.8.1 — 修 PAPI 灯头回归**：26.8.0 生成的 16 条灯头 summon 把 `airport_papi_i0..i3` 写进了谓词（框上没有这些标签），纸放 PAPI 只剩 7 块灯体。生成器谓词去掉索引标签后重生成，实测 7 体 + 4 头 + 1 交互箱；同时把三个生成器改成可反复 `--write`（不再堆注释/误删别段）。证据 `docs/evidence/2026-12-08-papi-heads-regression.md`。
 - [x] **26.9.0 — 新增跑道警戒灯（14 号）**：黑/黄/黑警示条底座 + 红/黄灯头，全原版方块、5 件 + 1 交互箱；四朝向绕方块竖直中轴旋转（`tools/gen_guard.py` 生成，无 `left_rotation`）。实机探针：转换 5 件齐全、走 `take_lamp_floor` 回收返还 `跑道警戒灯` 纸 + 原框。证据 `docs/evidence/2026-12-08-guard-lamp.md`。
 - [x] **26.9.1 — 修"回收不还纸"**：端灯（26.7.0 起）与 PAPI（26.8.0 起）的灯罩 `Tags` 漏了 `airport_light_red_end` / `airport_light_papi`，回收只还框不给纸。补标签重生成 28 行，`build.py` 新增回收标签校验（漏标签直接构建失败）。证据 `docs/evidence/2026-12-08-pickup-paper-regression.md`。
-- [x] **26.10.0 — 警戒灯压扁 + 交替闪**：总高 0.25→**0.125**（底座/灯头各 0.0625）；红/黄双灯改为**两个黄灯头**，`guard_blink` 用 `brightness` 15↔2 错相闪（半周期 0.5s、整周期 1s），`tick` 每 5 tick 预过滤调用。修了 `data merge entity` 多目标导致函数加载失败的问题，`build.py` 增加对应 lint。证据 `docs/evidence/2026-12-08-guard-blink.md`。
+- [x] **26.10.0 — 警戒灯压扁 + 交替闪**：总高 0.25→**0.0625**（底座/灯头各 0.03125，两轮压扁）；红/黄双灯改为**两个黄灯头**，`guard_blink` 用 `brightness` 15↔2 错相闪（半周期 0.5s、整周期 1s），`tick` 每 5 tick 预过滤调用。修了 `data merge entity` 多目标导致函数加载失败的问题，`build.py` 增加对应 lint。证据 `docs/evidence/2026-12-08-guard-blink.md`。
 - [ ] **26.8.0 实机全量验收**（Active，见 T1）
 - [ ] **跑道端灯全方块化**（T5）
 - [ ] **26.8.0 发布**（T2：打 tag、GitHub Release、推送）
@@ -106,7 +106,7 @@
 | 2026-12-08 | 26.8.1 修 PAPI 灯头回归（灯头 summon 谓词误含 `airport_papi_i0..i3`）；三个生成器改为可反复 `--write` |
 | 2026-12-08 | 26.9.0 新增 14 号跑道警戒灯（黑黄黑警示条 + 红/黄灯头，5 件 + 交互箱，四朝向绕方块中轴推导） |
 | 2026-12-08 | 26.9.1 修"回收不还纸"：端灯 / PAPI 灯罩补 `airport_light_*` 标签；`build.py` 增加回收标签校验 |
-| 2026-12-08 | 26.10.0 警戒灯压扁（总高 0.125）+ 两个黄灯头交替闪（`guard_blink`，半周期 0.5s） |
+| 2026-12-08 | 26.10.0 警戒灯压扁（总高 0.0625）+ 两个黄灯头交替闪（`guard_blink`，半周期 0.5s） |
 | 2026-12-07 | 文档重构为 AGENTS / REQUIREMENTS / PLAN + `docs/DISPLAY-RENDERING.md`；新增 `tools/build.py` 可复现构建 |
 
 ---

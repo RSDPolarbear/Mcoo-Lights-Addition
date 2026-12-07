@@ -58,7 +58,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | 11 | 跑道端灯 | 长条 | `convert_end_red` | `gray_concrete` 长条 0.75×0.25×0.1875（X 向 for r0/r2、Z 向 for r1/r3） | 2 × `lime_concrete` 0.1875²×0.0875（两端）+ 1 × `red_concrete` 0.25×0.1（中间） |
 | 12 | PAPI灯 | 灯排 | `convert_papi` | 7 块 `gray_concrete`（底座 / 立柱 / 5 格横梁 / 4 块灯箱面板） | 4 个 `white_concrete` / `red_concrete` 灯头 0.6×0.6×0.075（中心 = 实体 y + 1.5） |
 | 13 | 公路-机动车灯红 | 墙面混合 | `convert_sig1` | 4 × `block_display`（`black_concrete` 外壳 + 2 × `gray_concrete` 灭灯罩 + `red_concrete` 红灯罩） | 灯罩 `brightness` 全亮（原版方块，零资源包） |
-| 14 | 跑道警戒灯 | 警示条 | `convert_guard` | `black_concrete` / `yellow_concrete` / `black_concrete` 三条 0.25×0.0625×0.375（总长 0.75） | 两个 `yellow_concrete` 灯头 0.1875²×0.0625，**交替闪**（0.5s） |
+| 14 | 跑道警戒灯 | 警示条 | `convert_guard` | `black_concrete` / `yellow_concrete` / `black_concrete` 三条 0.25×0.03125×0.375（总长 0.75） | 两个 `yellow_concrete` 灯头 0.1875²×0.03125，**交替闪**（0.5s） |
 
 > 命名空间固定 `airport`（历史原因，含道路信号灯）。
 > **14 种灯全部为原版方块、不需要资源包**（11 号自 26.7.0 起，12 号自 26.8.0 起，14 号自 26.9.0 起）；PAPI 灯头的模组识别契约是 `white_concrete`/`red_concrete` + `scale ≈ (0.6, 0.6, 0.075)`（见 `docs/PAPI-MOD-CONTRACT.md`）。
@@ -119,10 +119,10 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 ### 3.5 跑道警戒灯（地面，26.9.0 新增）
 
 - 地面朝上的展示框（`Facing:1`）；整灯 = **5 个 `block_display` + 1 个 `interaction`**，全部原版方块、零资源包。
-- **底座**（3 件，总长 0.75、宽 0.375、高 **0.0625**）：`black_concrete` / `yellow_concrete` / `black_concrete` 三条，各 0.25 × 0.0625 × 0.375 —— 黑黄黑警示条。
-- **灯头**（2 件）：**两个都是 `yellow_concrete`**，各 0.1875 × 0.0625 × 0.1875，坐在两条黑条顶上（y 0.0625..0.125），初始 `brightness` 全亮。
+- **底座**（3 件，总长 0.75、宽 0.375、高 **0.03125**）：`black_concrete` / `yellow_concrete` / `black_concrete` 三条，各 0.25 × 0.03125 × 0.375 —— 黑黄黑警示条。
+- **灯头**（2 件）：**两个都是 `yellow_concrete`**，各 0.1875 × 0.03125 × 0.1875，坐在两条黑条顶上（y 0.03125..0.0625），初始 `brightness` 全亮。
 - **交替闪**：`guard_blink` 每 5 tick 被 `tick` 驱动一次，计数器 0..3 循环 → 半周期 10 tick（**0.5s**）、整周期 1s；用实体 `brightness` 15 ↔ 2 让两个灯头错相亮灭（保留黄色，不换方块）。灯头分别带 `airport_guard_a` / `airport_guard_b` 标签以供定位。
-- 整灯包围盒 **0.75 × 0.125 × 0.375**（r0），完全在 0..1 格内 → 回收半径沿用普通灯 **0.2 格**。
+- 整灯包围盒 **0.75 × 0.0625 × 0.375**（r0），完全在 0..1 格内 → 回收半径沿用普通灯 **0.2 格**。
 - 四朝向按最近玩家 yaw 分档（与端灯同一套 `airport_rot_0/90/180/270`）：件绕方块竖直中轴 `(0.5, 0.5)` 旋转 90° 整数倍，轴对齐长方体转 90° 仍轴对齐（尺寸 X/Z 互换），所以只用 `translation = C' − S'/2`、不需要 `left_rotation`。推导见 `docs/DISPLAY-RENDERING.md` §4.4，数值由 `tools/gen_guard.py --write` 生成。
 - 回收：灯头带 `airport_light_guard`，`take_lamp_corner` 按它返还 `跑道警戒灯` 纸；框类型仍由灯体的 `airport_src_*` 决定。
 - 性能：`tick` 里先 `if entity @e[tag=airport_guard_a,limit=1]` 预过滤，场上没有警戒灯就不调用 `guard_blink`；有灯时每次最多 2 轮 `data merge`（全世界的警戒灯同相）。
@@ -242,7 +242,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | D14 | 机场灯实现 | 已确认 | 26.6.0 起 1–10 号机场灯用**原版方块**（灰混凝土底座/柱 + 彩色混凝土灯罩），灯体/灯罩由 `tools/gen_airport_lamps.py` 件表生成 |
 | D15 | 跑道端灯实现 | 已确认 | 26.7.0 起端灯也用原版方块：`gray_concrete` 长条 0.75×0.25×0.1875 + 2 绿 1 红混凝土灯罩（逐元素从原模型换算，`tools/gen_end_lamp.py`） |
 | D16 | PAPI 实现 | 已确认 | 26.8.0 起 PAPI 灯体 7 块 `gray_concrete` + 4 个混凝土灯头（`white_concrete`/`red_concrete`，scale `[0.6,0.6,0.075]`），**13 种灯全部零资源包**；模组识别契约变更，交接给飞行模拟项目（`docs/PAPI-HANDOFF-26.8.0.md`） |
-| D17 | 跑道警戒灯实现 | 已确认 | 26.9.0 新增 14 号：黑黄黑警示条底座 + 两个黄灯头，全原版方块（5 件 + 1 交互箱）；四朝向绕方块竖直中轴旋转，由 `tools/gen_guard.py` 生成；26.10.0 起压扁（总高 0.125）并改**交替闪**（`guard_blink`，半周期 0.5s） |
+| D17 | 跑道警戒灯实现 | 已确认 | 26.9.0 新增 14 号：黑黄黑警示条底座 + 两个黄灯头，全原版方块（5 件 + 1 交互箱）；四朝向绕方块竖直中轴旋转，由 `tools/gen_guard.py` 生成；26.10.0 起连续压扁两轮（总高 0.25 → 0.0625）并改**交替闪**（`guard_blink`，半周期 0.5s） |
 
 ---
 

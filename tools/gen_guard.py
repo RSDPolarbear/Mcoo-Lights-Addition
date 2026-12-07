@@ -49,13 +49,13 @@ MARK = ("airport_kind_guard", "airport_light_guard")  # 用于定位/清理本�
 
 # 基准朝向件表：[(方块, 尺寸, 件心, 角色, 灯头编号)]；角色 = "body" / "head"
 # 26.10.0：两个灯头都改黄灯，交替闪（airport_guard_a / _b 标签驱动 guard_blink）
-# 26.10.0 同时压扁：底座 0.125→0.0625、灯头 0.125→0.0625，总高 0.25→0.125（footprint 不变）
+# 压扁第二版：总高 0.125 → 0.0625（底座 0.03125 + 灯头 0.03125，与 4–10 号扁平灯同高）
 PIECES_R0 = [
-    ("minecraft:black_concrete", (0.25, 0.0625, 0.375), (0.25, 0.03125, 0.5), "body", ""),
-    ("minecraft:yellow_concrete", (0.25, 0.0625, 0.375), (0.5, 0.03125, 0.5), "body", ""),
-    ("minecraft:black_concrete", (0.25, 0.0625, 0.375), (0.75, 0.03125, 0.5), "body", ""),
-    ("minecraft:yellow_concrete", (0.1875, 0.0625, 0.1875), (0.3125, 0.09375, 0.5), "head", "a"),
-    ("minecraft:yellow_concrete", (0.1875, 0.0625, 0.1875), (0.6875, 0.09375, 0.5), "head", "b"),
+    ("minecraft:black_concrete", (0.25, 0.03125, 0.375), (0.25, 0.015625, 0.5), "body", ""),
+    ("minecraft:yellow_concrete", (0.25, 0.03125, 0.375), (0.5, 0.015625, 0.5), "body", ""),
+    ("minecraft:black_concrete", (0.25, 0.03125, 0.375), (0.75, 0.015625, 0.5), "body", ""),
+    ("minecraft:yellow_concrete", (0.1875, 0.03125, 0.1875), (0.3125, 0.046875, 0.5), "head", "a"),
+    ("minecraft:yellow_concrete", (0.1875, 0.03125, 0.1875), (0.6875, 0.046875, 0.5), "head", "b"),
 ]
 
 ROT_ANGLE = {0: 0.0, 90: -90.0, 180: 180.0, 270: 90.0}  # 与 convert_end_red 的 yaw 分档一致
