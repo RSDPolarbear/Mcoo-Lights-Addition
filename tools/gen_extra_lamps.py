@@ -63,12 +63,22 @@ LAMPS = [
     },
     {
         "kind": "helipad",
-        "name": "直升机坪灯",
+        "name": "绿色直升机坪灯",
         "rotate": False,
         "pieces": [
             # 灯泡压扁：0.09375 → 0.0625 高（整灯 0.125 → 0.09375）
             ("minecraft:gray_concrete", (0.25, 0.03125, 0.25), (0.5, 0.015625, 0.5), "body", ""),
             ("minecraft:lime_concrete", (0.1875, 0.0625, 0.1875), (0.5, 0.0625, 0.5), "lens", ""),
+        ],
+    },
+    {
+        "kind": "helipad_white",
+        "name": "白色直升机坪灯",
+        "rotate": False,
+        "pieces": [
+            # 与绿色坪灯同款几何，只换灯罩颜色
+            ("minecraft:gray_concrete", (0.25, 0.03125, 0.25), (0.5, 0.015625, 0.5), "body", ""),
+            ("minecraft:white_concrete", (0.1875, 0.0625, 0.1875), (0.5, 0.0625, 0.5), "lens", ""),
         ],
     },
 ]

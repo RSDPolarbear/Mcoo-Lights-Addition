@@ -12,9 +12,9 @@
 ## 1. 当前状态
 
 - **日期**：2026-12-08
-- **版本**：`26.11.0`（唯一事实源 `VERSION`）
-- **阶段**：**26.11.0 新增 15–17 号（翼排 / 障碍 / 直升机坪），转换与回收已实机验证；下一步：外观微调 + 全量验收 → 发布**（Active）
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 21 个提交，**未推送**）
+- **版本**：`26.12.0`（唯一事实源 `VERSION`）
+- **阶段**：**26.12.0 新增 18 号白色直升机坪灯（17 号改名绿色坪灯），转换与回收已实机验证；下一步：全量验收 → 发布**（Active）
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 27 个提交，**未推送**）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py`（生成/自检/原地预览）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
@@ -40,10 +40,11 @@
 - [x] **26.9.0 — 新增跑道警戒灯（14 号）**：黑/黄/黑警示条底座 + 红/黄灯头，全原版方块、5 件 + 1 交互箱；四朝向绕方块竖直中轴旋转（`tools/gen_guard.py` 生成，无 `left_rotation`）。实机探针：转换 5 件齐全、走 `take_lamp_floor` 回收返还 `跑道警戒灯` 纸 + 原框。证据 `docs/evidence/2026-12-08-guard-lamp.md`。
 - [x] **26.9.1 — 修"回收不还纸"**：端灯（26.7.0 起）与 PAPI（26.8.0 起）的灯罩 `Tags` 漏了 `airport_light_red_end` / `airport_light_papi`，回收只还框不给纸。补标签重生成 28 行，`build.py` 新增回收标签校验（漏标签直接构建失败）。证据 `docs/evidence/2026-12-08-pickup-paper-regression.md`。
 - [x] **26.10.0 — 警戒灯压扁 + 交替闪**：总高 0.25→**0.0625**（两轮压扁，底座/灯头各 0.03125）；红/黄双灯改为**两个黄灯头**，`guard_blink` 用 `brightness` 15↔2 错相闪（半周期 0.5s、整周期 1s），`tick` 每 5 tick 预过滤调用。修了 `data merge entity` 多目标导致函数加载失败的问题，`build.py` 增加对应 lint。证据 `docs/evidence/2026-12-08-guard-blink.md`。
-- [x] **26.11.0 — 新增 15–17 号**：跑道入口翼排灯（3 件：复用端灯长条灯体 + 单侧 2 绿珠，四朝向）、障碍灯（3 件，杆顶红**正方体** 0.375³，**慢闪 30 闪/分钟**）、直升机坪灯（2 件，绿）；`gen_extra_lamps.py` 在 `convert_now` 里独占一段区域，五个生成器任意顺序 `--write` 都是 no-op。实机：三盏转换件数/几何正确、回收各还 1 纸、障碍灯亮度按 0.5s/1.5s 交替。证据 `docs/evidence/2026-12-08-extra-lamps.md`、`docs/evidence/2026-12-08-obstruction-blink.md`。
-- [ ] **26.8.0 实机全量验收**（Active，见 T1）
+- [x] **26.11.0 — 新增 15–17 号**：跑道入口翼排灯（3 件：复用端灯长条灯体 + 单侧 2 绿珠，四朝向）、障碍灯（3 件，杆顶红**正方体** 0.375³，**慢闪 30 闪/分钟**）、直升机坪灯（2 件，绿）；`gen_extra_lamps.py` 在 `convert_now` 里独占一段区域，五个生成器任意顺序 `--write` 都是 no-op。实机：三盏转换件数/几何正确、回收各还 1 纸。证据 `docs/evidence/2026-12-08-extra-lamps.md`、`docs/evidence/2026-12-08-obstruction-blink.md`。
+- [x] **26.12.0 — 坪灯双色**：17 号改名 `绿色直升机坪灯`；新增 **18 号 `白色直升机坪灯`**（同几何、只换灯罩混凝土色，各自独立灯罩标签 → 回收还各自的纸）。实机：两盏转换各 2 件、回收各还 1 纸。证据 `docs/evidence/2026-12-08-helipad-white.md`。
+- [ ] **26.12.0 实机全量验收**（Active，见 T1，18 种灯）
 - [ ] **跑道端灯全方块化**（T5）
-- [ ] **26.8.0 发布**（T2：打 tag、GitHub Release、推送）
+- [ ] **26.12.0 发布**（T2：打 tag、GitHub Release、推送）
 - [ ] **PAPI 模组侧更新**（T4：契约已交接给 Mcoo-Flight-Simulator，等对方改 `PapiDisplayMixin`）
 - [ ] **跑道端灯比例**（T3：等用户给数字）
 - [ ] **新灯型模板**（T4：item 模型路线，不占档位）
@@ -53,10 +54,10 @@
 
 ## 3. Active 阶段任务卡
 
-### T1 — 26.11.0 全量验收（`active`）
+### T1 — 26.12.0 全量验收（`active`）
 
 - **目标**：确认 1–12、14 号灯（全部原版方块）在游戏内转换/外观/回收/隔离正确；PAPI 行为不变。
-- **前置**：`dist/Mcoo-Lights-addition-26.11.0-{datapack,resourcepack}.zip`。**17 种灯都不需要资源包**。
+- **前置**：`dist/Mcoo-Lights-addition-26.12.0-{datapack,resourcepack}.zip`。**18 种灯都不需要资源包**。
 - **已验（26.8.1–26.9.1，探针）**：12 个框全部转换，件数与件表一致（立式 3、扁平 2、端灯 4、PAPI 7 体 + 4 头），交互箱各 1；警戒灯 5 件 + 1 交互箱；端灯/PAPI/警戒灯回收都能还纸 + 框。见 `docs/evidence/2026-12-08-papi-heads-regression.md`、`2026-12-08-guard-lamp.md`、`2026-12-08-pickup-paper-regression.md`。
 - **步骤**：
   1. `/reload`，`latest.log` 无 `Failed to load function`；
@@ -68,10 +69,10 @@
 - **通过标准**：以上 6 条通过。
 - **失败时**：改 `tools/gen_airport_lamps.py` / `gen_end_lamp.py` / `gen_papi.py` / `gen_guard.py` 的件表 → `--write` → 重新构建。
 
-### T2 — 26.11.0 发布（`pending`）
+### T2 — 26.12.0 发布（`pending`）
 
 - `python tools/build.py` 重新出包；确认 `VERSION` / `pack.mcmeta` 描述 / dist 名 / `docs/DEPLOY.md` 的 SHA-1 一致。
-- 更新 `README.md`；`git tag v26.11.0`。
+- 更新 `README.md`；`git tag v26.12.0`。
 - 推送 `main`（需用户明确指示），创建 GitHub Release 并附两个 zip。
 
 ### T3 — 跑道端灯比例（`done`，26.7.0 已按新件表落地，见 T1 复验）
@@ -130,4 +131,5 @@
 | 2026-12-08 | `docs/evidence/2026-12-08-guard-blink.md` | 26.10.0 警戒灯压扁 + 双黄灯交替闪：几何、`guard_blink` 相位、实机亮度采样、`data merge` 单目标坑 |
 | 2026-12-08 | `docs/evidence/2026-12-08-extra-lamps.md` | 26.11.0 新增 15–17 号：三盏件表、`gen_extra_lamps` 区域隔离、实机件数与回收还纸 |
 | 2026-12-08 | `docs/evidence/2026-12-08-obstruction-blink.md` | 26.11.0 障碍灯慢闪：2s 周期选型、`obstruction_blink` 相位、实机亮度采样 |
+| 2026-12-08 | `docs/evidence/2026-12-08-helipad-white.md` | 26.12.0 坪灯双色：17 改名 + 18 新增（同几何换色）、两盏回收各还对应纸 |
 | — | `docs/evidence/README.md` | 证据目录约定与命名规则 |

@@ -39,5 +39,8 @@ execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",c
 execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"障碍灯"}}} run function airport:convert_obstruction
 execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"障碍灯"}}}} run function airport:convert_obstruction
 
-execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"直升机坪灯"}}} run function airport:convert_helipad
-execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"直升机坪灯"}}}} run function airport:convert_helipad
+execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"绿色直升机坪灯"}}} run function airport:convert_helipad
+execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"绿色直升机坪灯"}}}} run function airport:convert_helipad
+
+execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"白色直升机坪灯"}}} run function airport:convert_helipad_white
+execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"白色直升机坪灯"}}}} run function airport:convert_helipad_white
