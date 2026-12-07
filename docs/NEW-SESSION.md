@@ -1,0 +1,109 @@
+# docs/NEW-SESSION.md — 新会话交接
+
+> **用途**：换会话/换人接手时先读这一页，再按下面"先读什么"的顺序补上下文。
+> **维护规则**：每次会话结束（或阶段收尾）原地覆写本文件，只保留"当前有效"的信息；历史过程看 `PLAN.md` 与 `docs/evidence/`。
+> **最后更新**：2026-12-08（26.8.0 收尾时）
+
+---
+
+## 0. 一句话现状
+
+13 种灯**全部改成原版方块拼装**，数据包对自定义模型 / `light` 档位 / `barrier` / `structure_void` / `void_air` / `cave_air` 的引用**全部为 0**；PAPI 的多人各自视角由飞行模拟模组 `26.4.0` 接管，已实机联调通过。
+
+## 1. 先读什么
+
+1. `AGENTS.md` —— 12 条铁律，最高优先级；
+2. `PLAN.md` —— 当前阶段、任务卡 T1–T5；
+3. `REQUIREMENTS.md` §3（灯具规格）/ §6（档位表）/ §7（D 决策）/ §8（验收标准）；
+4. 涉及变换或新灯型时：`docs/DISPLAY-RENDERING.md`（§4 三个案例：信号灯 / 机场灯 / 端灯 / PAPI）。
+
+## 2. 仓库状态（2026-12-08 结束时）
+
+| 项 | 值 |
+| :--- | :--- |
+| 版本 | `26.8.0`（唯一事实源 `VERSION`） |
+| 工作区 | 干净 |
+| 与远程 | 本地领先 `origin/main` 10 个提交，**未推送**（推送必须用户明确说"推"） |
+| 产物 | `dist/Mcoo-Lights-addition-26.8.0-{datapack,resourcepack}.zip`，资源包 SHA-1 `e2b9f02f754e49353e16215f754cede83362c0bb` |
+
+### 2.1 这一轮改了什么（26.4.0 → 26.8.0）
+
+| 版本 | 内容 |
+| :--- | :--- |
+| 26.4.0 | 信号灯改混合方案（原版方块结构 + CMD 玻璃罩） |
+| 26.5.0 | 信号灯红灯罩改 `red_concrete`，整灯零资源包 |
+| 26.6.0 | 1–10 号机场灯改原版方块（立式 3 + 扁平 7），释放 10 个档位 |
+| 26.7.0 | 跑道端灯改原版方块（长条 + 2 绿 1 红灯罩，四朝向逐元素生成） |
+| 26.8.0 | PAPI 改原版方块（7 块灯体 + 4 个混凝土灯头）；**13/13 零资源包、档位全清** |
+
+### 2.2 资源包的现状（待决策）
+
+数据包已完全不引用资源包内容；资源包只剩 49 个文件 / 63.6 KB 的退役模型（`edge_light`、`centerline_body`、`papi_body`、`paper.json` 的 CMD 分派等）。
+按铁律二仍两个 zip 一起发；**是否停止发布资源包 / 改单端发布**是待决策项（要动 D9 发布形态 + 基线表 + `DEPLOY.md`）。
+
+## 3. 当前任务（优先级从高到低）
+
+1. **T1 26.8.0 全量验收** —— 13 种灯逐个放 / 右键回收 / 相邻隔离 / 天花板保护，并**关掉资源包复看**（现在 13 种都不该受影响）。验收单 `docs/evidence/2026-12-07-signal-acceptance.md` 需按 26.8.0 更新。
+2. **T2 发布** —— `python tools/build.py` → `git tag v26.8.0` → Release 文案（推送等用户点头）。
+3. **助航灯光继续微调** —— 用户正在调 1–12 号外观，件表驱动；改完跑生成器 + 测试服 `reload` 原地看。
+4. **公路信号灯（13 号）** —— 用户明确说"先放放"，冻结不动。
+5. **PAPI 模组契约** —— 已完成（模组 26.4.0 联调通过），除非再改几何才需要重新交接。
+
+## 4. 工具（全部在 `tools/`）
+
+> **铁律**：改几何只改生成器的件表，然后 `--write` 重写 `convert_now.mcfunction`；**不要手改数据包里的数值**。
+
+| 脚本 | 用途 |
+| :--- | :--- |
+| `gen_airport_lamps.py` | 1–10 号机场灯（立式 3 + 扁平 7）件表 + `--write` |
+| `gen_end_lamp.py` | 跑道端灯：逐元素读 `end_lens_r*.json` + `--write`（可重复执行） |
+| `gen_papi.py` | PAPI：灯体 7 件（读 `papi_body.json`）+ 灯头 4 件 + `--write` |
+| `proto_signal_block.py` | 信号灯：枢轴式公式 + `--write`；`--at X Y Z --facing N --out 文件` 原地预览 |
+| `check_transforms.py` | 解析数据包文本，独立重算信号灯四朝向包围盒 |
+| `build.py` | 校验 JSON（含 BOM）/ `pack_format` / 函数引用 → 出 dist 两个 zip → 打印资源包 SHA-1 |
+
+常用：
+
+```powershell
+python tools\build.py                 # 全部校验 + 出包
+python tools\gen_papi.py --check      # 只自检件表
+python tools\gen_airport_lamps.py --check
+python tools\check_transforms.py
+```
+
+## 5. 测试服（用户在里面实测，**保持运行**）
+
+| 项 | 值 |
+| :--- | :--- |
+| 目录 | `E:\Minecraft\PCL\airport-test-server` |
+| Java | `C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon\bin\java.exe`（Java 25） |
+| 端口 | 25566；RCON 25575 / 密码 `test` |
+| 世界 | `world-clean` |
+| 数据包 | 以**解包目录**装在 `world-clean\datapacks\Mcoo-Lights-addition` |
+| 资源包 | 客户端手动安装（`C:\Users\Lenovo\AppData\Roaming\.minecraft\resourcepacks`），服务端不下发 |
+
+更新流程：
+
+```powershell
+cd E:\Minecraft\PCL\airport-test-server
+python sync_pack.py          # 把仓库 datapack/ 同步到服务器
+python rcon.py "reload"      # 热重载
+python rcon.py "list"        # 看在线玩家
+```
+
+展示台：出生点平台 `y=100`，`tag=airport_showcase`（10 种机场灯 + 4 朝向端灯 + 1 台 PAPI），补给箱 `(-2,100,3)` 里有 10 张灯纸 + 框。
+
+## 6. 已知坑（都踩过，别再踩）
+
+1. **PAPI 灯头 transformation 有两处写入**：`convert_now.mcfunction`（召唤）+ `papi_head_update.mcfunction`（每 5 tick 的 `data merge`）。改几何必须两处同改，否则灯头被覆盖回 `scale 1.6667`，4 个大立方体拼成一整块板。
+2. `execute positioned 3 -55 18` 的整数坐标会做**块中心校正**（落到 3.5/18.5）；预览脚本必须再 `align xyz` 才落回方块角。
+3. `pack.mcmeta` 等 UTF-8 文件**不要**用 PowerShell `Get-Content/Set-Content`（会写 BOM 且按 GBK 解码损坏中文），用 Python 或 edit 工具。
+4. 发版前四处一致：`VERSION` / 两个 `pack.mcmeta` 描述 / dist 文件名 / `docs/DEPLOY.md` 示例；资源包 SHA-1 变了要同步 DEPLOY。
+5. 回收半径：普通灯 **0.2 格**、信号灯 **0.1 格**，都在方块角上删；信号灯结构件**不能**带 `airport_lamp` 标签，否则回收同格普通灯时会误删。
+6. 灯罩全亮靠实体 NBT `brightness:{block:15,sky:15}`（只影响渲染、不照明）；灯体/底座不设 brightness，跟随环境光。
+
+## 7. 工作偏好
+
+- 中文回复、结论先行、直接动手；
+- 视觉参数会反复迭代：改完要列出「当前数值 + 还能调哪些旋钮」；
+- 每轮改完：跑校验 → 同步测试服 → 更新文档（PLAN/REQUIREMENTS/DISPLAY-RENDERING）→ 本地提交（不推送）。

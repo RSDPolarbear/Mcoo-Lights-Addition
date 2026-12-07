@@ -1,7 +1,7 @@
 # AGENTS.md — Mcoo-Lights-addition 开发宪法
 
 > 本文件是最高优先级长期开发约束；与临时判断冲突时以本文件为准。
-> **单一事实源分工**：需求与决策见 `REQUIREMENTS.md`；阶段进度与路线图见 `PLAN.md`；渲染/变换/档位契约见 `docs/DISPLAY-RENDERING.md`；PAPI 模组对接见 `docs/PAPI-MOD-CONTRACT.md`；当前版本号以仓库根 `VERSION` 文件为唯一事实源。
+> **单一事实源分工**：需求与决策见 `REQUIREMENTS.md`；阶段进度与路线图见 `PLAN.md`；渲染/变换/档位契约见 `docs/DISPLAY-RENDERING.md`；PAPI 模组对接见 `docs/PAPI-MOD-CONTRACT.md`；**新会话交接见 `docs/NEW-SESSION.md`**；当前版本号以仓库根 `VERSION` 文件为唯一事实源。
 > 违反任一条铁律 = 任务不算完成。
 
 ---
@@ -33,6 +33,7 @@ AGENTS.md                本文件：开发约束
 REQUIREMENTS.md          需求、灯具规格、档位表、D 决策表
 PLAN.md                  活态进度、路线图、任务卡、里程碑
 docs/
+  NEW-SESSION.md         新会话交接（现状/任务/工具/测试服/已知坑）
   DISPLAY-RENDERING.md   展示实体渲染与变换契约（所有灯具共用）
   HYBRID-LAMP.md         混合方案：原版方块（结构件 + 发光件）+ 交互箱
   PAPI-MOD-CONTRACT.md   PAPI 数据包 ↔ 飞行模拟模组的对接约定
@@ -133,7 +134,7 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 
 ### 4.1 执行流
 
-1. **Context Load**：读 `PLAN.md` 当前阶段 → `REQUIREMENTS.md` 对应 FR 与档位表 → 涉及变换/新灯型时读 `docs/DISPLAY-RENDERING.md`。
+1. **Context Load**：读 `docs/NEW-SESSION.md`（新会话）→ `PLAN.md` 当前阶段 → `REQUIREMENTS.md` 对应 FR 与档位表 → 涉及变换/新灯型时读 `docs/DISPLAY-RENDERING.md`。
 2. **Pre-check**：档位是否够、朝向语义是否支持、回收半径是否安全、数据包/资源包是否要同步、PAPI 契约是否受影响。
 3. **Implement**：只改目标文件；同一文件里的废弃逻辑当场删掉。
 4. **Verify**：`python tools/build.py` 通过；按 `REQUIREMENTS.md` §8 自测；证据落 `docs/evidence/`。
