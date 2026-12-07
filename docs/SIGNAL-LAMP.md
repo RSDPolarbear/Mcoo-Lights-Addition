@@ -1,6 +1,6 @@
 # 公路-机动车灯红（信号灯）实现说明
 
-> 2026-12-07：东/西朝向已解决。之前 `SIGNAL-WIP.md` 里「未解决」的记录作废。
+> 2026-12-07：东/西朝向已解决。之前 `SIGNAL-WIP.md` 里「未解决」的记录已归档到 `docs/archive/SIGNAL-WIP-2026-12-07.md`，仅作历史参考。
 > 本文的计算已按 26.2 客户端源码核对（`DisplayRenderer$ItemDisplayRenderer`、`ItemTransform`、`FaceBakery`、`HangingEntity`）。
 
 ## 效果

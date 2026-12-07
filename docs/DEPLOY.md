@@ -2,6 +2,8 @@
 
 这套东西不是 mod，是 **资源包 + 数据包**，两边分别装。
 
+> 打包只走 `python tools/build.py`（自动校验 + 出包 + 打印资源包 SHA-1），不要手动 `Compress-Archive`（zip 内会变成反斜杠路径，游戏读不到）。
+
 - 数据包：放服务器（决定"放纸变灯 / 右键回收"的逻辑）
 - 资源包：让客户端看到灯具模型（缺了它，玩家只会看到"框消失、原地什么都没有"）
 
@@ -50,7 +52,7 @@
 
    ```properties
    resource-pack=https://你的地址/Mcoo-Lights-addition-26.3.0-resourcepack.zip
-   resource-pack-sha1=31d436033debe7560e17c862161049389689f77d
+   resource-pack-sha1=39e2724834a8595ae09d8b6899690d225371a33e
    resource-pack-prompt={"text":"原版灯光扩展（灯具模型）"}
    require-resource-pack=true
    ```
