@@ -70,3 +70,22 @@ ERROR take_lamp_corner 认 airport_light_red_end，但 convert_now 没有任何 
 ```
 
 探针现场已清理，`forceload` 已解除，探针给玩家的 2 纸 + 2 框已收回（只动探针产生的部分）。
+
+## 5. 已摆放旧灯的迁移（测试服一次性）
+
+修复只保证**新转换**的灯有标签；世界里 26.9.0 及以前放的旧灯实体仍然没有标签，回收照样不给纸。
+测试服上做了一次就地补标签（`cmds_agent_migrate_tags.txt`，不属于仓库）：
+
+```text
+# PAPI 灯头本来就有 airport_papi_head，直接补灯罩标签
+execute as @e[type=block_display,tag=airport_papi_head,tag=!airport_light_papi] run tag @s add airport_light_papi
+# 端灯：用"长条灯体的独有 scale"定位灯体，再给同一角上的薄片灯罩补标签
+execute as @e[type=block_display,tag=airport_body,nbt={transformation:{scale:[0.75f,0.25f,0.1875f]}}] at @s run tag @e[type=block_display,tag=airport_lens,distance=..0.2] add airport_light_red_end
+execute as @e[type=block_display,tag=airport_body,nbt={transformation:{scale:[0.1875f,0.25f,0.75f]}}] at @s run tag @e[type=block_display,tag=airport_lens,distance=..0.2] add airport_light_red_end
+```
+
+结果：PAPI 灯头 0 个漏标；端灯薄片 12 个全部补上（世界里的端灯灯罩总数即 12）。
+
+**仍不覆盖**：展示台上 10 个**手工命令摆出来的旧灯罩**（只带 `airport_showcase` / `airport_lens`，没有种类标签）。
+它们不是转换逻辑产生的、也认不出该还哪张纸，回收只会还框；建议直接收掉重放。
+
