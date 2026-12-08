@@ -23,6 +23,10 @@ scoreboard players set #ob airport.obstruction 0
 scoreboard objectives add airport.warn dummy
 scoreboard players set #wb airport.warn 0
 
+# 道口信号灯：左右检测结果 #cx（0 待机 / 1 有车）+ 交替闪节拍 #cb（0..3）；灯罩上记各自的机场状态
+scoreboard players set #cx airport.warn 0
+scoreboard players set #cb airport.warn 0
+
 # A型区段信号机 / B型区段信号机状态（0 = 绿，1 = 红，2 = 黄）；#rs = 附近探测铁轨（0 无 / 1 有铁轨没车 / 2 有车）
 scoreboard objectives add airport.block dummy
 scoreboard players set #bs airport.block 0

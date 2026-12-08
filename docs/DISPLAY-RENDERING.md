@@ -367,6 +367,35 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 - 倒计时记在灯的外壳实体的 `airport.block` 分数上（复用已有 objective，不新增）；
 - 探测模式下**没有两段式扫描的预告黄**，改用倒计时后 3 秒的黄；无探测铁轨才回退本区段 0..48 红 / 预告段 48..96 黄。
 
+### 4.12 案例：道口信号灯（24 号，26.24.0 新增）
+
+墙面横向双红大板（灯面朝机动车），几何常数（`K` / `C0` / `H` / `LENS_CZ`）与四朝向枢轴变换复用 `tools/proto_signal_block.py`，件表由 `tools/gen_crossing.py` 生成。
+
+| 件 | 方块 | `C_p`（南向） | `S` | 标签 |
+| :--- | :--- | :--- | :--- | :--- |
+| 外壳 | `netherite_block` | (0.5, 0.5, 0.11375) | 1.0 × 0.375 × 0.1875 | `airport_body` + `airport_cross_house` + `airport_cross_axis_*` + `airport_src_*` |
+| 左灯罩 | `red_concrete`（初始 2） | (0.1875, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_lens` + `airport_light_crossing` + `airport_cross_lens` + `airport_cross_a` |
+| 右灯罩 | `red_concrete`（初始 2） | (0.8125, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | 同上 + `airport_cross_b` |
+
+- 四边距 **0.0625**（与 13 号同一套板式），但左右**灯距 0.375**（大间隔，像真道口双红灯板）；整灯包围盒 **1.0 × 0.375 × 0.2925**，贴墙 0.02。
+- 外壳是每盏灯唯一的控制器：带 `airport_cross_axis_x`（Facing 2/3，灯板长边沿 X）或 `airport_cross_axis_z`（Facing 4/5），`crossing_update` 用 `as @e[tag=airport_cross_house] at @s` 逐盏进 `crossing_state`。
+- 交互箱 **1.0 × 1.0**，格子中心，带 `airport_cross_interact`；普通 0.5 高小箱跳过 `airport_kind_crossing`。
+
+**左右距离检测（不用探测铁轨）**
+
+- 灯面朝机动车 → 矿车沿**灯板长边**（左右）驶来，所以检测盒只沿长边拉长，前后只需覆盖轨道附近：
+  - 长边沿 X（Facing 2/3）：`positioned ~-48 ~-2 ~-4` + `dx=96,dy=4,dz=8`（左右 ±48、前后 ±4、上下 ±2）；
+  - 长边沿 Z（Facing 4/5）：`positioned ~-4 ~-2 ~-48` + `dx=8,dy=4,dz=96`。
+- 结果写 `#cx`（0 待机 / 1 有车），再用 `scoreboard players operation` 同步到同格两枚灯罩（`distance=..0.4`），供闪烁函数只读灯罩分数。
+- 待机时两灯都是 `brightness 2`；有车时才交替点亮，所以"灭灯"只是压暗，不换方块（与 21/22 的暗灯同一套观感）。
+
+**交替闪 + 警铃——`crossing_blink` / `crossing_state`**
+
+- `tick` 每 5 tick 先 `crossing_update` 再 `crossing_blink`；`#cb` 在 `airport.warn` 里 0..3 循环；
+- 每 5 tick 先把所有道口灯罩压到 2，再把"该亮的那一侧"（有车 且 `#cb` 落在 0..1 / 2..3）点亮到 15 → **每侧亮 0.5s、左右交替、1s 一周期**；
+- 3 条 merge 与灯数无关（`as @e[tag=...]` 一次选中全部）；待机或相位不对的灯罩分数不满足条件，保持暗；
+- 警铃：`crossing_state` 在"有车 且 `#cb=0`"时 `playsound block.bell.use`（半径 16，每秒一次）；先用 `if entity @a[distance=..16]` 挡一层，避免空服报 `No player was found`。
+
 ## 5. 载体方块与档位
 
 - 载体必须是**世界内不可见**且**不自发光**的原版方块；自发光会被算进展示实体亮度，导致底座发亮。

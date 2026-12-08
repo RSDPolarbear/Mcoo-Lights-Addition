@@ -11,11 +11,11 @@
 
 ## 1. 当前状态
 
-- **日期**：2026-12-08
-- **版本**：`26.23.4`（唯一事实源 `VERSION`）
-- **阶段**：**26.23.4 两盏信号机改名（A型/B型区段信号机）完成**；待用户实机确认
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` **已推送** `origin/main`；tag `v26.23.4`；GitHub Release 已建：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.23.4）
-- **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
+- **日期**：2026-12-09
+- **版本**：`26.24.0`（唯一事实源 `VERSION`）
+- **阶段**：**26.24.0 道口信号灯（24 号）落地，自动化全绿**；待用户人眼验收 + 在线验回收
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地提交、**未推送**；最新 tag 仍是 `v26.23.4`：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.23.4）
+- **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
 
@@ -60,6 +60,8 @@
 - [x] **26.23.2 — 倒计时改为 6s**：按用户要求去掉余量，120 tick（6s = 48 格 ÷ 8 格/s）。证据 `docs/evidence/2026-12-09-timer-6s.md`。
 - [x] **26.23.3 — 进站机倒计时两段**：探测模式下前 3 秒红（timer 61..120）、后 3 秒黄（timer 1..60）、归零绿；区间机不变。证据 `docs/evidence/2026-12-09-entry-yellow.md`。
 - [x] **26.23.4 — 两盏信号机改名**：`区间信号机` → **`A型区段信号机`**，`进站信号机` → **`B型区段信号机`**；转换入口接受新名（旧名兼容）、回收返还新名纸；内部标签/函数名不变。证据 `docs/evidence/2026-12-09-rename-signals.md`。
+- [x] **26.24.0 — 新增 24 号道口信号灯**：墙面横向双红大板（`netherite_block` 外壳 1.0×0.375 + 左右红灯罩 0.25，四边距 0.0625、灯距 0.375）；**灯面朝机动车、只检测左右 ±48 格**（前后 ±4、上下 ±2），有车 → 双红交替闪（1s）+ 每秒警铃，没车 → 两灯暗；不用探测铁轨；四显示自动闭塞不做（D37）。证据 `docs/evidence/2026-12-09-crossing-lamp.md`。
+- [ ] **26.24.0 实机验收**（自动化已过；等人眼 + 玩家在线验回收）
 - [ ] **26.22.0 实机全量验收**（21/22 自动化已过，待人眼；见 T6）
 - [x] **公路灯光一期收口（26.19.0）**：13 机动车信号灯 + 19 人行横道信号灯 + 20 黄闪警示灯，用户 2026-12-08 确认"暂时先这三个"，不再追加（D28）。
 - [x] **26.19.0 实机全量验收**（T1 完成：自动化 + 人眼，见 `docs/evidence/2026-12-08-human-eye-acceptance.md`）
@@ -133,7 +135,14 @@
 - **已完成（22 号，见 `docs/evidence/2026-12-08-entry-signal.md`）**：墙面竖向三灯、本区段红 / 预告段黄 / 空绿、四朝向 / 47·49·95·97 边界 / 侧向 / 背后 / 双车 / 回收 / 边界全过。
 - **材质区分（26.22.0）**：21/22 外壳 `netherite_block`，公路灯 `black_concrete`；用户 2026-12-08 确认“很合适”，材质定稿；旧灯需回收重放才会换材质。
 - **已确认（2026-12-08）**：21/22 观感 + 下界合金块材质获用户确认。
-- **下一步**：26.23.4 已发布（tag + Release）；等用户下一个方向（新灯型 / 验收 / 维护）。
+- **下一步**：26.24.0 道口信号灯已落地（自动化全绿，见 T7）；等用户实机验收。23 号蓝白调车仍不做；四显示自动闭塞按 D37 不做。
+
+### T7 — 26.24.0 道口信号灯（`active`）
+
+- **目标**：铁路道口信号灯；用户 2026-12-09 指定「有车才闪、不用探测铁轨、检测左右、大板、要铃」。
+- **已完成（见 `docs/evidence/2026-12-09-crossing-lamp.md`）**：几何 `tools/gen_crossing.py`（3 件 × 4 朝向、1.0×0.375×0.2925、四边距 0.0625、灯距 0.375）；左右 ±48 / 前后 ±4 / 上下 ±2 距离检测；双红交替闪（1s，每侧 0.5s）+ `block.bell.use` 每秒警铃；待机两灯暗；四朝向件数/交互箱/闪烁相位/边界/天花板地面不转换/回收删除路径/相邻隔离全部自动化 PASS。
+- **待办**：用户人眼验收；**回收还纸需要玩家在线**（自动化用控制台验证了删除路径，`give @s` 在无玩家时无法执行）。
+- **失败时**：改 `tools/gen_crossing.py` 件表 → `--write`；检测范围改 `crossing_state.mcfunction`（`dx/dy/dz` 是尺寸不是区间）；闪烁节奏改 `crossing_blink.mcfunction`（4 拍 × 5 tick）。
 - **失败时**：改 `gen_block_signal.py` / `gen_entry_signal.py` 件表 → `--write`；检测范围改 `block_signal_state` / `entry_signal_state`（注意 `dx/dy/dz` 是尺寸不是区间）。
 
 ## 4. 里程碑记录
@@ -172,6 +181,7 @@
 | 2026-12-09 | 26.23.2 倒计时改为 6s（120 tick），去掉余量 |
 | 2026-12-09 | 26.23.3 B型区段信号机探测模式两段：前 3s 红 / 后 3s 黄 / 归零绿 |
 | 2026-12-09 | 26.23.4 两盏信号机改名：区间信号机 → A型区段信号机、进站信号机 → B型区段信号机 |
+| 2026-12-09 | 26.24.0 新增 24 号道口信号灯：横向双红大板、只检测左右 ±48 格、有车交替闪 + 每秒警铃；四显示不做（D37） |
 | 2026-12-08 | T1 全部通过：自动化 + 用户逐盏人眼验收（20 种灯） |
 | 2026-12-07 | 文档重构为 AGENTS / REQUIREMENTS / PLAN + `docs/DISPLAY-RENDERING.md`；新增 `tools/build.py` 可复现构建 |
 
@@ -216,4 +226,5 @@
 | 2026-12-09 | `docs/evidence/2026-12-09-timer-6s.md` | 26.23.2 倒计时改 6s：120 tick、验证 120→115→5→0 |
 | 2026-12-09 | `docs/evidence/2026-12-09-entry-yellow.md` | 26.23.3 进站机两段：timer 65 红 / 60 黄 / 5 黄 / 0 绿；黄灯阶段再压轨重置红 |
 | 2026-12-09 | `docs/evidence/2026-12-09-rename-signals.md` | 26.23.4 改名：新名转换 + 回收返还新名纸 + 旧名兼容 |
+| 2026-12-09 | `docs/evidence/2026-12-09-crossing-lamp.md` | 26.24.0 道口信号灯：几何/四朝向/左右 ±48 检测/47·49 边界/交替闪相位/tick 集成/回收删除/天花板地面/警铃空服坑 |
 | — | `docs/evidence/README.md` | 证据目录约定与命名规则 |

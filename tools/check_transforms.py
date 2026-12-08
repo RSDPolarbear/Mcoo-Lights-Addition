@@ -32,6 +32,7 @@ import proto_signal_block as proto  # noqa: E402
 import gen_warning as warn  # noqa: E402
 import gen_block_signal as block  # noqa: E402
 import gen_entry_signal as entry  # noqa: E402
+import gen_crossing as cross  # noqa: E402
 
 ROOT = proto.ROOT
 CONVERT_NOW = proto.CONVERT_NOW
@@ -189,6 +190,7 @@ def main():
     check_warning()
     check_block()
     check_entry()
+    check_crossing()
 
 
 WARN_PARTS = {"airport_warn_housing": "housing", "airport_warn_lens": "lens"}
@@ -509,6 +511,127 @@ def check_entry():
             print("ERROR", e)
         sys.exit(1)
     print("进站信号机 20 条 summon 与公式一致（外壳 glow/plain + 红/黄/绿）× 4 朝向；包围盒 0.375×1.0×0.2925")
+
+
+CROSS_PARTS = {"airport_cross_house": "housing",
+               "airport_cross_a": "lens_a",
+               "airport_cross_b": "lens_b"}
+CROSS_DIR = {2: "airport_cross_axis_x", 3: "airport_cross_axis_x",
+             4: "airport_cross_axis_z", 5: "airport_cross_axis_z"}
+
+
+def parse_crossing():
+    """返回 {(facing, part): [(T, R, S, lineno) ...]}，只认道口灯区域的 summon。"""
+    found = {}
+    with open(CONVERT_NOW, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    for lineno, line in enumerate(lines, 1):
+        if not line.startswith("execute if entity @s[tag=airport_kind_crossing,nbt={Facing:"):
+            continue
+        if "summon minecraft:block_display" not in line:
+            continue
+        facing = int(re.search(r"Facing:(\d)b", line).group(1))
+        t = nums(re.search(r"translation:\[([^\]]+)\]", line).group(1))
+        r = nums(re.search(r"left_rotation:\[([^\]]+)\]", line).group(1))
+        s = nums(re.search(r"scale:\[([^\]]+)\]", line).group(1))
+        part = next((v for k, v in CROSS_PARTS.items() if f'"{k}"' in line), None)
+        found.setdefault((facing, part), []).append((t, r, s, lineno))
+    return found
+
+
+def check_crossing():
+    """道口信号灯：16 条 summon 与公式一致，包围盒 1.0 × 0.375 × 0.2925，左右灯距 0.375。"""
+    errors = []
+    parsed = parse_crossing()
+    lines = open(CONVERT_NOW, encoding="utf-8").read().splitlines()
+    total = sum(len(v) for v in parsed.values())
+    if total != 16:
+        errors.append(f"期望 16 条道口灯 summon（4 朝向 ×（外壳 2 框型 + 左/右红灯罩各 1）），实际 {total} 条")
+
+    wanted = {(f, p[0]): p for f in (2, 3, 4, 5) for p in cross.PIECES}
+    for (facing, name), piece in wanted.items():
+        got = parsed.get((facing, piece[6]))
+        variants = 2 if piece[4] is None else 1
+        if not got:
+            errors.append(f"道口灯 缺少 Facing {facing} / {name}")
+            continue
+        if len(got) != variants:
+            errors.append(f"道口灯 Facing {facing} / {name}: 数量 {len(got)} != {variants}")
+            continue
+        et, er, _ = proto.placement(facing, piece)
+        for gt, gr, gs, gln in got:
+            where = f"道口灯 Facing {facing} / {name} (line {gln})"
+            if not close(gt, tuple(round(x, 4) for x in et)):
+                errors.append(f"{where}: translation {gt} != {et}")
+            if not close(gr, er, 1e-6):
+                errors.append(f"{where}: left_rotation {gr} != {er}")
+            if not close(gs, tuple(round(x, 4) for x in piece[3])):
+                errors.append(f"{where}: scale {gs} != {piece[3]}")
+            text = lines[gln - 1]
+            if piece[4] is None:
+                if "brightness:" in text:
+                    errors.append(f"{where}: 外壳不应设置 brightness")
+                if f'"{CROSS_DIR[facing]}"' not in text:
+                    errors.append(f"{where}: 外壳缺少方向标签 {CROSS_DIR[facing]}")
+            else:
+                if "brightness:{block:2,sky:2}" not in text:
+                    errors.append(f"{where}: 待机初始 brightness 应为 2")
+                if '"airport_light_crossing"' not in text:
+                    errors.append(f"{where}: 缺少回收标签 airport_light_crossing")
+                if '"airport_cross_lens"' not in text:
+                    errors.append(f"{where}: 缺少闪烁标签 airport_cross_lens")
+        if piece[4] is None:
+            srcs = {("glow" if '"airport_src_glow"' in lines[gln - 1] else "plain")
+                    for *_, gln in got}
+            if srcs != {"glow", "plain"}:
+                errors.append(f"道口灯 Facing {facing} / 外壳: 框型标签 {srcs} != glow+plain")
+            if f'"{CROSS_DIR[facing]}"' not in lines[got[0][3] - 1]:
+                errors.append(f"道口灯 Facing {facing} / 外壳: 方向标签 {CROSS_DIR[facing]} 缺失")
+
+    # 交互箱：4 朝向各 1 个整格箱
+    interacts = [ln for ln in lines
+                 if ln.startswith("execute if entity @s[tag=airport_kind_crossing,nbt={Facing:")
+                 and "summon minecraft:interaction" in ln]
+    if len(interacts) != 4:
+        errors.append(f"期望 4 条道口灯交互箱（每朝向 1 个），实际 {len(interacts)} 条")
+    for ln in interacts:
+        if "width:1.0f,height:1.0f" not in ln or '"airport_cross_interact"' not in ln:
+            errors.append(f"道口灯交互箱不是 1.0×1.0 或缺少 airport_cross_interact：{ln[:80]}")
+
+    for facing in (2, 3, 4, 5):
+        items = [it for (f, _), lst in parsed.items() if f == facing for it in lst]
+        if not items:
+            continue
+        lo, hi = bbox_from_parsed(facing, items)
+        span = [hi[i] - lo[i] for i in range(3)]
+        if facing == 2:
+            gap = 1.0 - hi[2]
+        elif facing == 3:
+            gap = lo[2]
+        elif facing == 4:
+            gap = 1.0 - hi[0]
+        else:
+            gap = lo[0]
+        span_sorted = sorted(span)
+        normal = mv(qmat(proto.QUAT[facing]), (0, 0, 1))
+        d = proto.DIRV[facing]
+        dot = sum(normal[i] * d[i] for i in range(3))
+        print(f"道口灯 Facing {facing} ({proto.FRACING[facing]}): "
+              f"span={span[0]:.3f}×{span[1]:.3f}×{span[2]:.3f} 距墙={gap:.4f} 灯面·朝向={dot:.3f}")
+        if not (0.005 <= gap <= 0.06):
+            errors.append(f"道口灯 Facing {facing}: 背面距墙 {gap:.4f} 不在 0.005~0.06")
+        if abs(span_sorted[0] - 0.2925) > TOL or abs(span_sorted[1] - 0.375) > TOL \
+                or abs(span_sorted[2] - 1.0) > TOL:
+            errors.append(f"道口灯 Facing {facing}: 包围盒 {span} != 1.0×0.375×0.2925")
+        if dot < 0.999:
+            errors.append(f"道口灯 Facing {facing}: 灯面没有朝外")
+
+    if errors:
+        for e in errors:
+            print("ERROR", e)
+        sys.exit(1)
+    print("道口灯 16 条 summon 与公式一致（外壳 glow/plain + 左/右红灯罩）× 4 朝向；"
+          "包围盒 1.0×0.375×0.2925；4 个 1.0×1.0 交互箱")
 
 
 if __name__ == "__main__":

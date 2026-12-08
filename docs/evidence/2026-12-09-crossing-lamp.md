@@ -1,0 +1,105 @@
+# 2026-12-09 道口信号灯（24 号，26.24.0）
+
+## 1. 需求与决策
+
+用户 2026-12-09 指定：
+
+- **有车才闪**，**不用探测铁轨**，直接按距离检测；
+- 道口灯是给**机动车**看的，所以**只检测左右**（沿灯板长边），不检测灯面前后；
+- **大板**（1.0 格宽），**要铃**。
+
+讨论结论（D37）：**四显示自动闭塞不做**——四显示 = 绿 / 绿黄 / 黄 / 红（绿黄是绿+黄同亮），
+游戏里矿车不读灯、也不会减速，多一档预告没有实际收益；道口灯反而对得上"灯读车"这个已有能力。
+
+## 2. 实现
+
+| 文件 | 变更 |
+| :--- | :--- |
+| `tools/gen_crossing.py` | 新增：3 件 × 4 朝向件表，几何全部复用 `proto_signal_block` 的 `K / C0 / H / LENS_CZ / placement`；`--check` 自检四边距/灯距/包围盒/贴墙/朝向 |
+| `datapack/.../convert_crossing.mcfunction` | 新增：打 `airport_kind_crossing` → `convert_now` |
+| `datapack/.../convert_now.mcfunction` | 生成器写入道口灯区域 26 行；全局 0.5 高小箱加 `unless tag=airport_kind_crossing` |
+| `datapack/.../convert_frame_wall.mcfunction` | 新增纸名 `道口信号灯`（字符串 / `{text:...}` 两种形态）→ `convert_crossing` |
+| `datapack/.../crossing_update.mcfunction` | 新增：每 5 tick `as @e[tag=airport_cross_house] at @s` |
+| `datapack/.../crossing_state.mcfunction` | 新增：左右距离检测 + 分数同步 + 警铃 |
+| `datapack/.../crossing_blink.mcfunction` | 新增：`#cb` 4 拍 + 3 条 merge 完成交替闪 |
+| `datapack/.../tick.mcfunction` | 新增 2 行：5 tick 节拍调 `crossing_update` / `crossing_blink`（都有 `limit=1` 预过滤） |
+| `datapack/.../load.mcfunction` | 新增 `#cx` / `#cb` 初始化（复用已有 `airport.warn` objective，不新建） |
+| `datapack/.../take_lamp_corner.mcfunction` | 新增 `airport_light_crossing` → 返还 `道口信号灯` 纸 |
+| `tools/check_transforms.py` | 新增 `parse_crossing` / `check_crossing`：16 条 summon 独立重算 + 4 个交互箱 + 包围盒 |
+| `REQUIREMENTS.md` / `PLAN.md` / `README.md` / `docs/NEW-SESSION.md` / `docs/DISPLAY-RENDERING.md` / `AGENTS.md` / `docs/DEPLOY.md` | 规格 §3.13、FR-15、D37、§4.12、版本历史、SHA-1 |
+
+几何（南向规范布局）：
+
+| 件 | `C_p` | `S` |
+| :--- | :--- | :--- |
+| 外壳 `netherite_block` | (0.5, 0.5, 0.11375) | 1.0 × 0.375 × 0.1875 |
+| 左红灯罩 | (0.1875, 0.5, 0.255) | 0.25 × 0.25 × 0.115 |
+| 右红灯罩 | (0.8125, 0.5, 0.255) | 0.25 × 0.25 × 0.115 |
+
+四边距 4 × 0.0625；左右灯距 0.375；包围盒 1.0 × 0.375 × 0.2925，贴墙 0.02。
+
+检测盒（`dx/dy/dz` 是尺寸，不是区间）：Facing 2/3 → `positioned ~-48 ~-2 ~-4` + `dx=96,dy=4,dz=8`；
+Facing 4/5 → `positioned ~-4 ~-2 ~-48` + `dx=8,dy=4,dz=96`。
+
+## 3. 验证
+
+### 3.1 静态校验
+
+```text
+python tools/gen_crossing.py --check
+  四边边距（左/右/下/上）= 0.0625 / 0.0625 / 0.0625 / 0.0625（等宽）；左右灯距 = 0.3750
+  Facing 2 (北): 距墙=0.0200 尺寸=1.000×0.375×0.292 灯面·朝向=1.000
+  Facing 3 (南): 距墙=0.0200 尺寸=1.000×0.375×0.292 灯面·朝向=1.000
+  Facing 4 (西): 距墙=0.0200 尺寸=0.293×0.375×1.000 灯面·朝向=1.000
+  Facing 5 (东): 距墙=0.0200 尺寸=0.293×0.375×1.000 灯面·朝向=1.000
+  件表自检通过：3 件 × 4 朝向，1.0×0.375×0.2925，四边距 0.0625、灯距 0.375
+
+python tools/check_transforms.py
+  道口灯 Facing 2..5 包围盒 1.000×0.375×0.292 / 距墙 0.0200 / 灯面·朝向 1.000
+  道口灯 16 条 summon 与公式一致（外壳 glow/plain + 左/右红灯罩）× 4 朝向；包围盒 1.0×0.375×0.2925；4 个 1.0×1.0 交互箱
+
+python tools/build.py
+  校验通过：JSON / pack.mcmeta / 函数引用 / 回收标签 / data merge 目标
+  Mcoo-Lights-addition-26.24.0-datapack.zip (55 文件, 35155 字节)
+  datapack SHA-1: 9f7008bf39a2cfbb1ffc7ec9e66e9d3e63d4183e
+```
+
+### 3.2 测试服自动化（`acceptance_crossing.py`，空服手动 `function airport:tick`）
+
+```text
+== 四朝向：件数 / 交互箱 / 待机亮度 ==
+Facing 2/3/4/5: 展示 3/3  灯罩 2/2  外壳 1/1  交互 1/1  多余箱 0/0  待机亮度 2/2  PASS
+
+== 检测（左右 ±48；Facing 2 灯沿 X）==
+右侧 47 格 (567,100,340): 有车 PASS     右侧 49 格 (569,100,340): 待机 PASS
+左侧 47 格 (473,100,340): 有车 PASS     前后偏 5 格 (522,100,345): 待机 PASS
+正下方 1 格 (520,99,340): 有车 PASS     正下方 3 格 (520,97,340): 待机 PASS
+正上方 1 格 (522,101,340): 有车 PASS
+
+== 检测：Facing 4（西向，灯板长边沿 Z）==
+右侧 47 格: 有车 PASS   右侧 49 格: 待机 PASS   x 偏 5 格: 待机 PASS
+
+== 非矿车实体不触发 ==
+盔甲架在右侧 10 格：左灯 2/2 PASS
+
+== 闪烁相位（有车：#cb 0..3 → 左右交替）==
+#cb 0 -> 1: 左 15 右 2 PASS     #cb 1 -> 2: 左 2 右 15 PASS
+#cb 2 -> 3: 左 2 右 15 PASS     #cb 3 -> 0: 左 15 右 2 PASS
+
+== 车走远回到待机 ==  无车：左 2 右 2 PASS
+== tick 集成（#pt=5）==  #cb=1/1 左灯 15/15 PASS
+== 回收（控制台执行 take_lamp_floor）== 回收前 3/3 → 回收后 0/0，交互 0/0，邻灯 3/3 PASS
+== 相邻隔离（542 / 543）== 542 灯 0/0；543 灯 3/3 PASS
+== 边界：天花板 / 地面不转换 == 框 1/1 灯 0/0（两侧）PASS
+
+总计: 全部 PASS
+```
+
+补充：`playsound ... @a` 在 0 人时会报 `No player was found`（实测 rcon 返回），
+所以 `crossing_state` 的铃先用 `if entity @a[distance=..16]` 挡了一层，空服不再报错。
+
+## 4. 遗留
+
+- **人眼验收**：四朝向观感（大板比例、灯距 0.375 是否合适）、交替闪节奏、警铃音色（`block.bell.use` pitch 0.8）等用户看。
+- **回收还纸需要玩家在线**：自动化用控制台验证了删除路径（灯/交互箱都清掉、邻灯不动）；
+  `give @s` 在无玩家时无法执行，等用户上线补一次右键回收证据（纸 `道口信号灯` + 原框）。

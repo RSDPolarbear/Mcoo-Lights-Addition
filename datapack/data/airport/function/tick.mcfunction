@@ -31,4 +31,7 @@ execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_
 execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_block_house,limit=1] run function airport:block_signal_update
 # B型区段信号机：同样 5 tick 节拍（本区段红 / 预告区段黄），场上没有就跳过
 execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_entry_house,limit=1] run function airport:entry_signal_update
+# 道口信号灯：先检测左右有没有车，再按节拍交替闪（场上没有道口灯就跳过）
+execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_cross_house,limit=1] run function airport:crossing_update
+execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_cross_lens,limit=1] run function airport:crossing_blink
 execute if score #pt airport.papi matches 5.. run scoreboard players set #pt airport.papi 0
