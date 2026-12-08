@@ -25,4 +25,6 @@ execute if score #pt airport.papi matches 5.. run function airport:signal_clock
 execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_sig_lens,limit=1] run function airport:vehicle_signal_cycle
 # 人行横道信号灯：同样 5 tick 节拍，场上没有行人灯灯罩就跳过
 execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_ped_lens,limit=1] run function airport:pedestrian_signal_cycle
+# 黄闪警示灯：同样 5 tick 节拍（1s 周期），场上没有黄闪灯就跳过
+execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_warn_lens,limit=1] run function airport:warning_blink
 execute if score #pt airport.papi matches 5.. run scoreboard players set #pt airport.papi 0

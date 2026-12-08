@@ -1,19 +1,22 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""机动车信号灯自检：解析 convert_now.mcfunction，按渲染链公式重算四朝向包围盒。
+"""机动车信号灯 + 黄闪警示灯自检：解析 convert_now.mcfunction，按渲染链公式重算包围盒。
 
 用法：
     python tools/check_transforms.py
 
 校验项：
-  1. 16 条 summon 齐全：4 朝向 × (外壳 1 + 红/黄/绿三色灯罩 3)；
+  1. 机动车信号灯 16 条 summon 齐全：4 朝向 × (外壳 1 + 红/黄/绿三色灯罩 3)；
      初始亮度按两轴相位：Z 轴（Facing 2/3）绿 15、X 轴（Facing 4/5）红 15，其余 2；
      三只灯罩都带公共标签 airport_sig_lens，四件都带对应轴向标签；
-  2. 每条 translation / left_rotation / scale 与 tools/proto_signal_block.py 的公式结果一致（容差 1e-4）；
-  3. 按 DISPLAY-RENDERING.md §2.1 用**解析出来的数值**重算包围盒：
-     灯面朝外、背面距墙 0.005~0.06、高度 0.375、长边 1.0（四边距 0.0625 等宽由 proto 自检保证）。
+  2. 黄闪警示灯 8 条 summon 齐全：4 朝向 × (外壳 1 + 黄灯罩 1)；黄灯罩初始 15、
+     带 airport_light_warning；外壳不设 brightness；
+  3. 每条 translation / left_rotation / scale 与生成器公式结果一致（容差 1e-4）；
+  4. 按 DISPLAY-RENDERING.md §2.1 用**解析出来的数值**重算包围盒：
+     灯面朝外、背面距墙 0.005~0.06、正面尺寸与约定期望一致。
 
-说明：期望值只从公式取（proto_signal_block 是唯一常数源），包围盒从**数据包文本**重算，两者互相独立。
+说明：期望值只从公式取（proto_signal_block / gen_warning 是唯一常数源），
+包围盒从**数据包文本**重算，两者互相独立。
 """
 
 import os
@@ -22,6 +25,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import proto_signal_block as proto  # noqa: E402
+import gen_warning as warn  # noqa: E402
 
 ROOT = proto.ROOT
 CONVERT_NOW = proto.CONVERT_NOW
@@ -176,6 +180,109 @@ def main():
             print("ERROR", e)
         sys.exit(1)
     print("四朝向包围盒：贴墙 / 高度 / 长边 / 朝向全部通过")
+    check_warning()
+
+
+WARN_PARTS = {"airport_warn_housing": "housing", "airport_warn_lens": "lens"}
+
+
+def parse_warning():
+    """返回 {(facing, part): [(T, R, S, lineno) ...]}，只认黄闪灯区域的 summon。"""
+    found = {}
+    with open(CONVERT_NOW, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    for lineno, line in enumerate(lines, 1):
+        if not line.startswith("execute if entity @s[tag=airport_kind_warning,nbt={Facing:"):
+            continue
+        if "summon minecraft:block_display" not in line:
+            continue
+        facing = int(re.search(r"Facing:(\d)b", line).group(1))
+        t = nums(re.search(r"translation:\[([^\]]+)\]", line).group(1))
+        r = nums(re.search(r"left_rotation:\[([^\]]+)\]", line).group(1))
+        s = nums(re.search(r"scale:\[([^\]]+)\]", line).group(1))
+        part = next((v for k, v in WARN_PARTS.items() if f'"{k}"' in line), None)
+        found.setdefault((facing, part), []).append((t, r, s, lineno))
+    return found
+
+
+def check_warning():
+    """黄闪警示灯：8 条 summon 与公式一致，包围盒 0.375 × 0.375 × 0.2925。"""
+    errors = []
+    parsed = parse_warning()
+    lines = open(CONVERT_NOW, encoding="utf-8").read().splitlines()
+    total = sum(len(v) for v in parsed.values())
+    if total != 12:
+        errors.append(f"期望 12 条黄闪灯 summon（外壳 2 框型 + 灯罩 1）× 4 朝向，实际 {total} 条")
+
+    wanted = {(f, p[0]): p for f in (2, 3, 4, 5) for p in warn.PIECES}
+    for (facing, name), piece in wanted.items():
+        got = parsed.get((facing, piece[6]))
+        variants = 2 if piece[4] is None else 1
+        if not got:
+            errors.append(f"黄闪灯 缺少 Facing {facing} / {name}")
+            continue
+        if len(got) != variants:
+            errors.append(f"黄闪灯 Facing {facing} / {name}: 数量 {len(got)} != {variants}")
+            continue
+        et, er, _ = proto.placement(facing, piece)
+        for gt, gr, gs, gln in got:
+            where = f"黄闪灯 Facing {facing} / {name} (line {gln})"
+            if not close(gt, tuple(round(x, 4) for x in et)):
+                errors.append(f"{where}: translation {gt} != {et}")
+            if not close(gr, er, 1e-6):
+                errors.append(f"{where}: left_rotation {gr} != {er}")
+            if not close(gs, tuple(round(x, 4) for x in piece[3])):
+                errors.append(f"{where}: scale {gs} != {piece[3]}")
+            text = lines[gln - 1]
+            if piece[4] is None:
+                if "brightness:" in text:
+                    errors.append(f"{where}: 外壳不应设置 brightness")
+            else:
+                if "brightness:{block:15,sky:15}" not in text:
+                    errors.append(f"{where}: 初始 brightness 应为 15")
+                if '"airport_light_warning"' not in text:
+                    errors.append(f"{where}: 缺少回收标签 airport_light_warning")
+                if '"airport_warn_lens"' not in text:
+                    errors.append(f"{where}: 缺少闪烁标签 airport_warn_lens")
+        if piece[4] is None:
+            srcs = {("glow" if '"airport_src_glow"' in lines[gln - 1] else "plain")
+                    for *_, gln in got}
+            if srcs != {"glow", "plain"}:
+                errors.append(f"黄闪灯 Facing {facing} / 外壳: 框型标签 {srcs} != glow+plain")
+
+    for facing in (2, 3, 4, 5):
+        items = [it for (f, _), lst in parsed.items() if f == facing for it in lst]
+        if not items:
+            continue
+        lo, hi = bbox_from_parsed(facing, items)
+        span = [hi[i] - lo[i] for i in range(3)]
+        if facing == 2:
+            gap = 1.0 - hi[2]
+        elif facing == 3:
+            gap = lo[2]
+        elif facing == 4:
+            gap = 1.0 - hi[0]
+        else:
+            gap = lo[0]
+        span_sorted = sorted(span)
+        normal = mv(qmat(proto.QUAT[facing]), (0, 0, 1))
+        d = proto.DIRV[facing]
+        dot = sum(normal[i] * d[i] for i in range(3))
+        print(f"黄闪灯 Facing {facing} ({proto.FRACING[facing]}): "
+              f"span={span[0]:.3f}×{span[1]:.3f}×{span[2]:.3f} 距墙={gap:.4f} 灯面·朝向={dot:.3f}")
+        if not (0.005 <= gap <= 0.06):
+            errors.append(f"黄闪灯 Facing {facing}: 背面距墙 {gap:.4f} 不在 0.005~0.06")
+        if abs(span_sorted[0] - 0.2925) > TOL or abs(span_sorted[1] - 0.375) > TOL \
+                or abs(span_sorted[2] - 0.375) > TOL:
+            errors.append(f"黄闪灯 Facing {facing}: 包围盒 {span} != 0.375×0.375×0.2925")
+        if dot < 0.999:
+            errors.append(f"黄闪灯 Facing {facing}: 灯面没有朝外")
+
+    if errors:
+        for e in errors:
+            print("ERROR", e)
+        sys.exit(1)
+    print("黄闪灯 12 条 summon 与公式一致（外壳 glow/plain + 黄灯罩）× 4 朝向；包围盒 0.375×0.375×0.2925")
 
 
 if __name__ == "__main__":

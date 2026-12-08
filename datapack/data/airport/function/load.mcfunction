@@ -19,6 +19,10 @@ scoreboard players set #gb airport.guard 0
 scoreboard objectives add airport.obstruction dummy
 scoreboard players set #ob airport.obstruction 0
 
+# 黄闪警示灯常闪计数器（warning_blink，1s 一周期 = 4 拍 × 5 tick）
+scoreboard objectives add airport.warn dummy
+scoreboard players set #wb airport.warn 0
+
 # 机动车信号灯三色循环计数器（vehicle_signal_cycle，18s 一周期）
 scoreboard objectives add airport.signal dummy
 scoreboard players set #vs airport.signal 0
