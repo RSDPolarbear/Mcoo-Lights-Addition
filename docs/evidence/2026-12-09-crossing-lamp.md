@@ -139,7 +139,30 @@ Facing 2/3/4/5: 展示 3/3  灯罩 2/2  外壳 1/1  交互 1/1  多余箱 0/0  �
 - 坑：`execute positioned <整数>` 会做块中心校正（`520`→`520.5`），
   验收脚本里数件必须写小数（`520.0`），否则 0.5 半径数不到灯体——这次脚本第一版就踩了。
 
+### 3.5 音源：`bell.use` 的随机变体 → `note_block.bell` 固定最高音
+
+**现象**：用户听出警铃"音高好像是随机的，有好几种"，问能不能固定用最高的那个。
+
+**根因**：`block.bell.use` 在 `sounds.json` 里是**多个音效文件**（`bell_use01` / `bell_use02` …，音高"varies"，
+见 [mcmeta sounds 数据](https://raw.githubusercontent.com/misode/mcmeta/summary/sounds/data.json)、
+[Minecraft Wiki · Bell](https://minecraft.wiki/w/Bell)、缺陷单 [MC-146301](https://bugs-legacy.mojang.com/browse/MC-146301)）。
+`playsound` 只能给一个整体 `pitch` 倍率，**无法指定用哪个变体**，所以随机感去不掉。
+
+**实测候选**（玩家在线，rcon 逐个播放）：
+
+```text
+Played sound minecraft:block.note_block.bell to RSDPolarbear
+Played sound minecraft:block.note_block.chime to RSDPolarbear
+Played sound minecraft:block.bell.use to RSDPolarbear
+```
+
+**修复**：改用 `block.note_block.bell`——**单文件**音源，音高完全由 `playsound` 的 `pitch` 决定，
+所以每次都是同一个音；`pitch 2.0`（命令上限）就是最高音。音量/半径维持 16 格。
+
+**可调**：`pitch` 1.5 / 1.8 / 2.0；想要更亮可换 `block.note_block.chime`；
+若更想要"铁铃铛"音色，只能回 `block.bell.use` 并接受随机变体。
+
 ## 4. 遗留
 
-- **警铃 2 次/秒** 改完待用户试听确认（用户已反馈 1 次/秒"有点慢"，见 §3.3）。
-- **人眼验收**：用户 2026-12-09 已确认"模型和判定一次成功，感觉没啥问题"；剩音色（`block.bell.use` pitch 0.8）与 2 次/秒节奏。
+- **警铃音色/音高** 待用户试听（已按"固定最高音"改成 `note_block.bell` pitch 2.0）。
+- **人眼验收**：用户 2026-12-09 已确认"模型和判定一次成功，感觉没啥问题"。

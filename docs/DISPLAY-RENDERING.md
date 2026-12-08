@@ -394,7 +394,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 - `tick` 每 5 tick 先 `crossing_update` 再 `crossing_blink`；`#cb` 在 `airport.warn` 里 0..3 循环；
 - 每 5 tick 先把所有道口灯罩压到 2，再把"该亮的那一侧"（有车 且 `#cb` 落在 0..1 / 2..3）点亮到 15 → **每侧亮 0.5s、左右交替、1s 一周期**；
 - 3 条 merge 与灯数无关（`as @e[tag=...]` 一次选中全部）；待机或相位不对的灯罩分数不满足条件，保持暗；
-- 警铃：`crossing_state` 在"有车 且 `#cb=0`"时 `playsound block.bell.use`（半径 16，每秒 2 次：`#cb` 的 0 / 2 两拍，与灯交替同拍）；先用 `if entity @a[distance=..16]` 挡一层，避免空服报 `No player was found`。
+- 警铃：`crossing_state` 在"有车 且 `#cb=0`"时 `playsound block.note_block.bell`（pitch 2.0，半径 16，每秒 2 次：`#cb` 的 0 / 2 两拍，与灯交替同拍）；先用 `if entity @a[distance=..16]` 挡一层，避免空服报 `No player was found`。
 
 ## 5. 载体方块与档位
 
