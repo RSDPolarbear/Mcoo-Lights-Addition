@@ -11,7 +11,8 @@
 ----
 * 墙面框（Facing 2/3/4/5），竖向双灯：上红、下绿，外壳 0.5 × 0.9375 × 0.1875。
 * 灯罩 0.375 × 0.375 × 0.115；四边距与灯罩间隙都是 0.0625（1px），和机动车信号灯一致。
-* 与同朝向机动车信号灯**反相**：机动车绿/黄时行人红，机动车红时行人绿 7s + 绿闪 3s。
+* 与同朝向机动车信号灯**同相**：同一面墙上，机动车绿/黄时行人绿，机动车红时行人红；
+  行人横穿的是垂直方向的道路，那条路此时是红的，所以人车不冲突。
 * 行人灯用普通灯回收路径：housing = airport_body + airport_src_*，灯罩 = airport_lens +
   airport_light_pedestrian；全高 interaction 走 take_lamp_floor/ take_lamp_corner。
 * 因为灯高 0.9375、普通 0.5 高交互箱够不着上半部分，本灯自带 1.0 × 1.0 全高交互箱；
@@ -56,10 +57,10 @@ PIECES = [HOUSING, RED, GREEN]
 
 
 def initial_brightness(facing, color):
-    """相位 0：Z 向行人红，X 向行人绿。"""
+    """相位 0：Z 向行人绿，X 向行人红（与同朝向机动车灯同相）。"""
     if facing in (2, 3):
-        return 15 if color == "red" else 2
-    return 15 if color == "green" else 2
+        return 15 if color == "green" else 2
+    return 15 if color == "red" else 2
 
 
 def command(facing, piece, predicate, src=None):
