@@ -2,6 +2,7 @@
 
 > 本文件是最高优先级长期开发约束；与临时判断冲突时以本文件为准。
 > **单一事实源分工**：需求与决策见 `REQUIREMENTS.md`；阶段进度与路线图见 `PLAN.md`；渲染/变换/档位契约见 `docs/DISPLAY-RENDERING.md`；PAPI 模组对接见 `docs/PAPI-MOD-CONTRACT.md`；**新会话交接见 `docs/NEW-SESSION.md`**；当前版本号以仓库根 `VERSION` 文件为唯一事实源。
+> **新会话省上下文**：只读 `docs/NEW-SESSION.md` §0–§3 + 运行 `python tools/brief.py`；其余文档按 `NEW-SESSION` §3 的任务表**需要时再读**，不要通读。
 > 违反任一条铁律 = 任务不算完成。
 
 ---

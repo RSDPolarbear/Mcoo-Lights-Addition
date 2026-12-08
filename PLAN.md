@@ -14,7 +14,7 @@
 - **日期**：2026-12-08
 - **版本**：`26.18.0`（唯一事实源 `VERSION`）
 - **阶段**：**26.18.0 行人灯缩小完成；公路灯光继续**（Active，等用户下一盏规格）
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 38 个提交，**未推送**）
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 39 个提交，**未推送**）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py`（信号灯生成/自检/原地预览）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
