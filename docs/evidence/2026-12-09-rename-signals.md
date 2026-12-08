@@ -1,4 +1,4 @@
-# 2026-12-09 两盏信号机改名（26.24.0）
+# 2026-12-09 两盏信号机改名（26.23.4）
 
 ## 需求
 
@@ -41,6 +41,6 @@
 ## 构建
 
 ```text
-Mcoo-Lights-addition-26.24.0-datapack.zip  (51 文件, 31995 字节)
-datapack SHA-1: cdb9fe0895bb392c8400e972518bd5163a639671
+Mcoo-Lights-addition-26.23.4-datapack.zip  (51 文件, 31995 字节)
+datapack SHA-1: c6bf4d2aadd97814418eb36b74d33304e97fef65
 ```
