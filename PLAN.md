@@ -59,7 +59,8 @@
 
 - **目标**：确认 1–12、14 号灯（全部原版方块）在游戏内转换/外观/回收/隔离正确；PAPI 行为不变。
 - **前置**：`dist/Mcoo-Lights-addition-26.12.0-{datapack,resourcepack}.zip`。**18 种灯都不需要资源包**。
-- **已验（26.8.1–26.9.1，探针）**：12 个框全部转换，件数与件表一致（立式 3、扁平 2、端灯 4、PAPI 7 体 + 4 头），交互箱各 1；警戒灯 5 件 + 1 交互箱；端灯/PAPI/警戒灯回收都能还纸 + 框。见 `docs/evidence/2026-12-08-papi-heads-regression.md`、`2026-12-08-guard-lamp.md`、`2026-12-08-pickup-paper-regression.md`。
+- **已完成（26.12.0，RCON 自动验收，见 `docs/evidence/2026-12-08-t1-acceptance.md`）**：18 种灯件数 18/18、天花板框保护、普通灯与信号灯相邻隔离、逐盏回收还纸（17 盏 + PAPI 干净环境 4 次）、四朝向 4/4、零资源包引用。
+- **仍待人眼**：18 种灯外观观感、关资源包复看。
 - **步骤**：
   1. `/reload`，`latest.log` 无 `Failed to load function`；
   2. 逐种放灯（补给箱 10 张纸 + 端灯 + PAPI + 警戒灯）：13 种外观确认（立式柱、扁平 0.375 底板、端灯长条 + 2 绿 1 红、PAPI 4 灯头随高度变红白、警戒灯黑黄黑底座 + 红/黄头）；
@@ -134,4 +135,5 @@
 | 2026-12-08 | `docs/evidence/2026-12-08-obstruction-blink.md` | 26.11.0 障碍灯慢闪：2s 周期选型、`obstruction_blink` 相位、实机亮度采样 |
 | 2026-12-08 | `docs/evidence/2026-12-08-helipad-white.md` | 26.12.0 坪灯双色：17 改名 + 18 新增（同几何换色）、两盏回收各还对应纸 |
 | 2026-12-08 | `docs/evidence/2026-12-08-light-weather-probe.md` | 光照/天气自动亮灯可行性实测（未实现，暂缓）：服务端光照、雨/雷雨差异、`weather_check` 用法与推荐方案 |
+| 2026-12-08 | `docs/evidence/2026-12-08-t1-acceptance.md` | T1 自动验收：18 种灯件数、天花板保护、相邻隔离、回收还纸、四朝向、零资源包引用；含三个测量坑 |
 | — | `docs/evidence/README.md` | 证据目录约定与命名规则 |
