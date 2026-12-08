@@ -47,7 +47,7 @@ HOUSING_W = 0.375
 HOUSING_H = 1.0
 LENS = 0.25
 LENS_Y = {"red": 0.8125, "yellow": 0.5, "green": 0.1875}
-HOUSING = ("housing", "minecraft:black_concrete", (0.5, 0.5, proto.C0[2]),
+HOUSING = ("housing", "minecraft:netherite_block", (0.5, 0.5, proto.C0[2]),
            (HOUSING_W, HOUSING_H, proto.H), None,
            ("airport_body", "airport_entry_house"), "housing")
 RED = ("red", "minecraft:red_concrete", (0.5, LENS_Y["red"], proto.LENS_CZ),

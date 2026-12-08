@@ -319,7 +319,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 
 | 件 | 方块 | `C_p`（南向） | `S` | 标签 |
 | :--- | :--- | :--- | :--- | :--- |
-| 外壳 | `black_concrete` | (0.5, 0.5, 0.11375) | 0.375 × 0.6875 × 0.1875 | `airport_body` + `airport_block_house` + `airport_block_dir_*` + `airport_src_*` |
+| 外壳 | `netherite_block` | (0.5, 0.5, 0.11375) | 0.375 × 0.6875 × 0.1875 | `airport_body` + `airport_block_house` + `airport_block_dir_*` + `airport_src_*` |
 | 红灯罩（上） | `red_concrete`（初始 15） | (0.5, 0.65625, 0.255) | 0.25 × 0.25 × 0.115 | `airport_lens` + `airport_light_block_signal` + `airport_block_lens` + `airport_block_red` |
 | 绿灯罩（下） | `lime_concrete`（初始 2） | (0.5, 0.34375, 0.255) | 0.25 × 0.25 × 0.115 | 同上 + `airport_block_green` |
 
@@ -344,7 +344,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 
 | 件 | 方块 | `C_p`（南向） | `S` | 标签 |
 | :--- | :--- | :--- | :--- | :--- |
-| 外壳 | `black_concrete` | (0.5, 0.5, 0.11375) | 0.375 × 1.0 × 0.1875 | `airport_body` + `airport_entry_house` + `airport_entry_dir_*` + `airport_src_*` |
+| 外壳 | `netherite_block` | (0.5, 0.5, 0.11375) | 0.375 × 1.0 × 0.1875 | `airport_body` + `airport_entry_house` + `airport_entry_dir_*` + `airport_src_*` |
 | 红灯罩（上） | `red_concrete`（初始 15） | (0.5, 0.8125, 0.255) | 0.25 × 0.25 × 0.115 | `airport_lens` + `airport_light_entry` + `airport_entry_lens` + `airport_entry_red` |
 | 黄灯罩（中） | `yellow_concrete`（初始 2） | (0.5, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | 同上 + `airport_entry_yellow` |
 | 绿灯罩（下） | `lime_concrete`（初始 2） | (0.5, 0.1875, 0.255) | 0.25 × 0.25 × 0.115 | 同上 + `airport_entry_green` |

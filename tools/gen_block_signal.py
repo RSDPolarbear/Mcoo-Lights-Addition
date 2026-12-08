@@ -47,7 +47,7 @@ DIR_TAG = {2: "airport_block_dir_n", 3: "airport_block_dir_s",
 HOUSING_W = 0.375
 HOUSING_H = 0.6875
 LENS = 0.25
-HOUSING = ("housing", "minecraft:black_concrete", (0.5, 0.5, proto.C0[2]),
+HOUSING = ("housing", "minecraft:netherite_block", (0.5, 0.5, proto.C0[2]),
            (HOUSING_W, HOUSING_H, proto.H), None,
            ("airport_body", "airport_block_house"), "housing")
 RED = ("red", "minecraft:red_concrete", (0.5, 0.65625, proto.LENS_CZ),

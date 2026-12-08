@@ -112,7 +112,7 @@ def main():
     except OSError:
         print("测试服: 25566 未监听（可能需要启动）")
 
-    print("下一步: 22 号进站信号机人眼 → T2 打 tag v26.21.0 发布（推送需用户明说）")
+    print("下一步: 21/22 号观感 → T2 打 tag v26.22.0 发布（推送需用户明说）")
     print("详细交接: docs/NEW-SESSION.md §0–§3；状态历史: PLAN.md §5/§6")
 
 
