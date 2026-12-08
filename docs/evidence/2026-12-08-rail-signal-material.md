@@ -43,6 +43,10 @@ block_state:{Name:"minecraft:netherite_block"}  …… airport_entry_house …�
   - 回收仍返还对应纸 + 框。
 - 公路灯未动：13/19/20 外壳仍为 `minecraft:black_concrete`。
 
+## 人眼确认
+
+2026-12-08 用户确认**下界合金块**外壳“很合适”，材质区分（D31）定稿：铁路 21/22 用 `netherite_block`，公路 13/19/20 保持 `black_concrete`。
+
 ## 构建产物
 
 ```text

@@ -13,8 +13,8 @@
 
 - **日期**：2026-12-08
 - **版本**：`26.22.0`（唯一事实源 `VERSION`）
-- **阶段**：**26.22.0 铁路信号材质区分完成**：21/22 外壳改下界合金块，等用户看观感；随后 T2 发布（Active，T6）
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 46 个提交，**未推送**）
+- **阶段**：**26.22.0 材质定稿**（下界合金块获用户确认）；进入 **T2 发布**（Active，T6）
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 47 个提交，**未推送**）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
@@ -58,7 +58,7 @@
 - [x] **26.19.0 实机全量验收**（T1 完成：自动化 + 人眼，见 `docs/evidence/2026-12-08-human-eye-acceptance.md`）
 - [ ] **夜间/雨天自动亮灯**（`deferred`）—— 用户明确"先不做、保持常亮，以后再说"。可行性已实测：光照谓词 + `weather_check` 组合谓词可覆盖夜晚/遮挡/雨/雷雨；**普通下雨不降服务端光照**、雷雨降 4 档。方案与实测数据见 `docs/evidence/2026-12-08-light-weather-probe.md`。
 - [ ] **跑道端灯全方块化**（T5）
-- [ ] **26.19.0 发布**（T2：打 tag、GitHub Release、推送）
+- [ ] **26.22.0 发布**（T2：打 tag、GitHub Release、推送）
 - [ ] **PAPI 模组侧更新**（T4：契约已交接给 Mcoo-Flight-Simulator，等对方改 `PapiDisplayMixin`）
 - [ ] **跑道端灯比例**（T3：等用户给数字）
 - [ ] **新灯型模板**（T4：item 模型路线，不占档位）
@@ -93,10 +93,10 @@
 - **通过标准**：以上 6 条通过。
 - **失败时**：改 `tools/gen_airport_lamps.py` / `gen_end_lamp.py` / `gen_papi.py` / `gen_guard.py` / `proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` 的件表 → `--write` → 重新构建。
 
-### T2 — 26.20.0 发布（`pending`）
+### T2 — 26.22.0 发布（`active`）
 
 - `python tools/build.py` 重新出包；确认 `VERSION` / `pack.mcmeta` 描述 / dist 名 / `docs/DEPLOY.md` 的 SHA-1 一致。
-- 更新 `README.md`；`git tag v26.19.0`。
+- 更新 `README.md`；`git tag v26.22.0`。
 - 推送 `main`（需用户明确指示），创建 GitHub Release 并附两个 zip。
 
 ### T3 — 跑道端灯比例（`done`，26.7.0 已按新件表落地，见 T1 复验）
@@ -122,9 +122,9 @@
 - **目标**：按“简化地铁体系”落地 21 区间信号机 + 22 进站信号机；23 蓝白调车信号机不做（用户 2026-12-08 确认）。
 - **已完成（21 号，见 `docs/evidence/2026-12-08-block-signal.md`）**：墙面竖向双灯、矿车占用自动闭塞（灯背面 48 格 = 3 区块）、四朝向 / 47 格命中 / 49 格不命中 / 侧向 / 背后 / 回收 / 边界全过。
 - **已完成（22 号，见 `docs/evidence/2026-12-08-entry-signal.md`）**：墙面竖向三灯、本区段红 / 预告段黄 / 空绿、四朝向 / 47·49·95·97 边界 / 侧向 / 背后 / 双车 / 回收 / 边界全过。
-- **材质区分（26.22.0）**：21/22 外壳 `netherite_block`，公路灯 `black_concrete`；旧灯需回收重放才会换材质。
-- **待用户**：测试服看 21/22 观感（21：`470–482, 100, 340`，470 前方矿车演示红；22：`500–512, 100, 340`，500 预告段矿车演示黄、508 本区段矿车演示红，504/512 绿）。
-- **下一步**：用户确认后进 T2 发布（`v26.21.0`）。
+- **材质区分（26.22.0）**：21/22 外壳 `netherite_block`，公路灯 `black_concrete`；用户 2026-12-08 确认“很合适”，材质定稿；旧灯需回收重放才会换材质。
+- **已确认（2026-12-08）**：21/22 观感 + 下界合金块材质获用户确认。
+- **下一步**：T2 发布（`v26.22.0`）：本地 tag + Release；推送等用户明说。
 - **失败时**：改 `gen_block_signal.py` / `gen_entry_signal.py` 件表 → `--write`；检测范围改 `block_signal_state` / `entry_signal_state`（注意 `dx/dy/dz` 是尺寸不是区间）。
 
 ## 4. 里程碑记录
