@@ -38,19 +38,20 @@ def read_version():
 
 def check_json():
     errors = []
-    for base, _, files in os.walk(RESOURCEPACK):
-        for name in files:
-            if not name.endswith(".json"):
-                continue
-            path = os.path.join(base, name)
-            with open(path, "rb") as f:
-                raw = f.read()
-            if raw.startswith(b"\xef\xbb\xbf"):
-                errors.append(f"BOM: {os.path.relpath(path, ROOT)}（JSON 不能带 BOM）")
-            try:
-                json.loads(raw.decode("utf-8-sig"))
-            except Exception as exc:  # noqa: BLE001
-                errors.append(f"JSON: {os.path.relpath(path, ROOT)}: {exc}")
+    for folder in (DATAPACK, RESOURCEPACK):
+        for base, _, files in os.walk(folder):
+            for name in files:
+                if not name.endswith(".json"):
+                    continue
+                path = os.path.join(base, name)
+                with open(path, "rb") as f:
+                    raw = f.read()
+                if raw.startswith(b"\xef\xbb\xbf"):
+                    errors.append(f"BOM: {os.path.relpath(path, ROOT)}（JSON 不能带 BOM）")
+                try:
+                    json.loads(raw.decode("utf-8-sig"))
+                except Exception as exc:  # noqa: BLE001
+                    errors.append(f"JSON: {os.path.relpath(path, ROOT)}: {exc}")
     return errors
 
 

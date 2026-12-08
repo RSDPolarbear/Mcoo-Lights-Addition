@@ -1,6 +1,7 @@
 # 公路-机动车灯红（信号灯）实现说明
 
 > **26.4.0 起信号灯已改为混合方案**（3 个原版方块结构件 + 1 个 CMD 30 灯罩 + 交互箱），现行实现见 `docs/HYBRID-LAMP.md` 与 `docs/DISPLAY-RENDERING.md` §4；本文记录 26.3.0 单模型版，作历史基线保留。
+> **26.13.0**：纸名改为 `机动车信号灯`，整灯 1.1 → **1.0** 格宽；现行规格见 `REQUIREMENTS.md` §3.4。
 > 2026-12-07：东/西朝向已解决。之前 `SIGNAL-WIP.md` 里「未解决」的记录已归档到 `docs/archive/SIGNAL-WIP-2026-12-07.md`，仅作历史参考。
 > 本文的计算已按 26.2 客户端源码核对（`DisplayRenderer$ItemDisplayRenderer`、`ItemTransform`、`FaceBakery`、`HangingEntity`）。
 

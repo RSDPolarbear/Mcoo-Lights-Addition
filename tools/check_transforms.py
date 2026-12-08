@@ -9,7 +9,7 @@
   1. 16 条 summon 齐全：4 朝向 × (外壳 1 + 灭灯罩 2 + 亮灯罩 1)，亮灯罩是原版方块 + brightness 全亮；
   2. 每条 translation / left_rotation / scale 与 tools/proto_signal_block.py 的公式结果一致（容差 1e-4，即文本精度）；
   3. 按 DISPLAY-RENDERING.md §2.1 / §2.2 用**解析出来的数值**重算包围盒：
-     灯面朝外、背面距墙 0.005~0.06、高度 0.45、长边 1.1。
+     灯面朝外、背面距墙 0.005~0.06、高度 0.45、长边 1.0。
 
 说明：期望值只从公式取（proto_signal_block 是唯一常数源），包围盒从**数据包文本**重算，两者互相独立。
 """
@@ -166,10 +166,10 @@ def main():
               f"距墙={gap:.4f} 灯面·朝向={dot:.3f}")
         if not (0.005 <= gap <= 0.06):
             errors.append(f"Facing {facing}: 背面距墙 {gap:.4f} 不在 0.005~0.06")
-        if abs(span[1] - 0.45) > TOL:
-            errors.append(f"Facing {facing}: 高度 {span[1]:.4f} != 0.45")
-        if abs(max(span) - 1.1) > TOL:
-            errors.append(f"Facing {facing}: 长边 {max(span):.4f} != 1.1")
+        if abs(span[1] - proto.HOUSING_H) > TOL:
+            errors.append(f"Facing {facing}: 高度 {span[1]:.4f} != {proto.HOUSING_H}")
+        if abs(max(span) - proto.HOUSING_W) > TOL:
+            errors.append(f"Facing {facing}: 长边 {max(span):.4f} != {proto.HOUSING_W}")
         if dot < 0.999:
             errors.append(f"Facing {facing}: 灯面没有朝外")
 

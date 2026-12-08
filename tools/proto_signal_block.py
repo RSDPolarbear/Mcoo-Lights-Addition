@@ -29,11 +29,13 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CONVERT_NOW = os.path.join(ROOT, "datapack", "data", "airport", "function", "convert_now.mcfunction")
-START_MARK = "# ---- 公路-机动车灯红"
+START_MARK = "# ---- 机动车信号灯"
 END_MARK = "# 清空框里的物品"
 
 GAP = 0.02             # 灯背面距墙面（格）
 H = 0.1875             # 外壳厚度 = 3/16 格
+HOUSING_W = 1.0        # 外壳长边：整灯正好 1 格宽，不再伸出本格
+HOUSING_H = 0.45       # 外壳高
 K = 0.5 - GAP - H / 2  # 灯心沿朝向轴的偏移 = 0.38625（单模型版实测 0.386）
 
 FRACING = {2: "北", 3: "南", 4: "西", 5: "东"}
@@ -62,7 +64,7 @@ CMD_LENS = ("lens_lit_r", "item", "lens_red", (0.85, 0.5, LIT_CZ), LIT_SZ,
 
 # name, layer, 外观, 南向件心, 尺寸, 额外 NBT, 部件标签
 PIECES = [
-    ("housing", "block", "minecraft:black_concrete", (0.5, 0.5, C0[2]), (1.1, 0.45, H),
+    ("housing", "block", "minecraft:black_concrete", (0.5, 0.5, C0[2]), (HOUSING_W, HOUSING_H, H),
      "", "airport_sig_housing"),
     ("lens_off_l", "block", "minecraft:gray_concrete", (0.15, 0.5, OFF_CZ), OFF_SZ,
      "", "airport_sig_lens_off"),
@@ -168,8 +170,8 @@ def command(facing, piece, predicate, dx=0, dz=0, facing_tag=True):
 def function_block():
     """写入 convert_now.mcfunction 的信号灯段。"""
     out = [
-        "# ---- 公路-机动车灯红（全原版方块混合方案，26.5.0）----",
-        "# 4 个 block_display：黑混凝土外壳 + 2 块灰混凝土灭灯罩 + 红混凝土亮灯罩（全原版方块，零资源包）",
+        "# ---- 机动车信号灯（全原版方块混合方案，26.13.0）----",
+        "# 4 个 block_display：黑外壳 1.0×0.45×0.1875 + 2 块灰混凝土灭灯罩 + 红混凝土亮灯罩（全原版方块，零资源包）",
         "# 亮灯罩 red_concrete + brightness 全亮：只发光不照明（展示实体不参与光照）",
         "# 灯心 C_lamp(d) = (0.5,0.5,0.5) − d·k，k = 0.5 − 0.02 − 0.1875/2 = 0.38625；推导见 docs/HYBRID-LAMP.md §3.1.1",
         "# 以下 16 条数值由 tools/proto_signal_block.py 生成（同一公式），禁止手调；自检见 tools/check_transforms.py",
@@ -181,11 +183,11 @@ def function_block():
             out.append(command(facing, piece, pred))
     out += [
         "",
-        "# 交互箱：1.2 宽 × 0.5 高，放格子中心；来源框类型记在交互箱上（一盏灯只有一个交互箱），回收时返还对应框",
+        "# 交互箱：1.0 宽 × 0.5 高，放格子中心；来源框类型记在交互箱上（一盏灯只有一个交互箱），回收时返还对应框",
         'execute if entity @s[tag=airport_signal_v1,tag=airport_src_glow] align xyz run summon minecraft:interaction ~0.5 ~0.25 ~0.5 '
-        '{width:1.2f,height:0.5f,response:1b,Tags:["airport_lamp","airport_signal_interact","airport_src_glow"]}',
+        '{width:1.0f,height:0.5f,response:1b,Tags:["airport_lamp","airport_signal_interact","airport_src_glow"]}',
         'execute if entity @s[tag=airport_signal_v1,tag=airport_src_plain] align xyz run summon minecraft:interaction ~0.5 ~0.25 ~0.5 '
-        '{width:1.2f,height:0.5f,response:1b,Tags:["airport_lamp","airport_signal_interact","airport_src_plain"]}',
+        '{width:1.0f,height:0.5f,response:1b,Tags:["airport_lamp","airport_signal_interact","airport_src_plain"]}',
         "",
     ]
     return out
@@ -251,10 +253,10 @@ def check(variant, quiet=False):
                   f"距墙={gap:.4f} 尺寸={span[0]:.3f}×{span[1]:.3f}×{span[2]:.3f} 灯面·朝向={dot:.3f}")
         if not (0.005 <= gap <= 0.06):
             errors.append(f"Facing {facing}: 背面距墙 {gap:.4f} 不在 0.005~0.06")
-        if abs(span[1] - 0.45) > 1e-4:
-            errors.append(f"Facing {facing}: 高度 {span[1]:.4f} != 0.45")
-        if abs(max(span) - 1.1) > 1e-4:
-            errors.append(f"Facing {facing}: 长边 {max(span):.4f} != 1.1")
+        if abs(span[1] - HOUSING_H) > 1e-4:
+            errors.append(f"Facing {facing}: 高度 {span[1]:.4f} != {HOUSING_H}")
+        if abs(max(span) - HOUSING_W) > 1e-4:
+            errors.append(f"Facing {facing}: 长边 {max(span):.4f} != {HOUSING_W}")
         if dot < 0.999:
             errors.append(f"Facing {facing}: 灯面没有朝外 (dot={dot:.3f})")
     if errors:
