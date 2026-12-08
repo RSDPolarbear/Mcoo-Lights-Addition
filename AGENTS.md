@@ -9,7 +9,7 @@
 
 ## 1. 项目定位与技术基线
 
-**定位**：Minecraft Java Edition **26.2** 的**纯原版**灯光扩展——**资源包 + 数据包**，不依赖任何 mod。玩家用铁砧把纸改名，放进展示框，就得到一盏灯；灯具是展示实体，不是方块。
+**定位**：Minecraft Java Edition **26.2** 的**纯原版**灯光扩展——**数据包**即可完整运行（资源包自 26.22.0 冻结，只服务旧存档），不依赖任何 mod。玩家用铁砧把纸改名，放进展示框，就得到一盏灯；灯具是展示实体，不是方块。
 
 | 项 | 值 | 说明 |
 | :--- | :--- | :--- |
@@ -19,7 +19,7 @@
 | 运行依赖 | 无 | 纯原版；Fabric 飞行模拟模组只是**可选**的 PAPI 消费者 |
 | 命名空间 | `airport` | 历史原因，含道路信号灯，不改名 |
 | 版本号 | `YY.F.B` | 唯一事实源 `VERSION` |
-| 构建 | `python tools/build.py` | 产出 `dist/` 两个 zip |
+| 构建 | `python tools/build.py` | 只产出 `dist/` 数据包 zip |
 
 **不可假设**：任何跨版本的 `pack_format`、组件字段（`custom_model_data`、`custom_name`）、NBT 结构（`transformation`、`Facing`、`Tags`）都可能变；升级 MC 版本前先在副本上验证并更新本文基线表。
 
@@ -44,14 +44,14 @@ docs/
   archive/               已过时但保留的历史文档
   evidence/              实机验证证据（截图 / 日志 / 命令 / 数值）
 datapack/                纯数据包：pack.mcmeta + data/
-resourcepack/            纯资源包：pack.mcmeta + assets/
+resourcepack/            冻结的历史资产（旧存档旧灯兼容，不再更新）
 dist/                    构建产物（.gitignore）
 tools/build.py           校验 + 打包 + 算 SHA-1
 ```
 
 - **数据包**只负责逻辑（扫描、转换、回收、PAPI 更新），不得依赖资源包文件存在。
-- **资源包**只负责模型/贴图/模型分派，不得含逻辑。
-- 依赖方向：数据包通过 `block_state` / `custom_model_data` / `Tags` **约定**与资源包对接；约定变更必须两边同改、并更新 `docs/DISPLAY-RENDERING.md`。
+- **资源包**已冻结，只负责旧存档旧灯的模型/贴图，不得含逻辑。
+- 依赖方向：数据包通过 `block_state` / `Tags` 的**约定**与旧资源包对接（只服务旧灯）；新灯型一律原版方块。
 
 ---
 
@@ -64,11 +64,12 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 - **优先原版方块**：能直接用可见原版方块拼出来的灯，不写自定义模型（零资源包、零档位）。
 - 飞行模拟模组只能**读取**既有 `block_state` 与几何来渲染 PAPI，不得要求数据包为模组改变协议。
 
-### 铁律二：数据包与资源包成套
+### 铁律二：资源包已冻结，发布只发数据包
 
-- 任一模型/档位/CMD 变更必须同步数据包与资源包；只发一侧会出现“框消失、原地什么都没有”或模型错位。
-- 两个 `pack.mcmeta` 的 `pack_format` 是基线表的一部分，升级需改表并实机验证。
-- `dist/` 两个 zip 必须同版本号、同一次构建产出。
+- **26.22.0 起资源包停止更新**：新灯型一律只用原版方块，不需要资源包；发布只发数据包 zip。
+- 资源包源码保留在 `resourcepack/` 作**历史资产**，只服务旧存档里 26.8.0 之前摆下的旧灯；不再随版本打包、不再更新 `pack_format`。
+- 数据包通过 `block_state` / `Tags` 与旧资源包对接的约定只用于旧灯；改新灯时不得顺手破坏旧灯（除非明确弃用）。
+- `dist/` 只产出数据包 zip；`Mcoo-Lights-addition-26.22.0-resourcepack.zip` 是最后一版资源包。
 
 ### 铁律三：档位预算（`light` 已满）
 
@@ -109,9 +110,9 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 
 ### 铁律九：构建可复现
 
-- 只用 `python tools/build.py` 打包；zip 内路径**必须正斜杠**，`pack.mcmeta`、`data/`、`assets/` 在根。
+- 只用 `python tools/build.py` 打包；zip 内路径**必须正斜杠**，`pack.mcmeta`、`data/` 在根。
 - 构建脚本先校验 JSON（含 BOM 检查）、`pack_format`、函数引用，再打包。
-- 构建后把资源包 SHA-1 更新到 `docs/DEPLOY.md`（服务端 `resource-pack-sha1` 要用）。
+- 构建后把**数据包** SHA-1 更新到 `docs/DEPLOY.md`（资源包已冻结，不再打包）。
 
 ### 铁律十：证据
 
@@ -144,7 +145,7 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 ### 4.2 提交前自检
 
 - [ ] 没有新增 registry 内容；纯原版客户端可玩
-- [ ] 数据包/资源包的模型、档位、CMD 约定一致；`pack_format` 未变或已更新基线表
+- [ ] 数据包/资源包的模型、档位、CMD 约定一致；`pack_format` 未变或已更新基线表（资源包已冻结，只对旧灯负责）
 - [ ] 所有 `translation`/`left_rotation` 有推导与实机验证，没有裸魔数
 - [ ] 回收半径安全；相邻灯、同格灯、天花板框都不会被误删/吞纸
 - [ ] PAPI 阈值/几何改动已同步模组侧文档
@@ -161,8 +162,8 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 | 手调 `translation` 直到“看起来对了” | 换个朝向/缩放就崩，无法维护 | 按渲染链公式算，实机验证后写回文档 |
 | 用 `distance=..1.2` 之类大半径 `kill` | 宽灯（如 1.0 格信号灯）会误删邻居和同格灯 | 对齐方块角，按 0.1~0.2 格精确删除 |
 | 新增灯型硬塞 `light` 档位 | 16 档已满，覆盖会破坏现有灯 | 用 `item_display` + CMD，或先腾档位并更新文档 |
-| 只发资源包或只发数据包 | 玩家看到空白/错模型 | 两个 zip 同版本一起发布 |
-| 数据包改了模型档位却不改资源包 | 显示错模型 | 同一次提交两边同改 |
+| 给新灯型写资源包模型/贴图 | 资源包已冻结，且新灯一律原版方块 | 用原版方块拼外观（零资源包） |
+| 重新打包/更新资源包 | 冻结后不再随版本发布 | 保持 26.22.0 原样，只作旧存档兼容 |
 | 只改 PAPI 数据包阈值 | 装模组玩家看到不一致的红白 | 同时改模组侧常量与契约文档 |
 | 在 `tick` 里无条件 `@e` 全扫 | 服务器实体多时卡顿 | 用 NBT/类型预过滤，只扫“框里是纸” |
 | 在 zip 里用反斜杠路径 | 游戏读不到资源 | `tools/build.py` 统一正斜杠 |
@@ -233,6 +234,6 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 
 ## 8. 远程同步
 
-- 远程仓库：`https://github.com/RSDPolarbear/Mcoo-Lights-Addition.git`（`main` 为文档+双端源码；`resourcepack` / `datapack` 为单端分支；Releases 放两个 zip）。
+- 远程仓库：`https://github.com/RSDPolarbear/Mcoo-Lights-Addition.git`（`main` 为文档+数据包源码；Releases 放数据包 zip；资源包仅 26.22.0 那一份历史资产）。
 - 每个可验证阶段或非平凡修复完成后：检查 `git status`，确认 `dist/`、临时日志、游戏截图未误提交，然后 commit。
 - **推送需用户明确指示**（当前默认只在本地提交）。

@@ -89,14 +89,15 @@ def main():
 
     rp = os.path.join(DIST, f"Mcoo-Lights-addition-{version}-resourcepack.zip")
     dp = os.path.join(DIST, f"Mcoo-Lights-addition-{version}-datapack.zip")
-    if os.path.exists(rp) and os.path.exists(dp):
-        sha1 = hashlib.sha1(open(rp, "rb").read()).hexdigest()
-        print(f"dist: 两个 zip 已出；资源包 SHA-1 {sha1}")
-        m = re.search(r"resource-pack-sha1=([0-9a-f]{40})", read(DEPLOY))
+    if os.path.exists(dp):
+        sha1 = hashlib.sha1(open(dp, "rb").read()).hexdigest()
+        print(f"dist: 数据包已出；SHA-1 {sha1}")
+        m = re.search(r"datapack-sha1=([0-9a-f]{40})", read(DEPLOY))
         if m:
-            print(f"DEPLOY SHA-1: {'一致' if m.group(1) == sha1 else '不一致！'}")
+            print(f"DEPLOY 数据包 SHA-1: {'一致' if m.group(1) == sha1 else '不一致！'}")
     else:
-        print(f"dist: 缺 {version} 的 zip（先 python tools/build.py）")
+        print(f"dist: 缺 {version} 的数据包 zip（先 python tools/build.py）")
+    print("资源包: 已冻结（26.22.0 起停止更新）" + ("；当前版本另有历史资源包 zip" if os.path.exists(rp) else ""))
 
     if os.path.isdir(SERVER_PACK):
         repo_hash, repo_n = tree_hash(os.path.join(ROOT, "datapack"))

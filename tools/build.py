@@ -8,12 +8,14 @@
 
 产物：
     dist/Mcoo-Lights-addition-<VERSION>-datapack.zip
-    dist/Mcoo-Lights-addition-<VERSION>-resourcepack.zip
+
+资源包自 26.22.0 起**冻结**（停止更新，仅保留仓库历史资产），不再随版本打包；
+旧存档里 26.8.0 之前摆的灯仍可继续用 26.22.0 的资源包。
 
 约定（见 AGENTS.md 铁律九）：
-  * zip 内路径一律正斜杠，pack.mcmeta、data/、assets/ 必须在根；
+  * zip 内路径一律正斜杠，pack.mcmeta、data/ 必须在根；
   * 版本号唯一事实源是仓库根的 VERSION 文件；
-  * 构建完打印资源包 SHA-1，供 server.properties 的 resource-pack-sha1 使用。
+  * 构建完打印数据包 SHA-1，供发布校验。
 """
 
 import hashlib
@@ -179,16 +181,14 @@ def main():
 
     os.makedirs(DIST, exist_ok=True)
     dp = os.path.join(DIST, f"Mcoo-Lights-addition-{version}-datapack.zip")
-    rp = os.path.join(DIST, f"Mcoo-Lights-addition-{version}-resourcepack.zip")
     n_dp = build(DATAPACK, dp)
-    n_rp = build(RESOURCEPACK, rp)
-    for e in check_zip_slash(dp) + check_zip_slash(rp):
+    for e in check_zip_slash(dp):
         print("  ERROR", e)
         sys.exit(1)
 
     print(f"  {os.path.basename(dp)}  ({n_dp} 文件, {os.path.getsize(dp)} 字节)")
-    print(f"  {os.path.basename(rp)}  ({n_rp} 文件, {os.path.getsize(rp)} 字节)")
-    print(f"  resourcepack SHA-1: {sha1(rp)}")
+    print(f"  datapack SHA-1: {sha1(dp)}")
+    print("  资源包已冻结（26.22.0 起停止更新，不再随版本打包）")
 
 
 if __name__ == "__main__":

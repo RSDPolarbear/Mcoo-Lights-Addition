@@ -95,14 +95,11 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**数据包**（�
 
 重启服务器，或在控制台执行 `/reload`；用 `/datapack list` 确认已启用。
 
-### 资源包（客户端，可选）
+### 资源包（已冻结，仅旧存档兼容）
 
-26.8.0 起所有灯具都是原版方块，**不装资源包也能正常显示**；资源包里只剩旧版模型资产（旧存档/截图对照用）。
+**26.22.0 起资源包停止更新**：所有灯具都是原版方块，**只装数据包就能完整显示**。只有旧存档里 26.8.0 之前摆下的旧灯才需要它。
 
-要装的话任选一种：
-
-- 把 `Mcoo-Lights-addition-<版本>-resourcepack.zip` 放进 `.minecraft/resourcepacks/`，在“选项 → 资源包”里启用；
-- 或由服务器统一下发：把 zip 放到可访问的直链，在 `server.properties` 里配置 `resource-pack=` 与 `resource-pack-sha1=`。
+如果确实要装：把 **26.22.0** 的 `Mcoo-Lights-addition-26.22.0-resourcepack.zip` 放进 `.minecraft/resourcepacks/` 启用，或由服务器下发；它不会随新版本更新。
 
 ### 要求
 
@@ -110,9 +107,9 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**数据包**（�
 | :--- | :--- |
 | Minecraft | 26.2 |
 | 数据包 `pack_format` | 107 |
-| 资源包 `pack_format` | 88 |
+| 资源包 `pack_format` | 88（冻结在 26.22.0） |
 
-数据包是**唯一必需**的一侧；资源包可装可不装（装了不会改变现有 22 种灯的外观）。两个 zip 同版本发布，装资源包时请与数据包版本保持一致。
+数据包是**唯一必需**的一侧；资源包自 26.22.0 后不再更新，新装服务器不需要它。
 
 ---
 
@@ -126,18 +123,17 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**数据包**（�
 
 ## 兼容与冲突
 
-- 资源包（如果装的话）仍然覆盖了 `minecraft:light`、`minecraft:barrier`、`minecraft:structure_void`、
-  `minecraft:cave_air`、`minecraft:void_air` 的 blockstates。这几种方块在世界里本来就不可见，覆盖模型不影响正常玩法；
-  数据包从 26.8.0 起已不再使用它们，所以与其他资源包冲突时**直接不装本资源包**即可。
+- **新装服务器不需要资源包**；26.22.0 之后资源包不再更新，避免和别的资源包抢 `light` / `barrier` 等方块状态。
+- 只有旧存档的旧灯可能还依赖 26.22.0 资源包（覆盖了 `minecraft:light`、`minecraft:barrier`、`minecraft:structure_void`、`minecraft:cave_air`、`minecraft:void_air` 的 blockstates）；把这些旧灯回收重放一次即可完全摆脱。
 - 不要和另一套机场灯包同时启用：两套会抢同一批纸名与实体标签。
 
 ## 版本与下载
 
 版本号格式 `YY.F.B`：`YY` 年份后两位，`F` 功能更新累计，`B` 修复累计（跨年归零）。
 
-到 [Releases](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases) 下载对应版本的两个 zip：
+到 [Releases](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases) 下载对应版本：
 
-- `Mcoo-Lights-addition-<版本>-datapack.zip` —— 数据包（服务端，必需）
-- `Mcoo-Lights-addition-<版本>-resourcepack.zip` —— 资源包（客户端，可选；只有旧版模型资产）
+- `Mcoo-Lights-addition-<版本>-datapack.zip` —— 数据包（服务端，**必需**）
+- 资源包自 26.22.0 后冻结：只有 26.22.0 一份，供旧存档兼容，新版本不再附带
 
 许可证与致谢见仓库根目录。
