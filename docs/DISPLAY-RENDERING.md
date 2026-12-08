@@ -313,6 +313,31 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 - 2 拍亮（0.5s）→ 2 拍灭（0.5s）→ **1s 一周期**；亮 = `brightness 15`，灭 = `2`（保留黄色，只压暗，不换方块）。
 - 所有黄闪灯共用一套计数器，因此**全场同相**；要各灯错相得按实体记相位，暂不做。
 
+### 4.10 案例：区间信号机（21 号，26.20.0）
+
+墙面竖向双灯（上红下绿），几何与四朝向完全复用 19 号行人灯（`tools/gen_block_signal.py` 的件表 + `proto_signal_block` 的常数）。
+
+| 件 | 方块 | `C_p`（南向） | `S` | 标签 |
+| :--- | :--- | :--- | :--- | :--- |
+| 外壳 | `black_concrete` | (0.5, 0.5, 0.11375) | 0.375 × 0.6875 × 0.1875 | `airport_body` + `airport_block_house` + `airport_block_dir_*` + `airport_src_*` |
+| 红灯罩（上） | `red_concrete`（初始 15） | (0.5, 0.65625, 0.255) | 0.25 × 0.25 × 0.115 | `airport_lens` + `airport_light_block_signal` + `airport_block_lens` + `airport_block_red` |
+| 绿灯罩（下） | `lime_concrete`（初始 2） | (0.5, 0.34375, 0.255) | 0.25 × 0.25 × 0.115 | 同上 + `airport_block_green` |
+
+- 包围盒 **0.375 × 0.6875 × 0.2925**，贴墙 0.02，四边距/间隙 0.0625。
+- 外壳是**每盏灯唯一的控制器**：带 `airport_block_dir_n/s/w/e`（Facing 2/3/4/5），`block_signal_update` 用 `as @e[tag=airport_block_house] at @s` 逐盏进 `block_signal_state`。
+- 交互箱 **1.0×1.0**（`airport_block_interact`），普通 0.5 高小箱跳过 `airport_kind_block`。
+
+**占用检测（自动闭塞）**
+
+- 灯面朝来车；保护区段在**灯背面**，按朝向先用 `positioned` 挪到盒子的最小角，再给 `dx/dy/dz` 尺寸：
+  - Facing 2（+Z）：`positioned ~-1 ~-2 ~` + `dx=2,dy=4,dz=48`
+  - Facing 3（-Z）：`positioned ~-1 ~-2 ~-48` + 同尺寸
+  - Facing 4（+X）：`positioned ~ ~-2 ~-1` + `dx=48,dy=4,dz=2`
+  - Facing 5（-X）：`positioned ~-48 ~-2 ~-1` + 同尺寸
+- 实体类型在 `data/airport/tags/entity_type/trains.json`（原版各种矿车）。
+- **本版本 `dx/dy/dz` 是盒子尺寸（单个 double），不是区间**：写 `dx=-1..1` 会让整个函数加载失败（`Invalid double '-1..1'`）。横向要 ±1 就先 `positioned ~-1` 再 `dx=2`。
+- 结果写 `#bs`（0 绿 / 1 红），再按 `distance=..0.4` 找同格灯罩改 `brightness`。
+
 ## 5. 载体方块与档位
 
 - 载体必须是**世界内不可见**且**不自发光**的原版方块；自发光会被算进展示实体亮度，导致底座发亮。
@@ -341,13 +366,15 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
   - 普通灯：灯体/灯罩在角上，按 **0.2 格**删除；
   - 信号灯：4 个 `block_display` 都在角上，按 **0.1 格**、按标签 `airport_signal_v1` 删除；
   - 人行横道灯：3 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（按 `airport_lamp` 删除，纸按 `airport_light_pedestrian` 返还）；
-  - 黄闪警示灯：2 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（纸按 `airport_light_warning` 返还）。
+  - 黄闪警示灯：2 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（纸按 `airport_light_warning` 返还）；
+  - 区间信号机：3 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（纸按 `airport_light_block_signal` 返还）。
 - 灯越宽越不能用大半径：信号灯 26.13.0 起正好 1.0 格，仍按 0.1 格删，避免误伤同格另一面墙的信号灯。
 - 交互箱（`interaction`）与灯的对应关系：
   - 普通灯：格子中心 0.5×0.5；
   - 信号灯：格子中心 **1.0×0.5**，带 `airport_signal_interact` 标签；**来源框类型（普通/发光）记在交互箱上**，回收时分流；
   - 人行横道灯：格子中心 **1.0×1.0**（全高），带 `airport_ped_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_pedestrian`，来源框类型记在灯体 `airport_src_*` 上；
-  - 黄闪警示灯：格子中心 **1.0×1.0**，带 `airport_warn_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_warning`，来源框类型记在灯体 `airport_src_*` 上。
+  - 黄闪警示灯：格子中心 **1.0×1.0**，带 `airport_warn_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_warning`，来源框类型记在灯体 `airport_src_*` 上；
+  - 区间信号机：格子中心 **1.0×1.0**，带 `airport_block_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_block`，来源框类型记在灯体 `airport_src_*` 上。
 
 ---
 
@@ -358,7 +385,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 1. **离线**：`python tools/check_transforms.py` 解析 `convert_now.mcfunction`，按 §2 的渲染链重算各朝向包围盒，确认：
    - 灯面法线 = 朝向；
    - 背面距墙面 ≈0.02 格；
-   - 尺寸与模型一致（机动车信号灯 **1.0 × 0.375 × 0.2925**；人行横道灯由 `python tools/gen_pedestrian.py --check` 校验 **0.375 × 0.6875 × 0.2925** 与四边距 0.0625；黄闪灯由 `python tools/gen_warning.py --check` 校验 **0.375 × 0.375 × 0.2925** 与四边距 0.0625，`check_transforms.py` 另从 `convert_now` 文本独立重算黄闪灯 12 条 summon）。
+   - 尺寸与模型一致（机动车信号灯 **1.0 × 0.375 × 0.2925**；人行横道灯由 `python tools/gen_pedestrian.py --check` 校验 **0.375 × 0.6875 × 0.2925** 与四边距 0.0625；黄闪灯由 `python tools/gen_warning.py --check` 校验 **0.375 × 0.375 × 0.2925**，区间信号机由 `python tools/gen_block_signal.py --check` 校验 **0.375 × 0.6875 × 0.2925**；`check_transforms.py` 另从 `convert_now` 文本独立重算黄闪灯 12 条 / 区间信号机 16 条 summon）。
    参考 `docs/evidence/2026-12-07-hybrid-signal-check.md` 的脚本输出。
 2. **实机**：四面墙各放一盏 + 截图；回收一次（机动车 4 件 / 行人 3 件全消失）；相邻两格、同格普通灯各再测一次。
 

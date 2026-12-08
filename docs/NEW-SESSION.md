@@ -2,38 +2,41 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2026-12-08（**26.19.0 黄闪警示灯落地**）
+> **最后更新**：2026-12-08（**26.20.0 区间信号机落地**）
 
 ---
 
 ## 0. 30 秒简报
 
 - **项目**：MC Java **26.2** 纯原版灯光包（数据包 + 可选资源包）；纸用铁砧改名 → 放进展示框 → 变成**展示实体灯**；右键回收纸 + 原框。不注册任何 registry。
-- **规模**：**20 种灯**，全部原版方块、**数据包零资源包引用**；namespace 固定 `airport`；`pack_format` 107 / 88。
-- **当前版本**：**26.19.0**（`VERSION` 唯一事实源）。
+- **规模**：**21 种灯**，全部原版方块、**数据包零资源包引用**；namespace 固定 `airport`；`pack_format` 107 / 88。
+- **当前版本**：**26.20.0**（`VERSION` 唯一事实源）。
 - **13 号机动车信号灯**：1.0 × 0.375，三色横排，**20s 两轴交替**（Z 绿 7s+黄闪 3s / X 红 10s，反之）。
 - **19 号人行横道灯**：0.375 × 0.6875，上红下绿，**与同朝向机动车灯同相**（车绿人绿、车红行人红），共用 20s 时钟。
 - **20 号黄闪警示灯**：0.375 × 0.375，黑外壳 + 单黄灯头，**1 秒一闪**（0.5s 亮 / 0.5s 灭），全场同相；墙面四朝向。
-- **公路灯光一期收口**：13 机动车 / 19 行人 / 20 黄闪，共 **3 种**；用户 2026-12-08 确认"暂时先这三个"，不再追加（D28）。
+- **21 号区间信号机**（铁路/地铁）：0.375 × 0.6875，上红下绿；**矿车占用自动闭塞**——灯面朝来车，灯背面 48 格 = 3 区块内有矿车就红、空就绿，每 5 tick。
+- **公路灯光一期收口**：13 机动车 / 19 行人 / 20 黄闪，共 **3 种**；用户 2026-12-08 确认"暂时先这三个"，不再追加（D28）。铁路体系：21 号已落地，22 号进站信号机待做，23 号蓝白调车不做。
 - **仓库**：`main` 干净，本地领先 `origin/main`（未推送）；dist 已出，资源包 SHA-1 见 `docs/DEPLOY.md`。
-- **测试服**：25566 运行中，数据包已同步；黄闪灯预览 `(440/444/448/452, 100, 340)` 四朝向，行人灯 `(374,100,300)`，机动车灯 `(372,100,300)`。
-- **下一步**：**T2 发布**（打 tag `v26.19.0` + Release；推送需用户明说）；下一类灯等用户给方向。
+- **测试服**：25566 运行中，数据包已同步；区间信号机预览 `(470/474/478/482, 100, 340)` 四朝向（470 前方 10 格有矿车演示红灯），黄闪灯 `(440/444/448/452, 100, 340)`，行人灯 `(374,100,300)`，机动车灯 `(372,100,300)`。
+- **下一步**：用户看 21 号观感 → **22 号进站信号机**（红/黄/绿）；T2 发布（tag `v26.20.0`）等收口后再说（推送需用户明说）。
 
 ## 1. 现在在哪
 
 | 项 | 值 |
 | :--- | :--- |
-| 版本 / 分支 | `26.19.0` / `main`（未推送） |
+| 版本 / 分支 | `26.20.0` / `main`（未推送） |
 | 工作区 | 干净 |
-| 产物 | `dist/Mcoo-Lights-addition-26.19.0-{datapack,resourcepack}.zip` |
-| 灯具 | 1–20 号；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / **黄闪灯 3** |
-| 已完成 | **T1 全部通过**（自动化 + 用户逐盏人眼，20 种灯）、机动车灯定稿、行人灯修正/缩小、黄闪灯落地、公路灯一期收口 |
-| 未做 | T2 打 tag/Release、夜间/雨天自动亮灯（deferred）、PAPI 模组侧（已完成，除非改几何） |
+| 产物 | `dist/Mcoo-Lights-addition-26.20.0-{datapack,resourcepack}.zip` |
+| 灯具 | 1–21 号；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / **区间信号机 4** |
+| 已完成 | T1 全绿（自动化 + 人眼，20 种灯）、机动车灯/行人灯/黄闪灯定稿、公路灯一期收口、**21 号区间信号机落地** |
+| 未做 | 22 号进站信号机、T2 发布（等收口）、夜间/雨天自动亮灯（deferred）、PAPI 模组侧（已完成，除非改几何） |
 
 ## 2. 下一步（优先级）
 
-1. **T2 发布**：`git tag v26.19.0` + Release（推送必须用户明确说“推”）。
-2. **下一类灯**：公路灯一期（3 种）已收口，等用户给新方向/新规格；沿用「件表 → `gen_*.py` → `--write` → `check_transforms.py` / `build.py` → 测试服 → 文档 + `F+1`」。
+1. **21 号区间信号机**：等用户看观感（四朝向 + 矿车演示红灯）。
+2. **22 号进站信号机**：红/黄/绿三灯位，0–48 红 / 48–96 黄 / 空绿；沿用 21 号检测与回收框架。
+3. **T2 发布**：铁路信号收口后打 tag（`v26.20.0` + Release；推送必须用户明确说“推”）。
+4. **其他灯型**：等用户给新方向；沿用「件表 → `gen_*.py` → `--write` → `check_transforms.py` / `build.py` → 测试服 → 文档 + `F+1`」。
 
 ## 3. 按任务选读（不要通读）
 
@@ -42,8 +45,9 @@
 | 任何任务 | 本文件 §0–§3 + `AGENTS.md`（已自动注入）+ `python tools/brief.py` |
 | 改某盏灯几何 | `REQUIREMENTS.md` §3 对应小节 + `docs/DISPLAY-RENDERING.md` §4 对应案例 + 该灯生成器 |
 | 改信号灯行为/闪烁 | `vehicle_signal_cycle` / `pedestrian_signal_cycle` / `warning_blink` / `signal_clock` / `tick` + DISPLAY-RENDERING §4、§4.8、§4.9 |
-| 改回收 | `take_lamp_*.mcfunction` + REQUIREMENTS §3.4/§3.9/§3.10；`build.py` 会校验回收标签 |
-| 新增灯型 | AGENTS 铁律三/四/八 + `gen_pedestrian.py` / `gen_warning.py` / `gen_extra_lamps.py` 模板 + REQUIREMENTS §3/§7 + DISPLAY-RENDERING §2 |
+| 改区间信号机 / 矿车检测 | `block_signal_update` / `block_signal_state` + `data/airport/tags/entity_type/trains.json` + DISPLAY-RENDERING §4.10 |
+| 改回收 | `take_lamp_*.mcfunction` + REQUIREMENTS §3.4/§3.9/§3.10/§3.11；`build.py` 会校验回收标签 |
+| 新增灯型 | AGENTS 铁律三/四/八 + `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_extra_lamps.py` 模板 + REQUIREMENTS §3/§7 + DISPLAY-RENDERING §2 |
 | 发布 | `docs/DEPLOY.md` + `tools/build.py`；版本四处一致 |
 | 查历史 | `PLAN.md` §5/§6 + `docs/evidence/` 对应文件；**不要全读** |
 
@@ -60,10 +64,11 @@ python tools\brief.py
 
 ```powershell
 python tools\build.py                 # 五道校验 + 出包 + 打印 SHA-1
+python tools\gen_block_signal.py --check   # 区间信号机几何/四边距自检
 python tools\gen_warning.py --check   # 黄闪灯几何/四边距自检
 python tools\gen_pedestrian.py --check   # 行人灯几何/四边距自检
 python tools\proto_signal_block.py --check   # 机动车灯几何/四边距自检
-python tools\check_transforms.py      # 机动车灯 16 条 + 黄闪灯 12 条 summon 独立重算
+python tools\check_transforms.py      # 机动车 16 + 黄闪 12 + 区间信号机 16 条 summon 独立重算
 ```
 
 测试服（独立进程，保持运行）：
@@ -83,7 +88,7 @@ python rcon.py "list"        # 玩家/RCON 探活
 | 世界 | `world-clean`；数据包解包在 `world-clean\datapacks\Mcoo-Lights-addition` |
 | 重启 | `Start-Process -FilePath <java> -ArgumentList '-Xmx2G','-jar','fabric-server-launch.jar','nogui' -WorkingDirectory <目录> -WindowStyle Hidden` |
 
-可复用测试脚本（在测试服目录，不属于仓库）：`acceptance_warning.py`（黄闪灯四朝向/1 Hz 相位/回收/相邻/边界）、`acceptance_pedestrian.py`（行人灯双相位/同轴同色/回收）、`acceptance_signal_width.py`（机动车四朝向/回收/边界）、`acceptance_t1.py`（18 种灯件数）。
+可复用测试脚本（在测试服目录，不属于仓库）：`acceptance_block_signal.py`（区间信号机四朝向/占用/边界/回收）、`acceptance_warning.py`（黄闪灯四朝向/1 Hz 相位/回收/相邻/边界）、`acceptance_pedestrian.py`（行人灯双相位/同轴同色/回收）、`acceptance_signal_width.py`（机动车四朝向/回收/边界）、`acceptance_t1.py`（18 种灯件数）。
 
 ## 6. 关键坑（精简版，详细的看 git 历史和 evidence）
 
@@ -101,8 +106,10 @@ python rcon.py "list"        # 玩家/RCON 探活
 12. 测相位：`tick freeze` → `scoreboard players set #vs airport.signal N` → `function airport:...(cycle)` → 读对应灯罩 `brightness`（0..79，1 格 = 0.25s）。黄闪灯同理用 `#wb airport.warn` 0..3 → `function airport:warning_blink`。
 13. **测试服上 `tick step` 在冻结态不推进 tick 函数**（实测 gametime 不变、`#pt` 不动）；验相位用「`function airport:tick` 调 N 次」而不是 `tick step`。
 14. 黄闪灯**全场同相**（共用 `#wb`）；要各灯错相得改成按实体记相位，目前不做。
+15. **选择器 `dx/dy/dz` 是盒子尺寸（单个 double），不是区间**：写 `dx=-1..1` 会让整个函数加载失败（日志 `Invalid double '-1..1'`）。要横向 ±1 就先 `positioned ~-1` 再 `dx=2`；区间信号机就是这么做的。
+16. **区间信号机检测的是灯背面**（列车前进方向）48 格，不是灯面方向；装的时候灯面朝来车。
 
-## 7. 近期改动（26.13 → 26.19）
+## 7. 近期改动（26.13 → 26.20）
 
 | 版本 | 内容 |
 | :--- | :--- |
@@ -114,6 +121,7 @@ python rcon.py "list"        # 玩家/RCON 探活
 | 26.17.1 | 行人灯相位修正：与同朝向机动车灯同相（原反相错误） |
 | 26.18.0 | 行人灯缩小：0.375×0.6875，灯罩 0.25（与机动车灯罩同大） |
 | 26.19.0 | 新增 20 号黄闪警示灯：0.375×0.375 墙面单灯头，1 Hz 常闪 |
+| 26.20.0 | 新增 21 号区间信号机：矿车占用自动闭塞（背面 48 格），红/绿 |
 
 ## 8. 新会话开场提示（可直接粘）
 
