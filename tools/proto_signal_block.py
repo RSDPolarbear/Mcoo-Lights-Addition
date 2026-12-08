@@ -53,6 +53,9 @@ LENS_BACK = HOUSING_Z - 0.01       # 灯罩背面嵌入外壳 0.01，避免共�
 LENS_SZ = (0.25, 0.25, 0.115)      # 三色灯罩：原版方块薄板
 LENS_CZ = LENS_BACK + LENS_SZ[2] / 2
 
+# 灯体深度范围 [贴墙 GAP, 灯罩正面] 的中心：交互箱中心用（26.24.1 起不再放格子中心）
+BODY_CZ = (GAP + LENS_BACK + LENS_SZ[2]) / 2   # (0.02 + 0.3125) / 2 = 0.16625
+
 # name, 方块, 南向件心, 尺寸, 颜色（None=外壳）, 部件标签, 唯一分组标签
 PIECES = [
     ("housing", "minecraft:black_concrete", (0.5, 0.5, C0[2]), (HOUSING_W, HOUSING_H, H),
@@ -104,6 +107,16 @@ def c_lamp(facing):
     return (0.5 - K * d[0], 0.5 - K * d[1], 0.5 - K * d[2])
 
 
+def interaction_center(facing, cp):
+    """interaction 实体位置 = 点击箱中心；给南向规范件心，返回该朝向的世界坐标。
+
+    点击箱是轴对齐立方体（width 同时作用于 x/z），必须跟着灯的朝向挪到贴墙那一侧，
+    否则箱子会凸出到灯前的空气里（用户 2026-12-09 反馈容易误触）。
+    """
+    r = qmat(QUAT[facing])
+    return add(c_lamp(facing), mv(r, sub(cp, C0)))
+
+
 def placement(facing, piece):
     """返回 (T, R, 世界中心)。四件全是 block_display。"""
     name, look, cp, size, color, tags, part_key = piece
@@ -118,6 +131,12 @@ def placement(facing, piece):
 def f1(x):
     s = f"{x:.4f}".rstrip("0").rstrip(".")
     return ("0" if s in ("-0", "") else s) + "f"
+
+
+def fnum(x):
+    """相对坐标用：不带 f 后缀（`~0.5f` 不是合法坐标）。"""
+    s = f"{x:.4f}".rstrip("0").rstrip(".")
+    return "0" if s in ("-0", "") else s
 
 
 def fq(x):
@@ -174,13 +193,18 @@ def function_block():
             out.append(command(facing, piece, pred))
     out += [
         "",
-        "# 交互箱：1.0 宽 × 0.5 高，放格子中心；来源框类型记在交互箱上（一盏灯只有一个交互箱），回收时返还对应框",
-        'execute if entity @s[tag=airport_signal_v1,tag=airport_src_glow] align xyz run summon minecraft:interaction ~0.5 ~0.25 ~0.5 '
-        '{width:1.0f,height:0.5f,response:1b,Tags:["airport_lamp","airport_signal_interact","airport_src_glow"]}',
-        'execute if entity @s[tag=airport_signal_v1,tag=airport_src_plain] align xyz run summon minecraft:interaction ~0.5 ~0.25 ~0.5 '
-        '{width:1.0f,height:0.5f,response:1b,Tags:["airport_lamp","airport_signal_interact","airport_src_plain"]}',
-        "",
+        "# 交互箱：1.0 宽 × 0.5 高，中心贴灯体深度（BODY_CZ），不再放格子中心（防凸到灯前空气里误触）；",
+        "# 来源框类型记在交互箱上（一盏灯只有一个交互箱），回收时返还对应框；位置随朝向翻",
     ]
+    for facing in (2, 3, 4, 5):
+        cx, cy, cz = interaction_center(facing, (0.5, 0.5, BODY_CZ))
+        for src in ("glow", "plain"):
+            out.append(
+                f'execute if entity @s[tag=airport_signal_v1,nbt={{Facing:{facing}b}},tag=airport_src_{src}] '
+                f"align xyz run summon minecraft:interaction "
+                f"~{fnum(cx)} ~{fnum(cy)} ~{fnum(cz)} {{width:1.0f,height:0.5f,response:1b,"
+                f'Tags:["airport_lamp","airport_signal_interact","airport_src_{src}"]}}')
+    out += [""]
     return out
 
 

@@ -33,6 +33,7 @@ import gen_warning as warn  # noqa: E402
 import gen_block_signal as block  # noqa: E402
 import gen_entry_signal as entry  # noqa: E402
 import gen_crossing as cross  # noqa: E402
+import gen_pedestrian as pedestrian  # noqa: E402
 
 ROOT = proto.ROOT
 CONVERT_NOW = proto.CONVERT_NOW
@@ -191,6 +192,7 @@ def main():
     check_block()
     check_entry()
     check_crossing()
+    check_interaction_boxes()
 
 
 WARN_PARTS = {"airport_warn_housing": "housing", "airport_warn_lens": "lens"}
@@ -588,16 +590,6 @@ def check_crossing():
             if f'"{CROSS_DIR[facing]}"' not in lines[got[0][3] - 1]:
                 errors.append(f"道口灯 Facing {facing} / 外壳: 方向标签 {CROSS_DIR[facing]} 缺失")
 
-    # 交互箱：4 朝向各 1 个整格箱
-    interacts = [ln for ln in lines
-                 if ln.startswith("execute if entity @s[tag=airport_kind_crossing,nbt={Facing:")
-                 and "summon minecraft:interaction" in ln]
-    if len(interacts) != 4:
-        errors.append(f"期望 4 条道口灯交互箱（每朝向 1 个），实际 {len(interacts)} 条")
-    for ln in interacts:
-        if "width:1.0f,height:1.0f" not in ln or '"airport_cross_interact"' not in ln:
-            errors.append(f"道口灯交互箱不是 1.0×1.0 或缺少 airport_cross_interact：{ln[:80]}")
-
     for facing in (2, 3, 4, 5):
         items = [it for (f, _), lst in parsed.items() if f == facing for it in lst]
         if not items:
@@ -632,6 +624,66 @@ def check_crossing():
         sys.exit(1)
     print("道口灯 16 条 summon 与公式一致（外壳 glow/plain + 左/右红灯罩）× 4 朝向；"
           "包围盒 1.0×0.375×0.2925；4 个 1.0×1.0 交互箱")
+
+
+WALL_INTERACT = {
+    "airport_signal_interact": (1.0, 0.5, proto),        # 13 机动车
+    "airport_ped_interact": (0.5, 0.75, pedestrian),     # 19 行人
+    "airport_warn_interact": (0.5, 0.5, warn),           # 20 黄闪
+    "airport_block_interact": (0.5, 0.75, block),        # 21 A型
+    "airport_entry_interact": (0.5, 1.0, entry),         # 22 B型
+    "airport_cross_interact": (1.0, 0.5, cross),         # 24 道口
+}
+
+
+def check_interaction_boxes():
+    """墙面灯点击箱：每朝向 1 个、尺寸对、中心在灯体深度中心（BODY_CZ）、且完整包住灯体。
+
+    "包住灯体"保证点得到的范围；"中心贴墙"保证箱子不凸到灯前空气里（防误触）。
+    """
+    errors = []
+    lines = open(CONVERT_NOW, encoding="utf-8").read().splitlines()
+    seen = {}
+    for lineno, line in enumerate(lines, 1):
+        if "summon minecraft:interaction" not in line:
+            continue
+        tag = next((t for t in WALL_INTERACT if f'"{t}"' in line), None)
+        if not tag:
+            continue
+        want_w, want_h, mod = WALL_INTERACT[tag]
+        if "Facing:" not in line:
+            errors.append(f"{tag} (line {lineno}): 缺 Facing，无法按朝向定位")
+            continue
+        facing = int(re.search(r"Facing:(\d)b", line).group(1))
+        gw = float(re.search(r"width:([0-9.]+)f", line).group(1))
+        gh = float(re.search(r"height:([0-9.]+)f", line).group(1))
+        if abs(gw - want_w) > TOL or abs(gh - want_h) > TOL:
+            errors.append(f"{tag} Facing {facing} (line {lineno}): 尺寸 {gw}×{gh} != {want_w}×{want_h}")
+        m = re.search(r"interaction ~(-?[0-9.]+) ~(-?[0-9.]+) ~(-?[0-9.]+)", line)
+        if not m:
+            errors.append(f"{tag} (line {lineno}): 解析不到 interaction 相对坐标")
+            continue
+        pos = tuple(float(x) for x in m.groups())
+        exp = tuple(round(v, 4) for v in proto.interaction_center(facing, (0.5, 0.5, proto.BODY_CZ)))
+        if not close(pos, exp):
+            errors.append(f"{tag} Facing {facing} (line {lineno}): 中心 {pos} != {exp}")
+        lo, hi = mod.bbox(facing)
+        bmin = (pos[0] - gw / 2, pos[1] - gh / 2, pos[2] - gw / 2)
+        bmax = (pos[0] + gw / 2, pos[1] + gh / 2, pos[2] + gw / 2)
+        for i in range(3):
+            if bmin[i] > lo[i] + TOL or bmax[i] < hi[i] - TOL:
+                errors.append(f"{tag} Facing {facing}: 点击箱盖不住灯体 axis{i} "
+                              f"box[{bmin[i]:.3f},{bmax[i]:.3f}] bbox[{lo[i]:.3f},{hi[i]:.3f}]")
+        seen.setdefault(tag, []).append(facing)
+    for tag in WALL_INTERACT:
+        got = sorted(set(seen.get(tag, [])))
+        if got != [2, 3, 4, 5]:
+            errors.append(f"{tag}: 朝向 {got} != [2, 3, 4, 5]")
+    if errors:
+        for e in errors:
+            print("ERROR", e)
+        sys.exit(1)
+    print("墙面灯点击箱：6 种 × 4 朝向，尺寸 / 中心（BODY_CZ）/ 完整包住灯体 全部通过")
 
 
 if __name__ == "__main__":

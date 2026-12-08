@@ -92,9 +92,10 @@ def command(facing, piece, predicate, src=None):
 
 
 def interaction(facing, predicate):
-    """1.0 × 1.0 整格箱：大板贴墙 0~0.31，0.5 小箱够不着靠墙一侧，整格箱保证可点。"""
+    """1.0 × 0.5 贴合箱：宽板必须 1.0 宽（深度也只能 1.0），中心挪到灯体深度中心（BODY_CZ）防误触。"""
+    cx, cy, cz = proto.interaction_center(facing, (0.5, 0.5, proto.BODY_CZ))
     return (f"execute if entity @s[{predicate}] align xyz run summon minecraft:interaction "
-            f"~0.5 ~0.5 ~0.5 {{width:1.0f,height:1.0f,response:1b,"
+            f"~{proto.fnum(cx)} ~{proto.fnum(cy)} ~{proto.fnum(cz)} {{width:1.0f,height:0.5f,response:1b,"
             f'Tags:["airport_lamp","airport_cross_interact"]}}')
 
 
