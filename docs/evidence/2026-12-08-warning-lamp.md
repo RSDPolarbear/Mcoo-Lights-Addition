@@ -92,6 +92,26 @@ Facing 5 (e): 展示 2/2  灯罩 1/1  外壳 1/1  交互 1/1  多余箱 0/0  亮
 3. **统计"多余交互箱"不能用 `tag=airport_lamp,tag=!airport_warn_interact`**：两个 `block_display` 也带 `airport_lamp`，会把灯体算进去。
    选择器要加 `type=minecraft:interaction`。
 
+## 关资源包复核（26.19.0，离线）
+
+数据包里搜索资源包/档位引用，结果全 0（`take_signal` 里保留的 `kill @e[type=minecraft:item_display]` 只是历史清理，没有对应 summon）：
+
+```text
+0    summon minecraft:item_display
+0    custom_model_data
+0    block_state:{Name:"minecraft:light"
+0    block_state:{Name:"minecraft:barrier"
+0    block_state:{Name:"minecraft:structure_void"
+0    block_state:{Name:"minecraft:cave_air"
+0    block_state:{Name:"minecraft:void_air"
+```
+
+即 20 种灯（含 20 号）全部原版方块，装不装资源包外观一致。
+
+## 人眼确认
+
+2026-12-08 用户在测试服目视四盏黄闪灯（`440/444/448/452, 100, 340`）：外观与 1 Hz 节奏无问题。
+
 ## 构建产物
 
 ```text
