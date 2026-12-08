@@ -139,30 +139,34 @@ Facing 2/3/4/5: 展示 3/3  灯罩 2/2  外壳 1/1  交互 1/1  多余箱 0/0  �
 - 坑：`execute positioned <整数>` 会做块中心校正（`520`→`520.5`），
   验收脚本里数件必须写小数（`520.0`），否则 0.5 半径数不到灯体——这次脚本第一版就踩了。
 
-### 3.5 音源：`bell.use` 的随机变体 → `note_block.bell` 固定最高音
+### 3.5 音源：`bell.use` 的随机变体 → 最后定 `note_block.chime` pitch 0.5
 
 **现象**：用户听出警铃"音高好像是随机的，有好几种"，问能不能固定用最高的那个。
 
-**根因**：`block.bell.use` 在 `sounds.json` 里是**多个音效文件**（`bell_use01` / `bell_use02` …，音高"varies"，
-见 [mcmeta sounds 数据](https://raw.githubusercontent.com/misode/mcmeta/summary/sounds/data.json)、
-[Minecraft Wiki · Bell](https://minecraft.wiki/w/Bell)、缺陷单 [MC-146301](https://bugs-legacy.mojang.com/browse/MC-146301)）。
+**根因**：`block.bell.use` 在 `sounds.json` 里是**多个音效文件**（`bell_use01` / `bell_use02`，
+音高"varies"，见 [Minecraft Wiki · Bell](https://minecraft.wiki/w/Bell)、缺陷单
+[MC-146301](https://bugs-legacy.mojang.com/browse/MC-146301)）。
 `playsound` 只能给一个整体 `pitch` 倍率，**无法指定用哪个变体**，所以随机感去不掉。
 
-**实测候选**（玩家在线，rcon 逐个播放）：
+**本机 26.2 客户端 `sounds.json` 实测**（`assets/objects` 里的 `minecraft/sounds.json`，共 1968 个事件）：
 
-```text
-Played sound minecraft:block.note_block.bell to RSDPolarbear
-Played sound minecraft:block.note_block.chime to RSDPolarbear
-Played sound minecraft:block.bell.use to RSDPolarbear
-```
+| 事件 | 条目数 | 不同文件 | 结论 |
+| :--- | :--- | :--- | :--- |
+| `block.bell.use` | 6 | **2**（`bell_use01/02`） | 随机两种音色 → 就是"忽高忽低"的原因，无法固定 |
+| `block.bell.resonate` | 3 | 1 | 钟家族里唯一单文件 |
+| `block.note_block.*` | 26 个事件 | 各 1 | 音符盒 26 种音色全部单文件、pitch 完全可控 |
 
-**修复**：改用 `block.note_block.bell`——**单文件**音源，音高完全由 `playsound` 的 `pitch` 决定，
-所以每次都是同一个音；`pitch 2.0`（命令上限）就是最高音。音量/半径维持 16 格。
+**试听过程**（玩家在线，rcon 逐个播）：`note_block.bell` 2.0（最高音）→ 用户觉得不对 →
+放 `bell.resonate` / `iron_xylophone` / `cow_bell` / `anvil.land` 四个候选 →
+最后用户指定**浮冰音色、最低音**，即音符盒放在浮冰上的 "chime" 乐器（文件 `note/icechime`），
+**pitch 0.5 = 最低音**（对应音符盒最低的 F#3）。
 
-**可调**：`pitch` 1.5 / 1.8 / 2.0；想要更亮可换 `block.note_block.chime`；
-若更想要"铁铃铛"音色，只能回 `block.bell.use` 并接受随机变体。
+**最终**：`block.note_block.chime`，`pitch 0.5`，音量 1.0、半径 16，2 次/秒（`#cb` 的 0 / 2 两拍）。
+单文件 + 固定 pitch，所以每次都是同一个音，不再随机。
+
+**可调**：`pitch` 0.5 / 0.6 / 0.75 / 1.0；节奏 1~4 次/秒。
 
 ## 4. 遗留
 
-- **警铃音色/音高** 待用户试听（已按"固定最高音"改成 `note_block.bell` pitch 2.0）。
+- **整体试听**：音色/音高已按用户指定定稿（chime 0.5），待用户在实际道口场景再听一次。
 - **人眼验收**：用户 2026-12-09 已确认"模型和判定一次成功，感觉没啥问题"。

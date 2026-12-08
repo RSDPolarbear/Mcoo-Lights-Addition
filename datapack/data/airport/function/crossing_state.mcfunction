@@ -16,8 +16,9 @@ execute as @e[type=minecraft:block_display,tag=airport_cross_lens,distance=..0.4
 
 # 警铃：有车时 2 次/秒（120 次/分）。DX 型道口警报机音响频率 90~120 次/分、北美道口机械铃约 2 次/秒；
 # 节拍锁在 #cb 的 0 / 2 两拍（各 0.5s，正好跟左右灯交换同拍）
-# 音源用 block.note_block.bell（单文件、音高完全由 playsound 的 pitch 决定 → 每次都一样，固定 2.0 最高音）；
-# block.bell.use 是「多文件变体 + 随机音高」（MC-146301），命令没法指定用哪个变体，所以不用它
+# 音源用 block.note_block.chime（音符盒放在浮冰上的"冰铃"，单文件、音高完全由 pitch 决定 → 每次都一样）；
+# pitch 0.5 = 最低音（对应音符盒最低的 F#3），用户 2026-12-09 选定
+# block.bell.use 是「多文件变体 + 随机音高」（MC-146301，实际 2 个不同文件），命令没法指定用哪个变体，所以不用它
 # 先用 if entity @a 挡一下：空服/附近没人时 playsound 会报 "No player was found"
-execute if entity @a[distance=..16] if score #cx airport.warn matches 1 if score #cb airport.warn matches 0 run playsound minecraft:block.note_block.bell block @a[distance=..16] ~ ~ ~ 1.0 2.0
-execute if entity @a[distance=..16] if score #cx airport.warn matches 1 if score #cb airport.warn matches 2 run playsound minecraft:block.note_block.bell block @a[distance=..16] ~ ~ ~ 1.0 2.0
+execute if entity @a[distance=..16] if score #cx airport.warn matches 1 if score #cb airport.warn matches 0 run playsound minecraft:block.note_block.chime block @a[distance=..16] ~ ~ ~ 1.0 0.5
+execute if entity @a[distance=..16] if score #cx airport.warn matches 1 if score #cb airport.warn matches 2 run playsound minecraft:block.note_block.chime block @a[distance=..16] ~ ~ ~ 1.0 0.5

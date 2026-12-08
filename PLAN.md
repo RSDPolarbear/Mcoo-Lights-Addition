@@ -141,7 +141,7 @@
 
 - **目标**：铁路道口信号灯；用户 2026-12-09 指定「有车才闪、不用探测铁轨、检测左右、大板、要铃」。
 - **已完成（见 `docs/evidence/2026-12-09-crossing-lamp.md`）**：几何 `tools/gen_crossing.py`（3 件 × 4 朝向、1.0×0.375×0.2925、四边距 0.0625、灯距 0.375）；左右 ±48 / 前后 ±4 / 上下 ±2 距离检测；双红交替闪（1s，每侧 0.5s）+ `block.bell.use` 每秒 2 次警铃；待机两灯暗；四朝向件数/交互箱/闪烁相位/边界/天花板地面不转换/回收删除路径/相邻隔离全部自动化 PASS。
-- **待办**：警铃 2 次/秒待用户试听（原 1 次/秒用户嫌慢，按 DX 型 90–120 次/分改 120）；其余已验——用户确认"模型和判定一次成功"，玩家在线回收 +1 纸 +1 发光框已过。
+- **待办**：整体场景试听（音色已定 `block.note_block.chime` pitch 0.5；频率 2 次/秒按 DX 型 90–120 次/分）；其余已验——用户确认"模型和判定一次成功"，玩家在线回收 +1 纸 +1 发光框已过。
 - **失败时**：改 `tools/gen_crossing.py` 件表 → `--write`；检测范围改 `crossing_state.mcfunction`（`dx/dy/dz` 是尺寸不是区间）；闪烁节奏改 `crossing_blink.mcfunction`（4 拍 × 5 tick）。
 - **失败时**：改 `gen_block_signal.py` / `gen_entry_signal.py` 件表 → `--write`；检测范围改 `block_signal_state` / `entry_signal_state`（注意 `dx/dy/dz` 是尺寸不是区间）。
 
