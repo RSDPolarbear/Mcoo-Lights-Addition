@@ -1,18 +1,44 @@
 # 区间信号机：单盏状态判定（执行位置 = 外壳的方块角）
-# #bs: 0 = 绿（保护区段空闲），1 = 红（保护区段 0..48 格内有矿车）
-# 注意：本版本选择器 dx/dy/dz 是「盒子尺寸」（单个 double），不是范围，必须为正；
-#       先用 positioned 把执行点挪到盒子最小角，再给盒子。
-# 26.22.1 收紧：纵向只取「下 1 格 ~ 上 1 格」（原来下 2 ~ 上 2，会误吃下方轨道的车）。
+# #bs: 0 = 绿（保护区段空闲），1 = 红
+# 优先级：
+#   1) 紧贴的探测铁轨（灯周围一格内，含斜下）：有车（powered=true）→ 红；没车 → 绿；
+#   2) 附近没有探测铁轨 → 回退矿车扫描（灯背面 48 格，左右各 1 格、下 1 上 1）。
+# 探测铁轨是“点占用”：车压在铁轨上才红，车离开就绿，不是 48 格区段占用。
 scoreboard players set #bs airport.block 0
+scoreboard players set #rs airport.block 0
 
-# Facing 2 朝北：来车从北往南 → 保护区段 +Z（灯背面）
-execute if entity @s[tag=airport_block_dir_n] positioned ~-1 ~-1 ~ if entity @e[type=#airport:trains,dx=2,dy=2,dz=48] run scoreboard players set #bs airport.block 1
-# Facing 3 朝南：保护区段 -Z
-execute if entity @s[tag=airport_block_dir_s] positioned ~-1 ~-1 ~-48 if entity @e[type=#airport:trains,dx=2,dy=2,dz=48] run scoreboard players set #bs airport.block 1
-# Facing 4 朝西：来车从西往东 → 保护区段 +X
-execute if entity @s[tag=airport_block_dir_w] positioned ~ ~-1 ~-1 if entity @e[type=#airport:trains,dx=48,dy=2,dz=2] run scoreboard players set #bs airport.block 1
-# Facing 5 朝东：保护区段 -X
-execute if entity @s[tag=airport_block_dir_e] positioned ~-48 ~-1 ~-1 if entity @e[type=#airport:trains,dx=48,dy=2,dz=2] run scoreboard players set #bs airport.block 1
+# --- 1) 紧贴的探测铁轨：先看有没有车（powered=true） ---
+execute if block ~ ~-1 ~ minecraft:detector_rail[powered=true] run scoreboard players set #rs airport.block 2
+execute if block ~ ~-2 ~ minecraft:detector_rail[powered=true] run scoreboard players set #rs airport.block 2
+execute if block ~1 ~ ~ minecraft:detector_rail[powered=true] run scoreboard players set #rs airport.block 2
+execute if block ~-1 ~ ~ minecraft:detector_rail[powered=true] run scoreboard players set #rs airport.block 2
+execute if block ~ ~ ~1 minecraft:detector_rail[powered=true] run scoreboard players set #rs airport.block 2
+execute if block ~ ~ ~-1 minecraft:detector_rail[powered=true] run scoreboard players set #rs airport.block 2
+execute if block ~1 ~-1 ~ minecraft:detector_rail[powered=true] run scoreboard players set #rs airport.block 2
+execute if block ~-1 ~-1 ~ minecraft:detector_rail[powered=true] run scoreboard players set #rs airport.block 2
+execute if block ~ ~-1 ~1 minecraft:detector_rail[powered=true] run scoreboard players set #rs airport.block 2
+execute if block ~ ~-1 ~-1 minecraft:detector_rail[powered=true] run scoreboard players set #rs airport.block 2
+
+# --- 1b) 探测铁轨存在但没车 → 绿（跳过实体扫描） ---
+execute if score #rs airport.block matches 0 if block ~ ~-1 ~ minecraft:detector_rail run scoreboard players set #rs airport.block 1
+execute if score #rs airport.block matches 0 if block ~ ~-2 ~ minecraft:detector_rail run scoreboard players set #rs airport.block 1
+execute if score #rs airport.block matches 0 if block ~1 ~ ~ minecraft:detector_rail run scoreboard players set #rs airport.block 1
+execute if score #rs airport.block matches 0 if block ~-1 ~ ~ minecraft:detector_rail run scoreboard players set #rs airport.block 1
+execute if score #rs airport.block matches 0 if block ~ ~ ~1 minecraft:detector_rail run scoreboard players set #rs airport.block 1
+execute if score #rs airport.block matches 0 if block ~ ~ ~-1 minecraft:detector_rail run scoreboard players set #rs airport.block 1
+execute if score #rs airport.block matches 0 if block ~1 ~-1 ~ minecraft:detector_rail run scoreboard players set #rs airport.block 1
+execute if score #rs airport.block matches 0 if block ~-1 ~-1 ~ minecraft:detector_rail run scoreboard players set #rs airport.block 1
+execute if score #rs airport.block matches 0 if block ~ ~-1 ~1 minecraft:detector_rail run scoreboard players set #rs airport.block 1
+execute if score #rs airport.block matches 0 if block ~ ~-1 ~-1 minecraft:detector_rail run scoreboard players set #rs airport.block 1
+
+# --- 2) 没有探测铁轨才回退矿车扫描：灯背面 48 格 ---
+execute if score #rs airport.block matches 0 if entity @s[tag=airport_block_dir_n] positioned ~-1 ~-1 ~ if entity @e[type=#airport:trains,dx=2,dy=2,dz=48] run scoreboard players set #bs airport.block 1
+execute if score #rs airport.block matches 0 if entity @s[tag=airport_block_dir_s] positioned ~-1 ~-1 ~-48 if entity @e[type=#airport:trains,dx=2,dy=2,dz=48] run scoreboard players set #bs airport.block 1
+execute if score #rs airport.block matches 0 if entity @s[tag=airport_block_dir_w] positioned ~ ~-1 ~-1 if entity @e[type=#airport:trains,dx=48,dy=2,dz=2] run scoreboard players set #bs airport.block 1
+execute if score #rs airport.block matches 0 if entity @s[tag=airport_block_dir_e] positioned ~-48 ~-1 ~-1 if entity @e[type=#airport:trains,dx=48,dy=2,dz=2] run scoreboard players set #bs airport.block 1
+
+# --- 3) 探测铁轨有车 → 红（优先于回退结果） ---
+execute if score #rs airport.block matches 2 run scoreboard players set #bs airport.block 1
 
 # 红：红灯 15 / 绿灯 2
 execute if score #bs airport.block matches 1 as @e[type=minecraft:block_display,tag=airport_block_red,distance=..0.4] run data merge entity @s {brightness:{block:15,sky:15}}

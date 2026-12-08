@@ -23,10 +23,11 @@ scoreboard players set #ob airport.obstruction 0
 scoreboard objectives add airport.warn dummy
 scoreboard players set #wb airport.warn 0
 
-# 区间信号机 / 进站信号机状态（0 = 绿，1 = 红，2 = 黄）
+# 区间信号机 / 进站信号机状态（0 = 绿，1 = 红，2 = 黄）；#rs = 附近探测铁轨（0 无 / 1 有铁轨没车 / 2 有车）
 scoreboard objectives add airport.block dummy
 scoreboard players set #bs airport.block 0
 scoreboard players set #es airport.block 0
+scoreboard players set #rs airport.block 0
 
 # 机动车信号灯三色循环计数器（vehicle_signal_cycle，18s 一周期）
 scoreboard objectives add airport.signal dummy
