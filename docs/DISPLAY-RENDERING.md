@@ -269,6 +269,30 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 > `# ---- 扩展灯（15 翼排 / 16 障碍 / 17 直升机坪）----` 与 `# ---- 扩展灯结束 ----` 之间，
 > 其余四个生成器的区域锚点都在它之前，**不会互相覆盖**（已验证任意顺序反复 `--write` 都是 no-op）。
 
+### 4.8 案例：人行横道信号灯（19 号，26.17.0）
+
+墙面竖向双灯，上红下绿；几何常数（`K` / `C0` / `LENS_CZ`）与四朝向枢轴变换复用 `tools/proto_signal_block.py`，件表由 `tools/gen_pedestrian.py` 生成。
+
+| 件 | 方块 | `C_p`（南向） | `S` | 标签 |
+| :--- | :--- | :--- | :--- | :--- |
+| 外壳 | `black_concrete` | (0.5, 0.5, 0.11375) | 0.5 × 0.9375 × 0.1875 | `airport_body` + `airport_src_*` |
+| 红灯罩（上） | `red_concrete`（初始：Z 向 15 / X 向 2） | (0.5, 0.71875, 0.255) | 0.375 × 0.375 × 0.115 | `airport_lens` + `airport_light_pedestrian` + `airport_ped_lens` + `airport_ped_red` |
+| 绿灯罩（下） | `lime_concrete`（初始：X 向 15 / Z 向 2） | (0.5, 0.28125, 0.255) | 0.375 × 0.375 × 0.115 | `airport_lens` + `airport_light_pedestrian` + `airport_ped_lens` + `airport_ped_green` |
+
+- 四边距与中间灯罩间隙都是 **0.0625（1px）**；整灯包围盒 **0.5 × 0.9375 × 0.2925**，贴墙 0.02。
+- 四朝向：Facing 2/3 → `airport_ped_axis_z`（Z 向），Facing 4/5 → `airport_ped_axis_x`（X 向）；件绕 `(0.5,0.5)` 转 90° 整数倍，`T = C_lamp(d) + R·(C_p − C_lamp(南) − S/2)`。
+- 交互箱：**1.0 × 1.0**，格子中心（`~0.5 ~0.5 ~0.5`），带 `airport_ped_interact`；`convert_now` 的普通 0.5 高全局小箱跳过 `airport_kind_pedestrian`，避免两个箱叠加。
+- 回收走普通灯路径：3 件都在方块角，0.2 格；纸按 `airport_light_pedestrian` 返还，框按 `airport_body` + `airport_src_*` 返还。
+
+**与机动车灯反相（26.17.0）——`signal_clock` + `pedestrian_signal_cycle`**
+
+- `signal_clock.mcfunction` 每 5 tick 把 `#vs` 0..79 推一格（20s）；机动车/行人两个循环都**只读** `#vs`，不各自自增。
+- Facing 2/3（Z 向行人）：红 `0..39` → 绿 `40..67`（7s）→ 绿闪 `68..79`（3s）。
+- Facing 4/5（X 向行人）：绿 `0..27`（7s）→ 绿闪 `28..39`（3s）→ 红 `40..79`。
+- 同一朝向上正好是机动车绿/黄窗口的补集：机动车红时行人绿，避免人车同时放行。
+- 绿闪：每 2 格（0.5s）翻转，共 3 闪；亮 15 / 灭 2。
+- 性能：`tick` 预过滤 `airport_ped_lens`；有灯时每 5 tick 全灭 + 当前相位点亮。
+
 ## 5. 载体方块与档位
 
 - 载体必须是**世界内不可见**且**不自发光**的原版方块；自发光会被算进展示实体亮度，导致底座发亮。
@@ -295,11 +319,13 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 - 所有灯具实体都召唤在**方块角**（`align xyz`），模型靠 `translation` 推出去。
 - 回收时 `align xyz` 回到方块角：
   - 普通灯：灯体/灯罩在角上，按 **0.2 格**删除；
-  - 信号灯：4 个 `block_display` 都在角上，按 **0.1 格**、按标签 `airport_signal_v1` 删除。
+  - 信号灯：4 个 `block_display` 都在角上，按 **0.1 格**、按标签 `airport_signal_v1` 删除；
+  - 人行横道灯：3 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（按 `airport_lamp` 删除，纸按 `airport_light_pedestrian` 返还）。
 - 灯越宽越不能用大半径：信号灯 26.13.0 起正好 1.0 格，仍按 0.1 格删，避免误伤同格另一面墙的信号灯。
 - 交互箱（`interaction`）与灯的对应关系：
   - 普通灯：格子中心 0.5×0.5；
-  - 信号灯：格子中心 **1.0×0.5**，带 `airport_signal_interact` 标签；**来源框类型（普通/发光）记在交互箱上**，回收时分流。
+  - 信号灯：格子中心 **1.0×0.5**，带 `airport_signal_interact` 标签；**来源框类型（普通/发光）记在交互箱上**，回收时分流；
+  - 人行横道灯：格子中心 **1.0×1.0**（全高），带 `airport_ped_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_pedestrian`，来源框类型记在灯体 `airport_src_*` 上。
 
 ---
 
@@ -310,9 +336,9 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 1. **离线**：`python tools/check_transforms.py` 解析 `convert_now.mcfunction`，按 §2 的渲染链重算各朝向包围盒，确认：
    - 灯面法线 = 朝向；
    - 背面距墙面 ≈0.02 格；
-   - 尺寸与模型一致（混合信号灯 **1.0 × 0.45 × 0.2925**）。
+   - 尺寸与模型一致（机动车信号灯 **1.0 × 0.375 × 0.2925**；人行横道灯由 `python tools/gen_pedestrian.py --check` 校验 **0.5 × 0.9375 × 0.2925** 与四边距 0.0625）。
    参考 `docs/evidence/2026-12-07-hybrid-signal-check.md` 的脚本输出。
-2. **实机**：四面墙各放一盏 + 截图；回收一次（4 件全消失）；相邻两格、同格普通灯各再测一次。
+2. **实机**：四面墙各放一盏 + 截图；回收一次（机动车 4 件 / 行人 3 件全消失）；相邻两格、同格普通灯各再测一次。
 
 ---
 
