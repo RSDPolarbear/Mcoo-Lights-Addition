@@ -6,3 +6,5 @@ execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:cus
 execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"黄闪警示灯"}}}} run function airport:convert_warning
 execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"区间信号机"}}} run function airport:convert_block_signal
 execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"区间信号机"}}}} run function airport:convert_block_signal
+execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"进站信号机"}}} run function airport:convert_entry_signal
+execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"进站信号机"}}}} run function airport:convert_entry_signal
