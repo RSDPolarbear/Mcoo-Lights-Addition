@@ -2,7 +2,7 @@
 # #es: 0 = 绿，1 = 红，2 = 黄
 # 优先级：
 #   1) 紧贴的探测铁轨（灯周围一格内，含斜下/正下方 2 格）：
-#      压轨 → 红 + 计时重置；离轨 → 倒计时 120 tick（6s），期间一直红；
+#      （压轨红 → 前 3s 红、后 3s 黄 → 绿；倒计时期间再压轨重新计时）
 #      期间再有车压上 → 重新计时；归零 → 绿。探测模式下没有预告黄。
 #   2) 附近没有探测铁轨 → 回退矿车扫描（本区段 0..48 红 / 预告段 48..96 黄）。
 scoreboard players set #es airport.block 0
@@ -37,7 +37,8 @@ execute if score #rs airport.block matches 2 run scoreboard players set @s airpo
 execute if score #rs airport.block matches 1 if score @s airport.block matches 5.. run scoreboard players remove @s airport.block 5
 execute if score #rs airport.block matches 1 if score @s airport.block matches 1..4 run scoreboard players set @s airport.block 0
 execute if score #rs airport.block matches 2 run scoreboard players set #es airport.block 1
-execute if score #rs airport.block matches 1 if score @s airport.block matches 1.. run scoreboard players set #es airport.block 1
+execute if score #rs airport.block matches 1 if score @s airport.block matches 61.. run scoreboard players set #es airport.block 1
+execute if score #rs airport.block matches 1 if score @s airport.block matches 1..60 run scoreboard players set #es airport.block 2
 
 # --- 2) 没有探测铁轨才回退：本区段 0..48 有车 → 红 ---
 execute if score #rs airport.block matches 0 if entity @s[tag=airport_entry_dir_n] positioned ~-1 ~-1 ~ if entity @e[type=#airport:trains,dx=2,dy=2,dz=48] run scoreboard players set #es airport.block 1

@@ -7,14 +7,14 @@
 - **数据包**：放服务器（决定"放纸变灯 / 右键回收"的逻辑，**唯一必需**的一侧）
 - **资源包**：**26.22.0 起停止更新**，仅保留历史资产。26.8.0 起全部灯具都用原版方块拼装，**不装也能正常显示**；只有旧存档里 26.8.0 之前摆下的旧灯才需要它
 
-发布校验：`datapack-sha1=928bfb30399dba09f82825773acef218a65fbed9`（26.23.2 数据包）
+发布校验：`datapack-sha1=5c67448b276bbfb7ab551578effc6b8ce0aa40d0`（26.23.3 数据包）
 
 ## 1. 数据包（服务端）
 
-1. 把 `dist/Mcoo-Lights-addition-26.23.2-datapack.zip` 上传到服务器的**主世界**目录：
+1. 把 `dist/Mcoo-Lights-addition-26.23.3-datapack.zip` 上传到服务器的**主世界**目录：
 
    ```
-   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.23.2-datapack.zip
+   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.23.3-datapack.zip
    ```
 
    （直接放 zip 即可，不用解压。服务器用的是哪个世界目录，就放哪个。）
@@ -31,11 +31,11 @@
    /datapack list
    ```
 
-   能看到 `file/Mcoo-Lights-addition-26.23.2-datapack.zip` 且状态 enabled 就行。
+   能看到 `file/Mcoo-Lights-addition-26.23.3-datapack.zip` 且状态 enabled 就行。
    没有的话手动启用：
 
    ```
-   /datapack enable "file/Mcoo-Lights-addition-26.23.2-datapack.zip"
+   /datapack enable "file/Mcoo-Lights-addition-26.23.3-datapack.zip"
    ```
 
 4. 检查控制台有没有 `Failed to load function airport:...`，有的话说明包没装完整。
