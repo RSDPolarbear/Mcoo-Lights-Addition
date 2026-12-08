@@ -113,7 +113,7 @@ def main():
     except OSError:
         print("测试服: 25566 未监听（可能需要启动）")
 
-    print("下一步: 26.23.0 探测铁轨模式待实机确认（紧贴 detector_rail）；后续等用户方向")
+    print("下一步: 26.23.1 探测铁轨 + 离轨倒计时待实机确认；后续等用户方向")
     print("详细交接: docs/NEW-SESSION.md §0–§3；状态历史: PLAN.md §5/§6")
 
 
