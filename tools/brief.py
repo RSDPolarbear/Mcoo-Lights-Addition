@@ -112,7 +112,7 @@ def main():
     except OSError:
         print("测试服: 25566 未监听（可能需要启动）")
 
-    print("下一步: T2 推送 + Release（本地 tag v26.22.0 已打，等用户明确说“推”）")
+    print("下一步: GitHub Release（v26.22.0 已推送，附两个 zip）→ 后续灯型等用户方向")
     print("详细交接: docs/NEW-SESSION.md §0–§3；状态历史: PLAN.md §5/§6")
 
 

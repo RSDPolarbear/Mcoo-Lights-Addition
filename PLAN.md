@@ -14,7 +14,7 @@
 - **日期**：2026-12-08
 - **版本**：`26.22.0`（唯一事实源 `VERSION`）
 - **阶段**：**26.22.0 材质定稿**（下界合金块获用户确认）；进入 **T2 发布**（Active，T6）
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地领先 `origin/main` 47 个提交，**未推送**）
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` **已推送** `origin/main`；tag `v26.22.0`；GitHub Release 待建）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
@@ -58,7 +58,7 @@
 - [x] **26.19.0 实机全量验收**（T1 完成：自动化 + 人眼，见 `docs/evidence/2026-12-08-human-eye-acceptance.md`）
 - [ ] **夜间/雨天自动亮灯**（`deferred`）—— 用户明确"先不做、保持常亮，以后再说"。可行性已实测：光照谓词 + `weather_check` 组合谓词可覆盖夜晚/遮挡/雨/雷雨；**普通下雨不降服务端光照**、雷雨降 4 档。方案与实测数据见 `docs/evidence/2026-12-08-light-weather-probe.md`。
 - [ ] **跑道端灯全方块化**（T5）
-- [ ] **26.22.0 发布**（T2：打 tag、GitHub Release、推送）
+- [ ] **26.22.0 GitHub Release**（tag 已推；附 `dist/` 两个 zip）
 - [ ] **PAPI 模组侧更新**（T4：契约已交接给 Mcoo-Flight-Simulator，等对方改 `PapiDisplayMixin`）
 - [ ] **跑道端灯比例**（T3：等用户给数字）
 - [ ] **新灯型模板**（T4：item 模型路线，不占档位）
@@ -95,9 +95,10 @@
 
 ### T2 — 26.22.0 发布（`active`）
 
-- `python tools/build.py` 重新出包；确认 `VERSION` / `pack.mcmeta` 描述 / dist 名 / `docs/DEPLOY.md` 的 SHA-1 一致。
-- 更新 `README.md`；`git tag v26.22.0`。
-- 推送 `main`（需用户明确指示），创建 GitHub Release 并附两个 zip。
+- [x] `python tools/build.py` 重新出包；`VERSION` / `pack.mcmeta` / dist 名 / `DEPLOY.md` SHA-1 一致。
+- [x] 更新 `README.md`；`git tag v26.22.0`。
+- [x] 推送 `main` + tag `v26.22.0`（2026-12-08）。
+- [ ] 创建 GitHub Release，附 `dist/` 两个 zip（本机无 `gh`，走网页或 API）。
 
 ### T3 — 跑道端灯比例（`done`，26.7.0 已按新件表落地，见 T1 复验）
 
