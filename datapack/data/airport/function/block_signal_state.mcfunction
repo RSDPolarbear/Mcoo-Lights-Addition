@@ -2,7 +2,7 @@
 # #bs: 0 = 绿，1 = 红
 # 优先级：
 #   1) 紧贴的探测铁轨（灯周围一格内，含斜下/正下方 2 格）：
-#      压轨 → 红 + 计时重置；离轨 → 倒计时 130 tick（6.5s ≈ 48 格 ÷ 8m/s 的 6s + 余量），
+#      压轨 → 红 + 计时重置；离轨 → 倒计时 120 tick（6s = 48 格 ÷ 8 格/s），
 #      倒计时归零前一直红；期间再有车压上 → 重新计时；归零 → 绿。
 #   2) 附近没有探测铁轨 → 回退矿车扫描（灯背面 48 格，左右各 1 格、下 1 上 1）。
 scoreboard players set #bs airport.block 0
@@ -32,8 +32,8 @@ execute if score #rs airport.block matches 0 if block ~-1 ~-1 ~ minecraft:detect
 execute if score #rs airport.block matches 0 if block ~ ~-1 ~1 minecraft:detector_rail run scoreboard players set #rs airport.block 1
 execute if score #rs airport.block matches 0 if block ~ ~-1 ~-1 minecraft:detector_rail run scoreboard players set #rs airport.block 1
 
-# --- 1c) 计时：压轨重置 130 tick；离轨每 5 tick 减 5；归零才绿 ---
-execute if score #rs airport.block matches 2 run scoreboard players set @s airport.block 130
+# --- 1c) 计时：压轨重置 120 tick；离轨每 5 tick 减 5；归零才绿 ---
+execute if score #rs airport.block matches 2 run scoreboard players set @s airport.block 120
 execute if score #rs airport.block matches 1 if score @s airport.block matches 5.. run scoreboard players remove @s airport.block 5
 execute if score #rs airport.block matches 1 if score @s airport.block matches 1..4 run scoreboard players set @s airport.block 0
 execute if score #rs airport.block matches 2 run scoreboard players set #bs airport.block 1
