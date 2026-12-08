@@ -14,7 +14,7 @@
 - **日期**：2026-12-09
 - **版本**：`26.24.1`（唯一事实源 `VERSION`）
 - **阶段**：**26.24.1 道口信号灯 + 墙面灯点击箱收紧落地，自动化全绿**；待用户点一遍点击手感
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 本地提交、**未推送**；最新 tag 仍是 `v26.23.4`：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.23.4）
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` **已推送** `origin/main`；最新 tag **`v26.24.1`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.1）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
@@ -70,6 +70,7 @@
 - [ ] **跑道端灯全方块化**（T5）
 - [x] **26.22.0 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.22.0（两个 zip 已上传）
 - [x] **26.23.4 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.23.4（只附数据包 zip，SHA-1 `c6bf4d2a`）
+- [x] **26.24.1 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.1（只附数据包 zip，SHA-1 `2c161215`）
 - [ ] **PAPI 模组侧更新**（T4：契约已交接给 Mcoo-Flight-Simulator，等对方改 `PapiDisplayMixin`）
 - [ ] **跑道端灯比例**（T3：等用户给数字）
 - [ ] **新灯型模板**（T4：item 模型路线，不占档位）
@@ -191,6 +192,7 @@
 | 2026-12-09 | 26.23.4 两盏信号机改名：区间信号机 → A型区段信号机、进站信号机 → B型区段信号机 |
 | 2026-12-09 | 26.24.0 新增 24 号道口信号灯：横向双红大板、只检测左右 ±48 格、有车交替闪 + 每秒 2 次警铃；四显示不做（D37） |
 | 2026-12-09 | 26.24.1 墙面灯点击箱收紧：整格 1.0×1.0 → 贴合箱 + 灯体深度中心；普通灯/PAPI 不动（D38） |
+| 2026-12-09 | 26.24.1 发布：推送 `main` + tag `v26.24.1` + GitHub Release（只附数据包，SHA-1 `2c161215`） |
 | 2026-12-08 | T1 全部通过：自动化 + 用户逐盏人眼验收（20 种灯） |
 | 2026-12-07 | 文档重构为 AGENTS / REQUIREMENTS / PLAN + `docs/DISPLAY-RENDERING.md`；新增 `tools/build.py` 可复现构建 |
 
