@@ -14,6 +14,8 @@ execute if entity @s[tag=airport_cross_axis_z] positioned ~-4 ~-2 ~-48 if entity
 scoreboard players operation @s airport.warn = #cx airport.warn
 execute as @e[type=minecraft:block_display,tag=airport_cross_lens,distance=..0.4] run scoreboard players operation @s airport.warn = #cx airport.warn
 
-# 警铃：有车时每秒响一次（#cb 归 0 的那一拍），半径 16
+# 警铃：有车时 2 次/秒（120 次/分）。DX 型道口警报机音响频率 90~120 次/分、北美道口机械铃约 2 次/秒；
+# 节拍锁在 #cb 的 0 / 2 两拍（各 0.5s，正好跟左右灯交换同拍）
 # 先用 if entity @a 挡一下：空服/附近没人时 playsound 会报 "No player was found"
 execute if entity @a[distance=..16] if score #cx airport.warn matches 1 if score #cb airport.warn matches 0 run playsound minecraft:block.bell.use block @a[distance=..16] ~ ~ ~ 1.0 0.8
+execute if entity @a[distance=..16] if score #cx airport.warn matches 1 if score #cb airport.warn matches 2 run playsound minecraft:block.bell.use block @a[distance=..16] ~ ~ ~ 1.0 0.8
