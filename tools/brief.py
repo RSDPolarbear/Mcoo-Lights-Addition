@@ -113,7 +113,7 @@ def main():
     except OSError:
         print("测试服: 25566 未监听（可能需要启动）")
 
-    print("下一步: 26.23.4 两盏信号机改名（A型/B型区段信号机）待实机确认；后续等用户方向")
+    print("下一步: 26.23.4 已发布（tag v26.23.4 + Release）；等用户方向")
     print("详细交接: docs/NEW-SESSION.md §0–§3；状态历史: PLAN.md §5/§6")
 
 

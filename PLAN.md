@@ -14,7 +14,7 @@
 - **日期**：2026-12-08
 - **版本**：`26.23.4`（唯一事实源 `VERSION`）
 - **阶段**：**26.23.4 两盏信号机改名（A型/B型区段信号机）完成**；待用户实机确认
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` **已推送** `origin/main`；tag `v26.22.0`；GitHub Release 待建）
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` **已推送** `origin/main`；tag `v26.23.4`；GitHub Release 已建：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.23.4）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
@@ -66,6 +66,7 @@
 - [ ] **夜间/雨天自动亮灯**（`deferred`）—— 用户明确"先不做、保持常亮，以后再说"。可行性已实测：光照谓词 + `weather_check` 组合谓词可覆盖夜晚/遮挡/雨/雷雨；**普通下雨不降服务端光照**、雷雨降 4 档。方案与实测数据见 `docs/evidence/2026-12-08-light-weather-probe.md`。
 - [ ] **跑道端灯全方块化**（T5）
 - [x] **26.22.0 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.22.0（两个 zip 已上传）
+- [x] **26.23.4 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.23.4（只附数据包 zip，SHA-1 `c6bf4d2a`）
 - [ ] **PAPI 模组侧更新**（T4：契约已交接给 Mcoo-Flight-Simulator，等对方改 `PapiDisplayMixin`）
 - [ ] **跑道端灯比例**（T3：等用户给数字）
 - [ ] **新灯型模板**（T4：item 模型路线，不占档位）
@@ -132,7 +133,7 @@
 - **已完成（22 号，见 `docs/evidence/2026-12-08-entry-signal.md`）**：墙面竖向三灯、本区段红 / 预告段黄 / 空绿、四朝向 / 47·49·95·97 边界 / 侧向 / 背后 / 双车 / 回收 / 边界全过。
 - **材质区分（26.22.0）**：21/22 外壳 `netherite_block`，公路灯 `black_concrete`；用户 2026-12-08 确认“很合适”，材质定稿；旧灯需回收重放才会换材质。
 - **已确认（2026-12-08）**：21/22 观感 + 下界合金块材质获用户确认。
-- **下一步**：T2 发布（`v26.22.0`）：本地 tag + Release；推送等用户明说。
+- **下一步**：26.23.4 已发布（tag + Release）；等用户下一个方向（新灯型 / 验收 / 维护）。
 - **失败时**：改 `gen_block_signal.py` / `gen_entry_signal.py` 件表 → `--write`；检测范围改 `block_signal_state` / `entry_signal_state`（注意 `dx/dy/dz` 是尺寸不是区间）。
 
 ## 4. 里程碑记录

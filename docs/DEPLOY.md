@@ -8,6 +8,7 @@
 - **资源包**：**26.22.0 起停止更新**，仅保留历史资产。26.8.0 起全部灯具都用原版方块拼装，**不装也能正常显示**；只有旧存档里 26.8.0 之前摆下的旧灯才需要它
 
 发布校验：`datapack-sha1=c6bf4d2aadd97814418eb36b74d33304e97fef65`（26.23.4 数据包）
+发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.23.4
 
 ## 1. 数据包（服务端）
 
