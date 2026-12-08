@@ -313,7 +313,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 - 2 拍亮（0.5s）→ 2 拍灭（0.5s）→ **1s 一周期**；亮 = `brightness 15`，灭 = `2`（保留黄色，只压暗，不换方块）。
 - 所有黄闪灯共用一套计数器，因此**全场同相**；要各灯错相得按实体记相位，暂不做。
 
-### 4.10 案例：区间信号机（21 号，26.20.0）
+### 4.10 案例：A型区段信号机（21 号，26.20.0）
 
 墙面竖向双灯（上红下绿），几何与四朝向完全复用 19 号行人灯（`tools/gen_block_signal.py` 的件表 + `proto_signal_block` 的常数）。
 
@@ -345,7 +345,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 - 单格探测铁轨是**点占用**：车压在铁轨上才红；车离开后按 **120 tick（6s）** 倒计时继续红（48 格 ÷ 8 格/s），归零才绿；倒计时期间再压轨会重新计时；
 - 信号机与探测铁轨的摆放约定：探测铁轨紧贴信号机（工程上固定放在信号机左侧），过车才亮，不能是常亮（常亮会让信号机常红）。
 
-### 4.11 案例：进站信号机（22 号，26.21.0）
+### 4.11 案例：B型区段信号机（22 号，26.21.0）
 
 墙面竖向三灯（上红 / 中黄 / 下绿），几何常数复用 `proto_signal_block`，件表在 `tools/gen_entry_signal.py`。
 
@@ -396,16 +396,16 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
   - 信号灯：4 个 `block_display` 都在角上，按 **0.1 格**、按标签 `airport_signal_v1` 删除；
   - 人行横道灯：3 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（按 `airport_lamp` 删除，纸按 `airport_light_pedestrian` 返还）；
   - 黄闪警示灯：2 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（纸按 `airport_light_warning` 返还）；
-  - 区间信号机：3 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（纸按 `airport_light_block_signal` 返还）；
-  - 进站信号机：4 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（纸按 `airport_light_entry` 返还）。
+  - A型区段信号机：3 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（纸按 `airport_light_block_signal` 返还）；
+  - B型区段信号机：4 个 `block_display` 都在角上，走**普通灯 0.2 格**路径（纸按 `airport_light_entry` 返还）。
 - 灯越宽越不能用大半径：信号灯 26.13.0 起正好 1.0 格，仍按 0.1 格删，避免误伤同格另一面墙的信号灯。
 - 交互箱（`interaction`）与灯的对应关系：
   - 普通灯：格子中心 0.5×0.5；
   - 信号灯：格子中心 **1.0×0.5**，带 `airport_signal_interact` 标签；**来源框类型（普通/发光）记在交互箱上**，回收时分流；
   - 人行横道灯：格子中心 **1.0×1.0**（全高），带 `airport_ped_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_pedestrian`，来源框类型记在灯体 `airport_src_*` 上；
   - 黄闪警示灯：格子中心 **1.0×1.0**，带 `airport_warn_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_warning`，来源框类型记在灯体 `airport_src_*` 上；
-  - 区间信号机：格子中心 **1.0×1.0**，带 `airport_block_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_block`，来源框类型记在灯体 `airport_src_*` 上；
-  - 进站信号机：格子中心 **1.0×1.0**，带 `airport_entry_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_entry`，来源框类型记在灯体 `airport_src_*` 上。
+  - A型区段信号机：格子中心 **1.0×1.0**，带 `airport_block_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_block`，来源框类型记在灯体 `airport_src_*` 上；
+  - B型区段信号机：格子中心 **1.0×1.0**，带 `airport_entry_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_entry`，来源框类型记在灯体 `airport_src_*` 上。
 
 ---
 
@@ -416,7 +416,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 1. **离线**：`python tools/check_transforms.py` 解析 `convert_now.mcfunction`，按 §2 的渲染链重算各朝向包围盒，确认：
    - 灯面法线 = 朝向；
    - 背面距墙面 ≈0.02 格；
-   - 尺寸与模型一致（机动车信号灯 **1.0 × 0.375 × 0.2925**；人行横道灯由 `python tools/gen_pedestrian.py --check` 校验 **0.375 × 0.6875 × 0.2925** 与四边距 0.0625；黄闪灯由 `python tools/gen_warning.py --check` 校验 **0.375 × 0.375 × 0.2925**，区间信号机由 `python tools/gen_block_signal.py --check` 校验 **0.375 × 0.6875 × 0.2925**，进站信号机由 `python tools/gen_entry_signal.py --check` 校验 **0.375 × 1.0 × 0.2925**；`check_transforms.py` 另从 `convert_now` 文本独立重算黄闪灯 12 条 / 区间信号机 16 条 / 进站信号机 20 条 summon）。
+   - 尺寸与模型一致（机动车信号灯 **1.0 × 0.375 × 0.2925**；人行横道灯由 `python tools/gen_pedestrian.py --check` 校验 **0.375 × 0.6875 × 0.2925** 与四边距 0.0625；黄闪灯由 `python tools/gen_warning.py --check` 校验 **0.375 × 0.375 × 0.2925**，A型区段信号机由 `python tools/gen_block_signal.py --check` 校验 **0.375 × 0.6875 × 0.2925**，B型区段信号机由 `python tools/gen_entry_signal.py --check` 校验 **0.375 × 1.0 × 0.2925**；`check_transforms.py` 另从 `convert_now` 文本独立重算黄闪灯 12 条 / A型区段信号机 16 条 / B型区段信号机 20 条 summon）。
    参考 `docs/evidence/2026-12-07-hybrid-signal-check.md` 的脚本输出。
 2. **实机**：四面墙各放一盏 + 截图；回收一次（机动车 4 件 / 行人 3 件全消失）；相邻两格、同格普通灯各再测一次。
 
