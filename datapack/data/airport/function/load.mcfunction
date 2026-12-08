@@ -18,3 +18,9 @@ scoreboard players set #gb airport.guard 0
 # 障碍灯慢闪计数器（obstruction_blink，2s 一周期 = 30 闪/分钟）
 scoreboard objectives add airport.obstruction dummy
 scoreboard players set #ob airport.obstruction 0
+
+# 机动车信号灯三色循环计数器（vehicle_signal_cycle，18s 一周期）
+scoreboard objectives add airport.signal dummy
+scoreboard players set #vs airport.signal 0
+scoreboard players set #vt airport.signal 0
+scoreboard players set #c4 airport.signal 4

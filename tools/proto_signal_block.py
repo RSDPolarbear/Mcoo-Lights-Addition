@@ -1,27 +1,23 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""混合灯具（docs/HYBRID-LAMP.md）：结构层原版方块 + 发光层原版方块（默认）—— 生成 / 自检 / 落盘。
+"""机动车信号灯（三色循环）：结构件 + 红/黄/绿三色灯罩，生成 / 自检 / 落盘。
 
 用法：
     python tools/proto_signal_block.py              # 预览：四朝向 summon 命令 + 包围盒自检
     python tools/proto_signal_block.py --check      # 只自检（CI / 提交前）
     python tools/proto_signal_block.py --write      # 把信号灯段写进 convert_now.mcfunction
-    python tools/proto_signal_block.py --variant cmd    # 对照：灯罩改用 CMD 30 玻璃模型
+    python tools/proto_signal_block.py --at x y z --facing 3   # 原地预览一盏
 
-三层（HYBRID-LAMP.md §2）：
-    ① 结构层  block_display + 原版方块   —— 不占档位、不需要资源包
-    ② 发光层  item_display + CMD 30      —— 不占档位、需要资源包、只发光不照明
-    ③ 交互层  interaction（沿用 26.3.0，来源框类型记在交互箱上）
-
-推导（DISPLAY-RENDERING.md §2.1 / §2.2，HYBRID-LAMP.md §3.1.1）：
+几何（DISPLAY-RENDERING.md §2.1，HYBRID-LAMP.md §3.1.1）：
     block_display: 世界 = 实体位置 + T + R · S · v                 v ∈ [0,1]（方块模型坐标）
-    item_display : 世界 = 实体位置 + T + R · ( Ry180 · (v − 0.5) )  v 为模型坐标（格）
-
-多件拼装必须绕**灯心**旋转（不是各自绕自己中心）：
     C_lamp(d) = (0.5,0.5,0.5) − d · k,   k = 0.5 − g − h/2
-    结构件 T = C_lamp(d) + R · ( C_p − C_lamp(南) − S/2 )
-    发光件 T = C_lamp(d) + R · ( C_p − C_lamp(南) ) − R · (0.5,−0.5,0.5)
-C_p 为南向规范布局里的件心；R 把南向布局转到朝向 d（南=单位，北=180°，东=+90°，西=−90°）。
+    T = C_lamp(d) + R · ( C_p − C_lamp(南) − S/2 )
+    C_p 为南向规范布局里的件心；R 把南向布局转到朝向 d（南=单位，北=180°，东=+90°，西=−90°）。
+
+三色灯罩（面向灯面，左→右：红 / 黄 / 绿）：
+    红 = red_concrete、黄 = yellow_concrete、绿 = lime_concrete；各 0.25 × 0.25 × 0.115。
+    初始亮度：绿 15（亮），红/黄 2（暗）；之后由 vehicle_signal_cycle.mcfunction 每 5 tick 切换：
+    绿常亮 10s → 黄闪 3s（0.5s 亮/0.5s 灭，共 3 闪）→ 红常亮 5s，18s 一循环。
 """
 
 import os
@@ -51,28 +47,20 @@ C0 = (0.5, 0.5, 0.5 - K)  # 南向灯心 = (0.5, 0.5, 0.11375)
 
 HOUSING_Z = C0[2] + H / 2          # 外壳正面 z
 LENS_BACK = HOUSING_Z - 0.01       # 灯罩背面嵌入外壳 0.01，避免共面
-OFF_SZ = (0.25, 0.25, 0.115)       # 灭灯罩：原版方块薄板
-OFF_CZ = LENS_BACK + OFF_SZ[2] / 2
-LIT_SZ = (0.25, 0.25, 0.125)       # 亮灯罩：lens_red 模型实际尺寸（4×4×2 px）
-LIT_CZ = LENS_BACK + LIT_SZ[2] / 2
+LENS_SZ = (0.25, 0.25, 0.115)      # 三色灯罩：原版方块薄板
+LENS_CZ = LENS_BACK + LENS_SZ[2] / 2
 
-# 亮灯罩：默认用原版方块（零资源包）；--variant cmd 可换回 CMD 30 玻璃罩做对照
-BLOCK_LENS = ("lens_lit_r", "block", "minecraft:red_concrete", (0.85, 0.5, OFF_CZ), OFF_SZ,
-              "brightness:{block:15,sky:15},", "airport_sig_lens")
-CMD_LENS = ("lens_lit_r", "item", "lens_red", (0.85, 0.5, LIT_CZ), LIT_SZ,
-            "brightness:{block:15,sky:15},", "airport_sig_lens")
-
-# name, layer, 外观, 南向件心, 尺寸, 额外 NBT, 部件标签
+# name, 方块, 南向件心, 尺寸, 额外 NBT（初始亮度）, 部件标签, 唯一分组标签
 PIECES = [
-    ("housing", "block", "minecraft:black_concrete", (0.5, 0.5, C0[2]), (HOUSING_W, HOUSING_H, H),
-     "", "airport_sig_housing"),
-    ("lens_off_l", "block", "minecraft:gray_concrete", (0.15, 0.5, OFF_CZ), OFF_SZ,
-     "", "airport_sig_lens_off"),
-    ("lens_off_m", "block", "minecraft:gray_concrete", (0.50, 0.5, OFF_CZ), OFF_SZ,
-     "", "airport_sig_lens_off"),
-    BLOCK_LENS,
+    ("housing", "minecraft:black_concrete", (0.5, 0.5, C0[2]), (HOUSING_W, HOUSING_H, H),
+     "", ("airport_sig_housing",), "airport_sig_housing"),
+    ("lens_red", "minecraft:red_concrete", (0.15, 0.5, LENS_CZ), LENS_SZ,
+     "brightness:{block:2,sky:2},", ("airport_sig_lens", "airport_sig_red"), "airport_sig_red"),
+    ("lens_yellow", "minecraft:yellow_concrete", (0.50, 0.5, LENS_CZ), LENS_SZ,
+     "brightness:{block:2,sky:2},", ("airport_sig_lens", "airport_sig_yellow"), "airport_sig_yellow"),
+    ("lens_green", "minecraft:lime_concrete", (0.85, 0.5, LENS_CZ), LENS_SZ,
+     "brightness:{block:15,sky:15},", ("airport_sig_lens", "airport_sig_green"), "airport_sig_green"),
 ]
-CMD = {"lens_red": 30, "lens_yellow": 31, "lens_green": 32}
 
 
 # ---------- 向量 / 四元数 ----------
@@ -97,11 +85,8 @@ def sub(a, b):
     return tuple(a[i] - b[i] for i in range(3))
 
 
-def pieces(variant="block"):
-    out = list(PIECES)
-    if variant == "cmd":
-        out[3] = CMD_LENS
-    return out
+def pieces():
+    return PIECES
 
 
 def c_lamp(facing):
@@ -110,15 +95,12 @@ def c_lamp(facing):
 
 
 def placement(facing, piece):
-    """返回 (T, R, 世界中心)。"""
-    name, layer, look, cp, size, extra, part_tag = piece
+    """返回 (T, R, 世界中心)。四件全是 block_display。"""
+    name, look, cp, size, extra, tags, part_key = piece
     r = qmat(QUAT[facing])
     cl = c_lamp(facing)
     world_c = add(cl, mv(r, sub(cp, C0)))
-    if layer == "block":
-        t = sub(world_c, mv(r, tuple(s / 2 for s in size)))
-    else:
-        t = sub(world_c, mv(r, (0.5, -0.5, 0.5)))
+    t = sub(world_c, mv(r, tuple(s / 2 for s in size)))
     return t, QUAT[facing], world_c
 
 
@@ -143,43 +125,34 @@ def vq(v):
 
 # ---------- 命令生成 ----------
 def command(facing, piece, predicate, dx=0, dz=0, facing_tag=True):
-    name, layer, look, cp, size, extra, part_tag = piece
+    name, look, cp, size, extra, piece_tags, part_key = piece
     t, rot, _ = placement(facing, piece)
-    tags = f'["airport_signal_v1","{part_tag}"'
+    tag_list = ["airport_signal_v1"] + list(piece_tags)
     if facing_tag:
-        tags += f',"{FACING_TAG[facing]}"'
-    tags += "]"
-    if layer == "block":
-        body = (f'{{block_state:{{Name:"{look}"}},Tags:{tags},'
-                f"transformation:{{translation:{vf(t)},left_rotation:{vq(rot)},right_rotation:[0f,0f,0f,1f],"
-                f"scale:{vf(size)}}},")
-        entity = "block_display"
-    else:
-        v = CMD[look]
-        body = (f'{{item:{{id:"minecraft:paper",count:1,components:{{"minecraft:custom_model_data":{{floats:[{v}.0f]}}}}}},'
-                f"Tags:{tags},"
-                f"transformation:{{translation:{vf(t)},left_rotation:{vq(rot)},right_rotation:[0f,0f,0f,1f],"
-                f"scale:[1f,1f,1f]}},")
-        entity = "item_display"
+        tag_list.append(FACING_TAG[facing])
+    tags = "[" + ",".join(f'"{x}"' for x in tag_list) + "]"
+    body = (f'{{block_state:{{Name:"{look}"}},Tags:{tags},'
+            f"transformation:{{translation:{vf(t)},left_rotation:{vq(rot)},right_rotation:[0f,0f,0f,1f],"
+            f"scale:{vf(size)}}},")
     head = "align xyz run summon" if not predicate else f"execute {predicate} align xyz run summon"
     ox = "~" if dx == 0 else f"~{dx}"
     oz = "~" if dz == 0 else f"~{dz}"
-    return f"{head} minecraft:{entity} {ox} ~ {oz} {body}{extra}view_range:4.0f}}"
+    return f"{head} minecraft:block_display {ox} ~ {oz} {body}{extra}view_range:4.0f}}"
 
 
 def function_block():
     """写入 convert_now.mcfunction 的信号灯段。"""
     out = [
-        "# ---- 机动车信号灯（全原版方块混合方案，26.13.0）----",
-        "# 4 个 block_display：黑外壳 1.0×0.45×0.1875 + 2 块灰混凝土灭灯罩 + 红混凝土亮灯罩（全原版方块，零资源包）",
-        "# 亮灯罩 red_concrete + brightness 全亮：只发光不照明（展示实体不参与光照）",
+        "# ---- 机动车信号灯（全原版方块混合方案，26.14.0）----",
+        "# 4 个 block_display：黑外壳 1.0×0.45×0.1875 + 红/黄/绿三色灯罩（各 0.25×0.25×0.115，全原版方块）",
+        "# 初始绿亮、红/黄暗；之后由 vehicle_signal_cycle 每 5 tick 循环（绿 10s → 黄闪 3s → 红 5s）",
         "# 灯心 C_lamp(d) = (0.5,0.5,0.5) − d·k，k = 0.5 − 0.02 − 0.1875/2 = 0.38625；推导见 docs/HYBRID-LAMP.md §3.1.1",
         "# 以下 16 条数值由 tools/proto_signal_block.py 生成（同一公式），禁止手调；自检见 tools/check_transforms.py",
     ]
     for facing in (2, 3, 4, 5):
         out.append(f"# 朝{FRACING[facing]}（Facing {facing}）")
         pred = f"if entity @s[tag=airport_signal_v1,nbt={{Facing:{facing}b}}]"
-        for piece in pieces("block"):
+        for piece in pieces():
             out.append(command(facing, piece, pred))
     out += [
         "",
@@ -205,36 +178,32 @@ def write_datapack():
 
 
 # ---------- 自检 ----------
-def bbox(facing, variant):
+def bbox(facing):
     lo = [1e9] * 3
     hi = [-1e9] * 3
-    for piece in pieces(variant):
-        name, layer, look, cp, size, extra, part_tag = piece
-        if layer == "block":
-            t, rot, _ = placement(facing, piece)
-            r = qmat(rot)
-            corners = [(cx, cy, cz) for cx in (0, size[0]) for cy in (0, size[1]) for cz in (0, size[2])]
-            pts = [add(t, mv(r, c)) for c in corners]
-        else:
-            _, rot, wc = placement(facing, piece)
-            pts = [add(wc, (sx * size[0] / 2, sy * size[1] / 2, sz * size[2] / 2))
-                   for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)]
-        for p in pts:
+    for piece in pieces():
+        name, look, cp, size, extra, tags, part_key = piece
+        t, rot, _ = placement(facing, piece)
+        r = qmat(rot)
+        corners = [(cx, cy, cz) for cx in (0, size[0]) for cy in (0, size[1]) for cz in (0, size[2])]
+        for p in [add(t, mv(r, c)) for c in corners]:
             for i in range(3):
                 lo[i] = min(lo[i], p[i])
                 hi[i] = max(hi[i], p[i])
     return lo, hi
 
 
-def expected(variant):
+def expected():
     """朝向 -> (lo, hi)，供 check_transforms.py 复用。"""
-    return {facing: bbox(facing, variant) for facing in (2, 3, 4, 5)}
+    return {facing: bbox(facing) for facing in (2, 3, 4, 5)}
 
 
-def check(variant, quiet=False):
+def check(quiet=False):
     errors = []
+    if len(PIECES) != 4:
+        errors.append(f"期望 4 件（外壳 + 红/黄/绿），实际 {len(PIECES)}")
     for facing in (2, 3, 4, 5):
-        lo, hi = bbox(facing, variant)
+        lo, hi = bbox(facing)
         if facing == 2:
             gap = 1.0 - hi[2]
         elif facing == 3:
@@ -263,23 +232,22 @@ def check(variant, quiet=False):
         for e in errors:
             print("ERROR", e)
         sys.exit(1)
-    print("四朝向：距墙 / 高度 / 长边 / 朝向全部通过")
+    print("四朝向：距墙 / 高度 / 长边 / 朝向全部通过（4 件：外壳 + 红/黄/绿）")
 
 
 OFFSET = {2: (3, -1), 3: (3, 1), 4: (2, 0), 5: (4, 0)}
 
 
-def at_block(facing, x, y, z, variant="block"):
+def at_block(facing, x, y, z):
     """绝对坐标：先清掉该角的旧件，再按当前参数生成一盏（调外观时快速迭代用）。
 
     注意：`execute positioned 3 -55 18` 的整数坐标会做「块中心校正」（落到 3.5/18.5），
     所以必须再 `align xyz` 回到方块角，kill 与 summon 共用同一个对齐后的位置。
     """
     base = f"execute positioned {x} {y} {z} align xyz"
-    out = [f"# 原型灯 @ ({x},{y},{z}) Facing {facing}（{FRACING[facing]}） variant={variant}",
-           f"{base} run kill @e[type=minecraft:block_display,tag=airport_signal_v1,distance=..0.1]",
-           f"{base} run kill @e[type=minecraft:item_display,tag=airport_signal_v1,distance=..0.1]"]
-    for piece in pieces(variant):
+    out = [f"# 原型灯 @ ({x},{y},{z}) Facing {facing}（{FRACING[facing]}）",
+           f"{base} run kill @e[type=minecraft:block_display,tag=airport_signal_v1,distance=..0.1]"]
+    for piece in pieces():
         out.append(command(facing, piece, None, 0, 0, facing_tag=True).replace(
             "align xyz run summon", f"{base} run summon"))
     return out
@@ -297,21 +265,20 @@ def emit(lines, out_path):
 
 def main():
     argv = sys.argv[1:]
-    variant = "cmd" if "--variant" in argv and "cmd" in argv else "block"
     quiet = "--quiet" in argv
     out_path = argv[argv.index("--out") + 1] if "--out" in argv else None
     if "--at" in argv:
         i = argv.index("--at")
         x, y, z = (int(v) for v in argv[i + 1:i + 4])
         facing = int(argv[argv.index("--facing") + 1]) if "--facing" in argv else 3
-        check(variant, quiet or bool(out_path))
+        check(quiet or bool(out_path))
         if not quiet and not out_path:
-            print(f"# variant = {variant}   k = {K:.5f}")
-        emit(at_block(facing, x, y, z, variant), out_path)
+            print(f"# k = {K:.5f}")
+        emit(at_block(facing, x, y, z), out_path)
         return
 
-    print(f"# variant = {variant}   k = {K:.5f}")
-    check(variant)
+    print(f"# k = {K:.5f}")
+    check(quiet)
 
     if "--write" in sys.argv:
         write_datapack()
@@ -325,10 +292,9 @@ def main():
     for facing in (2, 3, 4, 5):
         dx, dz = OFFSET[facing]
         print(f"\n# --- Facing {facing}（{FRACING[facing]}）→ 格 ~{dx} ~ ~{dz} ---")
-        for piece in pieces(variant):
+        for piece in pieces():
             print(command(facing, piece, "", dx, dz, facing_tag=False))
     print("\n# 清理：kill @e[type=minecraft:block_display,tag=airport_signal_v1]")
-    print("#       kill @e[type=minecraft:item_display,tag=airport_signal_v1]")
 
 
 if __name__ == "__main__":
