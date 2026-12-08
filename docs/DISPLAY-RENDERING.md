@@ -269,17 +269,17 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 > `# ---- 扩展灯（15 翼排 / 16 障碍 / 17 直升机坪）----` 与 `# ---- 扩展灯结束 ----` 之间，
 > 其余四个生成器的区域锚点都在它之前，**不会互相覆盖**（已验证任意顺序反复 `--write` 都是 no-op）。
 
-### 4.8 案例：人行横道信号灯（19 号，26.17.0；26.17.1 相位修正）
+### 4.8 案例：人行横道信号灯（19 号，26.17.0；26.17.1 相位修正；26.18.0 缩小）
 
 墙面竖向双灯，上红下绿；几何常数（`K` / `C0` / `LENS_CZ`）与四朝向枢轴变换复用 `tools/proto_signal_block.py`，件表由 `tools/gen_pedestrian.py` 生成。
 
 | 件 | 方块 | `C_p`（南向） | `S` | 标签 |
 | :--- | :--- | :--- | :--- | :--- |
-| 外壳 | `black_concrete` | (0.5, 0.5, 0.11375) | 0.5 × 0.9375 × 0.1875 | `airport_body` + `airport_src_*` |
-| 红灯罩（上） | `red_concrete`（初始：Z 向 2 / X 向 15） | (0.5, 0.71875, 0.255) | 0.375 × 0.375 × 0.115 | `airport_lens` + `airport_light_pedestrian` + `airport_ped_lens` + `airport_ped_red` |
-| 绿灯罩（下） | `lime_concrete`（初始：Z 向 15 / X 向 2） | (0.5, 0.28125, 0.255) | 0.375 × 0.375 × 0.115 | `airport_lens` + `airport_light_pedestrian` + `airport_ped_lens` + `airport_ped_green` |
+| 外壳 | `black_concrete` | (0.5, 0.5, 0.11375) | 0.375 × 0.6875 × 0.1875 | `airport_body` + `airport_src_*` |
+| 红灯罩（上） | `red_concrete`（初始：Z 向 2 / X 向 15） | (0.5, 0.65625, 0.255) | 0.25 × 0.25 × 0.115 | `airport_lens` + `airport_light_pedestrian` + `airport_ped_lens` + `airport_ped_red` |
+| 绿灯罩（下） | `lime_concrete`（初始：Z 向 15 / X 向 2） | (0.5, 0.34375, 0.255) | 0.25 × 0.25 × 0.115 | `airport_lens` + `airport_light_pedestrian` + `airport_ped_lens` + `airport_ped_green` |
 
-- 四边距与中间灯罩间隙都是 **0.0625（1px）**；整灯包围盒 **0.5 × 0.9375 × 0.2925**，贴墙 0.02。
+- 四边距与中间灯罩间隙都是 **0.0625（1px）**；整灯包围盒 **0.375 × 0.6875 × 0.2925**，贴墙 0.02。
 - 四朝向：Facing 2/3 → `airport_ped_axis_z`（Z 向），Facing 4/5 → `airport_ped_axis_x`（X 向）；件绕 `(0.5,0.5)` 转 90° 整数倍，`T = C_lamp(d) + R·(C_p − C_lamp(南) − S/2)`。
 - 交互箱：**1.0 × 1.0**，格子中心（`~0.5 ~0.5 ~0.5`），带 `airport_ped_interact`；`convert_now` 的普通 0.5 高全局小箱跳过 `airport_kind_pedestrian`，避免两个箱叠加。
 - 回收走普通灯路径：3 件都在方块角，0.2 格；纸按 `airport_light_pedestrian` 返还，框按 `airport_body` + `airport_src_*` 返还。

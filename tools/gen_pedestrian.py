@@ -9,8 +9,8 @@
 
 设计
 ----
-* 墙面框（Facing 2/3/4/5），竖向双灯：上红、下绿，外壳 0.5 × 0.9375 × 0.1875。
-* 灯罩 0.375 × 0.375 × 0.115；四边距与灯罩间隙都是 0.0625（1px），和机动车信号灯一致。
+* 墙面框（Facing 2/3/4/5），竖向双灯：上红、下绿，外壳 0.375 × 0.6875 × 0.1875。
+* 灯罩 0.25 × 0.25 × 0.115；四边距与灯罩间隙都是 0.0625（1px），和机动车信号灯一致。
 * 与同朝向机动车信号灯**同相**：同一面墙上，机动车绿/黄时行人绿，机动车红时行人红；
   行人横穿的是垂直方向的道路，那条路此时是红的，所以人车不冲突。
 * 行人灯用普通灯回收路径：housing = airport_body + airport_src_*，灯罩 = airport_lens +
@@ -45,13 +45,16 @@ AXIS_TAG = {2: "airport_ped_axis_z", 3: "airport_ped_axis_z",
             4: "airport_ped_axis_x", 5: "airport_ped_axis_x"}
 
 # 件：name, 方块, 南向件心, 尺寸, 颜色（None=外壳）, 固定标签, 分组键
+HOUSING_W = 0.375
+HOUSING_H = 0.6875
+LENS = 0.25
 HOUSING = ("housing", "minecraft:black_concrete", (0.5, 0.5, proto.C0[2]),
-           (0.5, 0.9375, proto.H), None, ("airport_body",), "housing")
-RED = ("red", "minecraft:red_concrete", (0.5, 0.71875, proto.LENS_CZ),
-       (0.375, 0.375, 0.115), "red",
+           (HOUSING_W, HOUSING_H, proto.H), None, ("airport_body",), "housing")
+RED = ("red", "minecraft:red_concrete", (0.5, 0.65625, proto.LENS_CZ),
+       (LENS, LENS, 0.115), "red",
        ("airport_lens", "airport_light_pedestrian", "airport_ped_lens", "airport_ped_red"), "red")
-GREEN = ("green", "minecraft:lime_concrete", (0.5, 0.28125, proto.LENS_CZ),
-         (0.375, 0.375, 0.115), "green",
+GREEN = ("green", "minecraft:lime_concrete", (0.5, 0.34375, proto.LENS_CZ),
+         (LENS, LENS, 0.115), "green",
          ("airport_lens", "airport_light_pedestrian", "airport_ped_lens", "airport_ped_green"), "green")
 PIECES = [HOUSING, RED, GREEN]
 
@@ -166,8 +169,8 @@ def check():
             errors.append(f"Facing {facing}: 背面距墙 {wall:.4f} 不在 0.005~0.06")
         if min(lo) < -1e-9 or max(hi) > 1 + 1e-9:
             errors.append(f"Facing {facing}: 超出本格")
-        if abs(span[1] - 0.9375) > 1e-4:
-            errors.append(f"Facing {facing}: 高度 {span[1]:.4f} != 0.9375")
+        if abs(span[1] - HOUSING_H) > 1e-4:
+            errors.append(f"Facing {facing}: 高度 {span[1]:.4f} != {HOUSING_H}")
         if abs(min(span) - 0.2925) > 1e-4:
             errors.append(f"Facing {facing}: 最小边 {min(span):.4f} != 0.2925（厚度）")
         if dot < 0.999:
@@ -176,7 +179,7 @@ def check():
         for e in errors:
             print("ERROR", e)
         sys.exit(1)
-    print("件表自检通过：3 件 × 4 朝向，0.5×0.9375×0.2925，四边距 0.0625")
+    print(f"件表自检通过：3 件 × 4 朝向，{HOUSING_W}×{HOUSING_H}×0.2925，四边距 0.0625")
 
 
 def normalize(lines):

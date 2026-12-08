@@ -1,6 +1,6 @@
 # 混合灯具方案（Hybrid Lamp）— 设计说明
 
-> 状态：**已实现（26.5.0；26.13.0 改名 + 收宽到 1.0 格；26.15.0 两轴交替 20s；26.16.0 四边等距；26.17.0 人行横道灯；26.17.1 行人灯相位修正）**：`机动车信号灯`（原 `公路-机动车灯红`） = 4 个原版方块 `block_display`（外壳 + 红/黄/绿三色灯罩）+ 1 个交互箱，**整灯零资源包**；26.17.0 新增 19 号 `人行横道信号灯`（3 件 + 1 交互）。26.4.0 的 CMD 灯罩对照分支已在 26.14.0 移除。离线自检通过，实机已确认外观、两轴交替、四边等距与行人灯（`docs/evidence/2026-12-08-signal-concrete-lens.md`、`docs/evidence/2026-12-08-signal-width-1.md`、`docs/evidence/2026-12-08-vehicle-signal-cycle.md`、`docs/evidence/2026-12-08-vehicle-signal-axis-20s.md`、`docs/evidence/2026-12-08-signal-margins.md`、`docs/evidence/2026-12-08-pedestrian-signal.md`、`docs/evidence/2026-12-08-pedestrian-phase-fix.md`）。
+> 状态：**已实现（26.5.0；26.13.0 改名 + 收宽到 1.0 格；26.15.0 两轴交替 20s；26.16.0 四边等距；26.17.0 人行横道灯；26.17.1 行人灯相位修正；26.18.0 行人灯缩小）**：`机动车信号灯`（原 `公路-机动车灯红`） = 4 个原版方块 `block_display`（外壳 + 红/黄/绿三色灯罩）+ 1 个交互箱，**整灯零资源包**；26.17.0 新增 19 号 `人行横道信号灯`（3 件 + 1 交互）。26.4.0 的 CMD 灯罩对照分支已在 26.14.0 移除。离线自检通过，实机已确认外观、两轴交替、四边等距与行人灯（`docs/evidence/2026-12-08-signal-concrete-lens.md`、`docs/evidence/2026-12-08-signal-width-1.md`、`docs/evidence/2026-12-08-vehicle-signal-cycle.md`、`docs/evidence/2026-12-08-vehicle-signal-axis-20s.md`、`docs/evidence/2026-12-08-signal-margins.md`、`docs/evidence/2026-12-08-pedestrian-signal.md`、`docs/evidence/2026-12-08-pedestrian-phase-fix.md`、`docs/evidence/2026-12-08-pedestrian-resize.md`）。
 > 本文是方案说明，不是渲染契约；坐标/变换公式一律以 `docs/DISPLAY-RENDERING.md` 为准，档位分配以 `REQUIREMENTS.md` §6 为准。
 > 本文只在实现并通过实机验证后，才允许把结论回写到 `DISPLAY-RENDERING.md` / `REQUIREMENTS.md`。
 
@@ -148,6 +148,7 @@ T = C − R · ( 0.5, −0.5, 0.5 )          # 模型以原点为中心建模时
 9. ✅ 26.16.0：四边等距——外壳 1.0 × 0.375、灯罩 0.25，四边距/灯罩间隙统一 0.0625（1px）。
 10. ✅ 26.17.0：新增 19 号人行横道信号灯——竖向双灯（上红下绿）、3 件 + 1 全高交互箱；共用 20s 时钟。
 11. ✅ 26.17.1：修正行人灯相位——与同朝向机动车灯**同相**（原反相是错的）；Z/X 绿闪窗口交换，人车不冲突。
+12. ✅ 26.18.0：行人灯缩小——外壳 0.5×0.9375 → **0.375×0.6875**，灯罩 0.375 → **0.25**（与机动车灯罩同大），四边距仍 0.0625。
 
 ## 8. 待决策 / 风险
 
