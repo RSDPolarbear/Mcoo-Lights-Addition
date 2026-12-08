@@ -7,7 +7,8 @@
 
 校验项：
   1. 16 条 summon 齐全：4 朝向 × (外壳 1 + 红/黄/绿三色灯罩 3)；
-     初始亮度：绿 15 亮、红/黄 2 暗；三只灯罩都带公共标签 airport_sig_lens；
+     初始亮度按两轴相位：Z 轴（Facing 2/3）绿 15、X 轴（Facing 4/5）红 15，其余 2；
+     三只灯罩都带公共标签 airport_sig_lens，四件都带对应轴向标签；
   2. 每条 translation / left_rotation / scale 与 tools/proto_signal_block.py 的公式结果一致（容差 1e-4）；
   3. 按 DISPLAY-RENDERING.md §2.1 用**解析出来的数值**重算包围盒：
      灯面朝外、背面距墙 0.005~0.06、高度 0.45、长边 1.0。
@@ -25,7 +26,7 @@ import proto_signal_block as proto  # noqa: E402
 ROOT = proto.ROOT
 CONVERT_NOW = proto.CONVERT_NOW
 PART_TAGS = ("airport_sig_housing", "airport_sig_red", "airport_sig_yellow", "airport_sig_green")
-EXPECT_BRIGHTNESS = {"airport_sig_red": 2, "airport_sig_yellow": 2, "airport_sig_green": 15}
+PART_COLOR = {"airport_sig_red": "red", "airport_sig_yellow": "yellow", "airport_sig_green": "green"}
 TOL = 1e-4  # 数据包里只写 4 位小数
 
 
@@ -69,7 +70,7 @@ def expected():
     out = {}
     for facing in (2, 3, 4, 5):
         for piece in proto.pieces():
-            name, look, cp, size, extra, tags, part = piece
+            name, look, cp, size, color, tags, part = piece
             t, rot, _ = proto.placement(facing, piece)
             out.setdefault((facing, part), []).append(
                 (tuple(round(x, 4) for x in t), rot, tuple(round(x, 4) for x in size))
@@ -124,11 +125,13 @@ def main():
             if not close(gs, es):
                 errors.append(f"{where}: scale {gs} != {es}")
             text = lines[gln - 1]
+            if f'"{proto.AXIS_TAG[facing]}"' not in text:
+                errors.append(f"{where}: 缺少轴向标签 {proto.AXIS_TAG[facing]}")
             if part == "airport_sig_housing":
                 if "brightness:" in text:
                     errors.append(f"{where}: 外壳不应设置 brightness")
             else:
-                want = EXPECT_BRIGHTNESS[part]
+                want = proto.initial_brightness(facing, PART_COLOR[part])
                 if f"brightness:{{block:{want},sky:{want}}}" not in text:
                     errors.append(f"{where}: 初始 brightness 应为 {want}")
                 if '"airport_sig_lens"' not in text:
@@ -140,7 +143,7 @@ def main():
         for e in errors:
             print("ERROR", e)
         sys.exit(1)
-    print("16 条 summon 与公式一致（外壳 1 + 红/黄/绿 3）× 4 朝向；初始亮度绿 15 / 红黄 2")
+    print("16 条 summon 与公式一致（外壳 1 + 红/黄/绿 3）× 4 朝向；初始亮度 Z 轴绿 / X 轴红")
 
     for facing in (2, 3, 4, 5):
         items = [it for (f, _), lst in parsed.items() if f == facing for it in lst]

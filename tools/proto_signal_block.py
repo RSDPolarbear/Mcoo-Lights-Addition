@@ -36,6 +36,9 @@ K = 0.5 - GAP - H / 2  # 灯心沿朝向轴的偏移 = 0.38625（单模型版实
 
 FRACING = {2: "北", 3: "南", 4: "西", 5: "东"}
 FACING_TAG = {2: "airport_sig_n", 3: "airport_sig_s", 4: "airport_sig_w", 5: "airport_sig_e"}
+# 两轴交替：Facing 2/3 管南北向（Z 轴），Facing 4/5 管东西向（X 轴）
+AXIS_TAG = {2: "airport_sig_axis_z", 3: "airport_sig_axis_z",
+            4: "airport_sig_axis_x", 5: "airport_sig_axis_x"}
 DIRV = {2: (0, 0, -1), 3: (0, 0, 1), 4: (-1, 0, 0), 5: (1, 0, 0)}
 QUAT = {
     2: (0.0, 1.0, 0.0, 0.0),
@@ -50,17 +53,24 @@ LENS_BACK = HOUSING_Z - 0.01       # 灯罩背面嵌入外壳 0.01，避免共�
 LENS_SZ = (0.25, 0.25, 0.115)      # 三色灯罩：原版方块薄板
 LENS_CZ = LENS_BACK + LENS_SZ[2] / 2
 
-# name, 方块, 南向件心, 尺寸, 额外 NBT（初始亮度）, 部件标签, 唯一分组标签
+# name, 方块, 南向件心, 尺寸, 颜色（None=外壳）, 部件标签, 唯一分组标签
 PIECES = [
     ("housing", "minecraft:black_concrete", (0.5, 0.5, C0[2]), (HOUSING_W, HOUSING_H, H),
-     "", ("airport_sig_housing",), "airport_sig_housing"),
+     None, ("airport_sig_housing",), "airport_sig_housing"),
     ("lens_red", "minecraft:red_concrete", (0.15, 0.5, LENS_CZ), LENS_SZ,
-     "brightness:{block:2,sky:2},", ("airport_sig_lens", "airport_sig_red"), "airport_sig_red"),
+     "red", ("airport_sig_lens", "airport_sig_red"), "airport_sig_red"),
     ("lens_yellow", "minecraft:yellow_concrete", (0.50, 0.5, LENS_CZ), LENS_SZ,
-     "brightness:{block:2,sky:2},", ("airport_sig_lens", "airport_sig_yellow"), "airport_sig_yellow"),
+     "yellow", ("airport_sig_lens", "airport_sig_yellow"), "airport_sig_yellow"),
     ("lens_green", "minecraft:lime_concrete", (0.85, 0.5, LENS_CZ), LENS_SZ,
-     "brightness:{block:15,sky:15},", ("airport_sig_lens", "airport_sig_green"), "airport_sig_green"),
+     "green", ("airport_sig_lens", "airport_sig_green"), "airport_sig_green"),
 ]
+
+
+def initial_brightness(facing, color):
+    """相位 0：Z 轴（2/3）绿亮，X 轴（4/5）红亮；其余灯罩暗。"""
+    if facing in (2, 3):
+        return 15 if color == "green" else 2
+    return 15 if color == "red" else 2
 
 
 # ---------- 向量 / 四元数 ----------
@@ -96,7 +106,7 @@ def c_lamp(facing):
 
 def placement(facing, piece):
     """返回 (T, R, 世界中心)。四件全是 block_display。"""
-    name, look, cp, size, extra, tags, part_key = piece
+    name, look, cp, size, color, tags, part_key = piece
     r = qmat(QUAT[facing])
     cl = c_lamp(facing)
     world_c = add(cl, mv(r, sub(cp, C0)))
@@ -125,12 +135,17 @@ def vq(v):
 
 # ---------- 命令生成 ----------
 def command(facing, piece, predicate, dx=0, dz=0, facing_tag=True):
-    name, look, cp, size, extra, piece_tags, part_key = piece
+    name, look, cp, size, color, piece_tags, part_key = piece
     t, rot, _ = placement(facing, piece)
-    tag_list = ["airport_signal_v1"] + list(piece_tags)
+    tag_list = ["airport_signal_v1"] + list(piece_tags) + [AXIS_TAG[facing]]
     if facing_tag:
         tag_list.append(FACING_TAG[facing])
     tags = "[" + ",".join(f'"{x}"' for x in tag_list) + "]"
+    if color is None:
+        extra = ""
+    else:
+        bright = initial_brightness(facing, color)
+        extra = f"brightness:{{block:{bright},sky:{bright}}},"
     body = (f'{{block_state:{{Name:"{look}"}},Tags:{tags},'
             f"transformation:{{translation:{vf(t)},left_rotation:{vq(rot)},right_rotation:[0f,0f,0f,1f],"
             f"scale:{vf(size)}}},")
@@ -143,9 +158,11 @@ def command(facing, piece, predicate, dx=0, dz=0, facing_tag=True):
 def function_block():
     """写入 convert_now.mcfunction 的信号灯段。"""
     out = [
-        "# ---- 机动车信号灯（全原版方块混合方案，26.14.0）----",
+        "# ---- 机动车信号灯（全原版方块混合方案，26.15.0）----",
         "# 4 个 block_display：黑外壳 1.0×0.45×0.1875 + 红/黄/绿三色灯罩（各 0.25×0.25×0.115，全原版方块）",
-        "# 初始绿亮、红/黄暗；之后由 vehicle_signal_cycle 每 5 tick 循环（绿 10s → 黄闪 3s → 红 5s）",
+        "# 两轴交替：Facing 2/3 为 Z 轴（南北向），Facing 4/5 为 X 轴（东西向）；相位相反",
+        "# 20s 两相位：Z 绿7s+黄3s / X 红10s，然后 X 绿7s+黄3s / Z 红10s；由 vehicle_signal_cycle 每 5 tick 驱动",
+        "# 初始：Z 轴绿灯亮、X 轴红灯亮（相位 0）；灯罩保留颜色，只切 brightness 15/2",
         "# 灯心 C_lamp(d) = (0.5,0.5,0.5) − d·k，k = 0.5 − 0.02 − 0.1875/2 = 0.38625；推导见 docs/HYBRID-LAMP.md §3.1.1",
         "# 以下 16 条数值由 tools/proto_signal_block.py 生成（同一公式），禁止手调；自检见 tools/check_transforms.py",
     ]
@@ -182,7 +199,7 @@ def bbox(facing):
     lo = [1e9] * 3
     hi = [-1e9] * 3
     for piece in pieces():
-        name, look, cp, size, extra, tags, part_key = piece
+        name, look, cp, size, color, tags, part_key = piece
         t, rot, _ = placement(facing, piece)
         r = qmat(rot)
         corners = [(cx, cy, cz) for cx in (0, size[0]) for cy in (0, size[1]) for cz in (0, size[2])]

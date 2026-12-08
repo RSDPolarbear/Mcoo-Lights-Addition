@@ -98,17 +98,18 @@ T = C − R_left · ( 0.5, −0.5, 0.5 )
 
 ## 4. 案例：信号灯四朝向参数
 
-26.13.0 起 `机动车信号灯`（原 `公路-机动车灯红`）是**全原版方块的混合方案**（见 `docs/HYBRID-LAMP.md`）：**4 个 `block_display`**，同格同角，全部靠 `translation` 推出，**不依赖资源包**；外壳长边收到 **1.0 格**，整灯不再伸出本格。26.14.0 起三只灯罩为红/黄/绿三色，按 18s 周期切换亮度。
+26.13.0 起 `机动车信号灯`（原 `公路-机动车灯红`）是**全原版方块的混合方案**（见 `docs/HYBRID-LAMP.md`）：**4 个 `block_display`**，同格同角，全部靠 `translation` 推出，**不依赖资源包**；外壳长边收到 **1.0 格**，整灯不再伸出本格。26.15.0 起三只灯罩为红/黄/绿三色，并按 X 轴 / Z 轴反相做 20s 两相位交替。
 
 南向（`R = 单位`）规范布局的件心 `C_p` 与尺寸（面向灯面左→右 = 红 / 黄 / 绿）：
 
 | 件 | 外观 | `C_p` | `S` | 标签 |
 | :--- | :--- | :--- | :--- | :--- |
 | 外壳 | `minecraft:black_concrete` | (0.5, 0.5, 0.11375) | 1.0 × 0.45 × 0.1875 | `airport_sig_housing` |
-| 红灯罩 | `minecraft:red_concrete`（初始 `brightness 2`） | (0.15, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_red` |
-| 黄灯罩 | `minecraft:yellow_concrete`（初始 `brightness 2`） | (0.50, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_yellow` |
-| 绿灯罩 | `minecraft:lime_concrete`（初始 `brightness 15`） | (0.85, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_green` |
+| 红灯罩 | `minecraft:red_concrete`（初始：X 轴 15 / Z 轴 2） | (0.15, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_red` |
+| 黄灯罩 | `minecraft:yellow_concrete`（初始 2） | (0.50, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_yellow` |
+| 绿灯罩 | `minecraft:lime_concrete`（初始：Z 轴 15 / X 轴 2） | (0.85, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_green` |
 
+> 所有件另带轴向标签：Facing 2/3 → `airport_sig_axis_z`（南北向），Facing 4/5 → `airport_sig_axis_x`（东西向）。
 > 三色灯罩全部保留颜色，只切 `brightness`（亮 15 / 灭 2），不换 `block_state`；不再使用 CMD 玻璃罩对照版。
 
 灯心与朝向：
@@ -123,16 +124,18 @@ T = C − R_left · ( 0.5, −0.5, 0.5 )
 逐件 `translation` 由 `T = C_lamp(d) + R·(C_p − C_lamp(南) − S/2)` 算出（4 件全是 `block_display`），见 `docs/HYBRID-LAMP.md` §3.1.1。
 
 - **生成**：`python tools/proto_signal_block.py --write` 直接改写 `convert_now.mcfunction` 的信号灯段；**不要手改数值**。
-- **校验**：`python tools/check_transforms.py` 解析数据包文本，按上式独立重算四朝向包围盒（贴墙 0.02、**1.0**×0.45×**0.2925**、灯面朝外），并校验初始亮度（绿 15 / 红黄 2）。
+- **校验**：`python tools/check_transforms.py` 解析数据包文本，按上式独立重算四朝向包围盒（贴墙 0.02、**1.0**×0.45×**0.2925**、灯面朝外），并校验轴向标签与初始亮度（Z 轴绿 15 / X 轴红 15）。
 - 整灯包围盒：`x[0.0,1.0] y[0.275,0.725] z[0.02,0.3125]`（南向，1.0 × 0.45 × 0.2925）。
 
-**三色循环（26.14.0）——`vehicle_signal_cycle.mcfunction`**
+**两轴交替（26.15.0）——`vehicle_signal_cycle.mcfunction`**
 
-- `tick` 每 5 tick 预过滤（场上有 `airport_sig_lens` 才调用）一次；计数器 `#vs airport.signal` 0..71，72 × 5 = **360 tick = 18s** 一周期。
-- 相位：绿 `0..39`（10s 常亮）→ 黄 `40..51`（3s 闪烁）→ 红 `52..71`（5s 常亮）。
-- 每拍先把三只灯罩全部 `brightness 2`，再点亮当前色 `brightness 15`；黄相位用 `(#vs − 40) % 4 ≤ 1` 控制 **0.5s 亮 / 0.5s 灭 × 3 闪**。
-- **全局同相**：所有信号灯共用同一个计数器；旧 26.13.0 信号灯没有三色标签，需回收重放一次。
-- 性能：无信号灯时 `tick` 预过滤跳过；有灯时每 5 tick 2 次 `data merge`（全灭 + 当前色）。
+- `tick` 每 5 tick 预过滤（场上有 `airport_sig_lens` 才调用）一次；计数器 `#vs airport.signal` 0..79，80 × 5 = **400 tick = 20s** 一周期。
+- **Z 轴**（`airport_sig_axis_z`，Facing 2/3）：绿 `0..27`（7s）→ 黄 `28..39`（3s）→ 红 `40..79`（10s）。
+- **X 轴**（`airport_sig_axis_x`，Facing 4/5）：红 `0..39`（10s）→ 绿 `40..67`（7s）→ 黄 `68..79`（3s）。
+- 每拍先把三只灯罩全部 `brightness 2`，再按轴/相位点亮当前色 `brightness 15`；黄相位用 `(#vs − 28) % 4 ≤ 1`（Z）/ `(#vs − 68) % 4 ≤ 1`（X）控制 **0.5s 亮 / 0.5s 灭 × 3 闪**。
+- **两轴反相**：任一时刻只有一轴绿/黄，另一轴红，不会四个方向同时绿；同轴同相。
+- 旧 26.14.0 及更早信号灯没有轴向标签，需回收重放一次。
+- 性能：无信号灯时 `tick` 预过滤跳过；有灯时每 5 tick 最多 2 次 `data merge`（全灭 + 当前轴当前色）。
 
 ---
 

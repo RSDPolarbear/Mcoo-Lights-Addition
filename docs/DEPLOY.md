@@ -9,10 +9,10 @@
 
 ## 1. 数据包（服务端）
 
-1. 把 `dist/Mcoo-Lights-addition-26.14.0-datapack.zip` 上传到服务器的**主世界**目录：
+1. 把 `dist/Mcoo-Lights-addition-26.15.0-datapack.zip` 上传到服务器的**主世界**目录：
 
    ```
-   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.14.0-datapack.zip
+   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.15.0-datapack.zip
    ```
 
    （直接放 zip 即可，不用解压。服务器用的是哪个世界目录，就放哪个。）
@@ -29,11 +29,11 @@
    /datapack list
    ```
 
-   能看到 `file/Mcoo-Lights-addition-26.14.0-datapack.zip` 且状态 enabled 就行。
+   能看到 `file/Mcoo-Lights-addition-26.15.0-datapack.zip` 且状态 enabled 就行。
    没有的话手动启用：
 
    ```
-   /datapack enable "file/Mcoo-Lights-addition-26.14.0-datapack.zip"
+   /datapack enable "file/Mcoo-Lights-addition-26.15.0-datapack.zip"
    ```
 
 4. 检查控制台有没有 `Failed to load function airport:...`，有的话说明包没装完整。
@@ -46,13 +46,13 @@
 
 ### 方式 A：服务器统一下发（推荐）
 
-1. 把 `dist/Mcoo-Lights-addition-26.14.0-resourcepack.zip` 上传到能公网访问的地址（对象存储、GitHub Release、自己的 HTTP 服务器都行），拿到一个**直链**。
+1. 把 `dist/Mcoo-Lights-addition-26.15.0-resourcepack.zip` 上传到能公网访问的地址（对象存储、GitHub Release、自己的 HTTP 服务器都行），拿到一个**直链**。
 
 2. 修改服务器的 `server.properties`：
 
    ```properties
-   resource-pack=https://你的地址/Mcoo-Lights-addition-26.14.0-resourcepack.zip
-   resource-pack-sha1=b5d4cbd40de8d5e76b9c2aec5a87f2791f18a1f9
+   resource-pack=https://你的地址/Mcoo-Lights-addition-26.15.0-resourcepack.zip
+   resource-pack-sha1=bd9d1e032e45feac6d0f549094d1b9a69f4247d6
    resource-pack-prompt={"text":"原版灯光扩展（灯具模型）"}
    require-resource-pack=true
    ```
@@ -60,7 +60,7 @@
    - `resource-pack-sha1` 必须和 zip 的 SHA-1 **完全一致**（小写十六进制）。
      重新打包后它会变，要重新算：
      ```powershell
-     (Get-FileHash .\Mcoo-Lights-addition-26.14.0-resourcepack.zip -Algorithm SHA1).Hash.ToLower()
+     (Get-FileHash .\Mcoo-Lights-addition-26.15.0-resourcepack.zip -Algorithm SHA1).Hash.ToLower()
      ```
    - `require-resource-pack=true` 会踢掉拒绝资源包的玩家（保证所有人看到一致效果）；
      不想强制就设 `false`，但要公告让玩家自己装。
@@ -93,7 +93,7 @@
 2. 放进**平放在地面**的物品展示框（框朝上）
 3. 下一个 tick：框消失，原地出现灯
 4. 对着灯右键：灯消失，背包里回来纸 + 原展示框（普通框/发光框各自对应）
-5. 贴在**墙上**的框放 `机动车信号灯`：变成三色信号灯（外壳 + 红/黄/绿三色灯罩，**绿 10s → 黄闪 3s → 红 5s** 循环，贴墙、灯面朝外）
+5. 贴在**墙上**的框放 `机动车信号灯`：变成两轴交替信号灯（外壳 + 红/黄/绿三色灯罩，**20s 两相位**：Z 轴绿 7s + 黄闪 3s / X 轴红 10s，反之；贴墙、灯面朝外）
 6. **天花板朝下**的框放同名纸：不转换，框和纸都还在
 7. 换 `跑道端灯` 试一次四朝向：站在不同方向放，绿灯面朝你
 8. 右键回收信号灯：拿回纸 + 对应框；相邻两格各一盏时，回收一盏另一盏完好
@@ -106,4 +106,4 @@
 - **不能和同类包混装**：两个机场灯包会抢同一批纸名与实体标签（`airport_lamp` 等），只能启用一个。
 - **性能**：每 tick 只扫描"朝上且里面是纸"的展示框，正常服务器开销可以忽略。
 - **灯不是方块**：不能挖、没碰撞、不发光。回收只能右键。
-- 数据包/资源包版本号要一致（同一次构建产出），不要拿 26.7.0 的资源包配 26.14.0 的数据包。
+- 数据包/资源包版本号要一致（同一次构建产出），不要拿 26.7.0 的资源包配 26.15.0 的数据包。
