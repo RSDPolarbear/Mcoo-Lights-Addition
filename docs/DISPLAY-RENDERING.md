@@ -98,17 +98,18 @@ T = C − R_left · ( 0.5, −0.5, 0.5 )
 
 ## 4. 案例：信号灯四朝向参数
 
-26.13.0 起 `机动车信号灯`（原 `公路-机动车灯红`）是**全原版方块的混合方案**（见 `docs/HYBRID-LAMP.md`）：**4 个 `block_display`**，同格同角，全部靠 `translation` 推出，**不依赖资源包**；外壳长边收到 **1.0 格**，整灯不再伸出本格。26.15.0 起三只灯罩为红/黄/绿三色，并按 X 轴 / Z 轴反相做 20s 两相位交替。
+26.13.0 起 `机动车信号灯`（原 `公路-机动车灯红`）是**全原版方块的混合方案**（见 `docs/HYBRID-LAMP.md`）：**4 个 `block_display`**，同格同角，全部靠 `translation` 推出，**不依赖资源包**；外壳长边收到 **1.0 格**，整灯不再伸出本格。26.15.0 起三只灯罩为红/黄/绿三色，并按 X 轴 / Z 轴反相做 20s 两相位交替；26.16.0 起外壳高收到 0.375，四边距与灯罩间隙统一 0.0625。
 
 南向（`R = 单位`）规范布局的件心 `C_p` 与尺寸（面向灯面左→右 = 红 / 黄 / 绿）：
 
 | 件 | 外观 | `C_p` | `S` | 标签 |
 | :--- | :--- | :--- | :--- | :--- |
-| 外壳 | `minecraft:black_concrete` | (0.5, 0.5, 0.11375) | 1.0 × 0.45 × 0.1875 | `airport_sig_housing` |
-| 红灯罩 | `minecraft:red_concrete`（初始：X 轴 15 / Z 轴 2） | (0.15, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_red` |
+| 外壳 | `minecraft:black_concrete` | (0.5, 0.5, 0.11375) | 1.0 × 0.375 × 0.1875 | `airport_sig_housing` |
+| 红灯罩 | `minecraft:red_concrete`（初始：X 轴 15 / Z 轴 2） | (0.1875, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_red` |
 | 黄灯罩 | `minecraft:yellow_concrete`（初始 2） | (0.50, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_yellow` |
-| 绿灯罩 | `minecraft:lime_concrete`（初始：Z 轴 15 / X 轴 2） | (0.85, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_green` |
+| 绿灯罩 | `minecraft:lime_concrete`（初始：Z 轴 15 / X 轴 2） | (0.8125, 0.5, 0.255) | 0.25 × 0.25 × 0.115 | `airport_sig_lens` + `airport_sig_green` |
 
+> 四边距（左/右/下/上）与灯罩间隙均为 **0.0625（1px）**：外壳 16×6px、灯罩 4×4px。
 > 所有件另带轴向标签：Facing 2/3 → `airport_sig_axis_z`（南北向），Facing 4/5 → `airport_sig_axis_x`（东西向）。
 > 三色灯罩全部保留颜色，只切 `brightness`（亮 15 / 灭 2），不换 `block_state`；不再使用 CMD 玻璃罩对照版。
 
@@ -124,8 +125,8 @@ T = C − R_left · ( 0.5, −0.5, 0.5 )
 逐件 `translation` 由 `T = C_lamp(d) + R·(C_p − C_lamp(南) − S/2)` 算出（4 件全是 `block_display`），见 `docs/HYBRID-LAMP.md` §3.1.1。
 
 - **生成**：`python tools/proto_signal_block.py --write` 直接改写 `convert_now.mcfunction` 的信号灯段；**不要手改数值**。
-- **校验**：`python tools/check_transforms.py` 解析数据包文本，按上式独立重算四朝向包围盒（贴墙 0.02、**1.0**×0.45×**0.2925**、灯面朝外），并校验轴向标签与初始亮度（Z 轴绿 15 / X 轴红 15）。
-- 整灯包围盒：`x[0.0,1.0] y[0.275,0.725] z[0.02,0.3125]`（南向，1.0 × 0.45 × 0.2925）。
+- **校验**：`python tools/check_transforms.py` 解析数据包文本，按上式独立重算四朝向包围盒（贴墙 0.02、**1.0**×0.375×**0.2925**、灯面朝外），并校验轴向标签与初始亮度（Z 轴绿 15 / X 轴红 15）。
+- 整灯包围盒：`x[0.0,1.0] y[0.3125,0.6875] z[0.02,0.3125]`（南向，1.0 × 0.375 × 0.2925）；四边距 0.0625。
 
 **两轴交替（26.15.0）——`vehicle_signal_cycle.mcfunction`**
 

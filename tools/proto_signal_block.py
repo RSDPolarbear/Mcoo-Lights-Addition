@@ -31,7 +31,7 @@ END_MARK = "# 清空框里的物品"
 GAP = 0.02             # 灯背面距墙面（格）
 H = 0.1875             # 外壳厚度 = 3/16 格
 HOUSING_W = 1.0        # 外壳长边：整灯正好 1 格宽，不再伸出本格
-HOUSING_H = 0.45       # 外壳高
+HOUSING_H = 0.375      # 外壳高 = 6/16 格（灯罩 4px + 上下各 1px 边距）
 K = 0.5 - GAP - H / 2  # 灯心沿朝向轴的偏移 = 0.38625（单模型版实测 0.386）
 
 FRACING = {2: "北", 3: "南", 4: "西", 5: "东"}
@@ -57,11 +57,11 @@ LENS_CZ = LENS_BACK + LENS_SZ[2] / 2
 PIECES = [
     ("housing", "minecraft:black_concrete", (0.5, 0.5, C0[2]), (HOUSING_W, HOUSING_H, H),
      None, ("airport_sig_housing",), "airport_sig_housing"),
-    ("lens_red", "minecraft:red_concrete", (0.15, 0.5, LENS_CZ), LENS_SZ,
+    ("lens_red", "minecraft:red_concrete", (0.1875, 0.5, LENS_CZ), LENS_SZ,
      "red", ("airport_sig_lens", "airport_sig_red"), "airport_sig_red"),
     ("lens_yellow", "minecraft:yellow_concrete", (0.50, 0.5, LENS_CZ), LENS_SZ,
      "yellow", ("airport_sig_lens", "airport_sig_yellow"), "airport_sig_yellow"),
-    ("lens_green", "minecraft:lime_concrete", (0.85, 0.5, LENS_CZ), LENS_SZ,
+    ("lens_green", "minecraft:lime_concrete", (0.8125, 0.5, LENS_CZ), LENS_SZ,
      "green", ("airport_sig_lens", "airport_sig_green"), "airport_sig_green"),
 ]
 
@@ -158,8 +158,9 @@ def command(facing, piece, predicate, dx=0, dz=0, facing_tag=True):
 def function_block():
     """写入 convert_now.mcfunction 的信号灯段。"""
     out = [
-        "# ---- 机动车信号灯（全原版方块混合方案，26.15.0）----",
-        "# 4 个 block_display：黑外壳 1.0×0.45×0.1875 + 红/黄/绿三色灯罩（各 0.25×0.25×0.115，全原版方块）",
+        "# ---- 机动车信号灯（全原版方块混合方案，26.16.0）----",
+        "# 4 个 block_display：黑外壳 1.0×0.375×0.1875 + 红/黄/绿三色灯罩（各 0.25×0.25×0.115，全原版方块）",
+        "# 四边等距：外壳 16×6px，灯罩 4×4px，左右/上下边距与灯罩间隙均为 1px = 0.0625 格",
         "# 两轴交替：Facing 2/3 为 Z 轴（南北向），Facing 4/5 为 X 轴（东西向）；相位相反",
         "# 20s 两相位：Z 绿7s+黄3s / X 红10s，然后 X 绿7s+黄3s / Z 红10s；由 vehicle_signal_cycle 每 5 tick 驱动",
         "# 初始：Z 轴绿灯亮、X 轴红灯亮（相位 0）；灯罩保留颜色，只切 brightness 15/2",
@@ -215,10 +216,37 @@ def expected():
     return {facing: bbox(facing) for facing in (2, 3, 4, 5)}
 
 
+def margin_report():
+    """南向规范布局的四边边距与灯罩间隙（件表坐标）。"""
+    housing = next(p for p in PIECES if p[0] == "housing")
+    lenses = [p for p in PIECES if p[0].startswith("lens_")]
+    _, _, hcp, hsize, _, _, _ = housing
+    hx0, hx1 = hcp[0] - hsize[0] / 2, hcp[0] + hsize[0] / 2
+    hy0, hy1 = hcp[1] - hsize[1] / 2, hcp[1] + hsize[1] / 2
+    boxes = []
+    for piece in lenses:
+        _, _, cp, size, _, _, _ = piece
+        boxes.append((cp[0] - size[0] / 2, cp[0] + size[0] / 2,
+                      cp[1] - size[1] / 2, cp[1] + size[1] / 2))
+    boxes.sort(key=lambda b: b[0])
+    margins = (boxes[0][0] - hx0, hx1 - boxes[-1][1],
+               min(b[2] for b in boxes) - hy0, hy1 - max(b[3] for b in boxes))
+    gaps = [boxes[i + 1][0] - boxes[i][1] for i in range(len(boxes) - 1)]
+    return margins, gaps
+
+
 def check(quiet=False):
     errors = []
     if len(PIECES) != 4:
         errors.append(f"期望 4 件（外壳 + 红/黄/绿），实际 {len(PIECES)}")
+    margins, gaps = margin_report()
+    if max(margins) - min(margins) > 1e-9:
+        errors.append(f"四边边距不等宽：{margins}")
+    if any(abs(g - margins[0]) > 1e-9 for g in gaps):
+        errors.append(f"灯罩间隙 {gaps} 与边距 {margins[0]} 不等")
+    if not quiet:
+        print("四边边距（左/右/下/上）= " + " / ".join(f"{m:.4f}" for m in margins)
+              + "；灯罩间隙 = " + " / ".join(f"{g:.4f}" for g in gaps) + "（等宽）")
     for facing in (2, 3, 4, 5):
         lo, hi = bbox(facing)
         if facing == 2:
@@ -249,7 +277,7 @@ def check(quiet=False):
         for e in errors:
             print("ERROR", e)
         sys.exit(1)
-    print("四朝向：距墙 / 高度 / 长边 / 朝向全部通过（4 件：外壳 + 红/黄/绿）")
+    print("四朝向：距墙 / 高度 / 长边 / 朝向全部通过（4 件：外壳 + 红/黄/绿）；四边距等宽")
 
 
 OFFSET = {2: (3, -1), 3: (3, 1), 4: (2, 0), 5: (4, 0)}

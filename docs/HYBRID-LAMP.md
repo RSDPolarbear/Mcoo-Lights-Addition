@@ -1,6 +1,6 @@
 # 混合灯具方案（Hybrid Lamp）— 设计说明
 
-> 状态：**已实现（26.5.0；26.13.0 改名 + 收宽到 1.0 格；26.15.0 两轴交替 20s）**：`机动车信号灯`（原 `公路-机动车灯红`） = 4 个原版方块 `block_display`（外壳 + 红/黄/绿三色灯罩）+ 1 个交互箱，**整灯零资源包**；26.4.0 的 CMD 灯罩对照分支已在 26.14.0 移除。离线自检通过，实机已确认外观与两轴交替（`docs/evidence/2026-12-08-signal-concrete-lens.md`、`docs/evidence/2026-12-08-signal-width-1.md`、`docs/evidence/2026-12-08-vehicle-signal-cycle.md`、`docs/evidence/2026-12-08-vehicle-signal-axis-20s.md`）。
+> 状态：**已实现（26.5.0；26.13.0 改名 + 收宽到 1.0 格；26.15.0 两轴交替 20s；26.16.0 四边等距）**：`机动车信号灯`（原 `公路-机动车灯红`） = 4 个原版方块 `block_display`（外壳 + 红/黄/绿三色灯罩）+ 1 个交互箱，**整灯零资源包**；26.4.0 的 CMD 灯罩对照分支已在 26.14.0 移除。离线自检通过，实机已确认外观、两轴交替与四边等距（`docs/evidence/2026-12-08-signal-concrete-lens.md`、`docs/evidence/2026-12-08-signal-width-1.md`、`docs/evidence/2026-12-08-vehicle-signal-cycle.md`、`docs/evidence/2026-12-08-vehicle-signal-axis-20s.md`、`docs/evidence/2026-12-08-signal-margins.md`）。
 > 本文是方案说明，不是渲染契约；坐标/变换公式一律以 `docs/DISPLAY-RENDERING.md` 为准，档位分配以 `REQUIREMENTS.md` §6 为准。
 > 本文只在实现并通过实机验证后，才允许把结论回写到 `DISPLAY-RENDERING.md` / `REQUIREMENTS.md`。
 
@@ -144,6 +144,7 @@ T = C − R · ( 0.5, −0.5, 0.5 )          # 模型以原点为中心建模时
 6. ✅ 26.13.0：信号灯改名 `机动车信号灯`，外壳长边 1.1 → **1.0** 格、交互箱 1.2 → 1.0，四朝向公式不变。
 7. ✅ 26.14.0：三色灯罩（红/黄/绿）+ `vehicle_signal_cycle`；绿 10s → 黄闪 3s → 红 5s，18s 循环，全原版方块、全局同相。
 8. ✅ 26.15.0：两轴交替 20s——X 轴（Facing 4/5）/ Z 轴（Facing 2/3）反相，绿 7s + 黄闪 3s + 红 10s；不再四向同时绿。
+9. ✅ 26.16.0：四边等距——外壳 1.0 × 0.375、灯罩 0.25，四边距/灯罩间隙统一 0.0625（1px）。
 
 ## 8. 待决策 / 风险
 

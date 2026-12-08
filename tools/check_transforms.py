@@ -11,7 +11,7 @@
      三只灯罩都带公共标签 airport_sig_lens，四件都带对应轴向标签；
   2. 每条 translation / left_rotation / scale 与 tools/proto_signal_block.py 的公式结果一致（容差 1e-4）；
   3. 按 DISPLAY-RENDERING.md §2.1 用**解析出来的数值**重算包围盒：
-     灯面朝外、背面距墙 0.005~0.06、高度 0.45、长边 1.0。
+     灯面朝外、背面距墙 0.005~0.06、高度 0.375、长边 1.0（四边距 0.0625 等宽由 proto 自检保证）。
 
 说明：期望值只从公式取（proto_signal_block 是唯一常数源），包围盒从**数据包文本**重算，两者互相独立。
 """
