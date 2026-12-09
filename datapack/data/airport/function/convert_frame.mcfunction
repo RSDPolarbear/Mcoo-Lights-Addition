@@ -44,3 +44,6 @@ execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",c
 
 execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"白色直升机坪灯"}}} run function airport:convert_helipad_white
 execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"白色直升机坪灯"}}}} run function airport:convert_helipad_white
+
+execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"探照灯"}}} run function airport:convert_search
+execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"探照灯"}}}} run function airport:convert_search

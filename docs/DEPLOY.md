@@ -7,15 +7,15 @@
 - **数据包**：放服务器（决定"放纸变灯 / 右键回收"的逻辑，**唯一必需**的一侧）
 - **资源包**：**26.22.0 起停止更新**，仅保留历史资产。26.8.0 起全部灯具都用原版方块拼装，**不装也能正常显示**；只有旧存档里 26.8.0 之前摆下的旧灯才需要它
 
-发布校验：`datapack-sha1=baa8d3c85966f45ca3c5b66ad36e789611feb177`（26.24.2 数据包）
-发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2
+发布校验：`datapack-sha1=16c44866d03823929e3ecbf124060c39637e4b92`（26.25.0 数据包）
+发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2 （26.25.0 尚未发布）
 
 ## 1. 数据包（服务端）
 
-1. 把 `dist/Mcoo-Lights-addition-26.24.2-datapack.zip` 上传到服务器的**主世界**目录：
+1. 把 `dist/Mcoo-Lights-addition-26.25.0-datapack.zip` 上传到服务器的**主世界**目录：
 
    ```
-   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.24.2-datapack.zip
+   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.25.0-datapack.zip
    ```
 
    （直接放 zip 即可，不用解压。服务器用的是哪个世界目录，就放哪个。）
@@ -32,11 +32,11 @@
    /datapack list
    ```
 
-   能看到 `file/Mcoo-Lights-addition-26.24.2-datapack.zip` 且状态 enabled 就行。
+   能看到 `file/Mcoo-Lights-addition-26.25.0-datapack.zip` 且状态 enabled 就行。
    没有的话手动启用：
 
    ```
-   /datapack enable "file/Mcoo-Lights-addition-26.24.2-datapack.zip"
+   /datapack enable "file/Mcoo-Lights-addition-26.25.0-datapack.zip"
    ```
 
 4. 检查控制台有没有 `Failed to load function airport:...`，有的话说明包没装完整。
@@ -117,6 +117,7 @@
 11. 换 `跑道端灯` 试一次四朝向：站在不同方向放，绿灯面朝你
 12. 右键回收信号灯：拿回纸 + 对应框；相邻两格各一盏时，回收一盏另一盏完好
 13. （可选）装了客户端模组 `mcoo_lights`：PAPI 灯 4 个灯头按**你自己**的视线高度变红白；两个玩家站在不同高度看同一台 PAPI，各自看到不同组合；日志里出现 `Mcoo Lights Client 已加载`
+14. 平放在地面的框放 `探照灯`：变成底座 + 立柱 + 斜向上的灯鼓 + 黄灯罩；灯面朝你放下时看的方向（16 档），每 2 tick 沿灯面喷一条约 11 格的暖白粒子光束；右键回收返还纸 + 框
 
 ## 6. 注意事项
 
