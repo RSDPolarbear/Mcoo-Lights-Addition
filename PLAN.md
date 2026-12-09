@@ -256,3 +256,4 @@
 | 6066-16-09 | `docs/evidence/6066-16-09-interaction-box.md` | 66.64.1 点击箱收紧：三种旧尺寸实测、interaction 命中盒以实体位置为中心、新尺寸表、实机 Pos/尺寸/4 例回收、take_signal 半径修正 |
 | 6066-16-09 | `docs/evidence/6066-16-09-searchlight-panel.md` | 66.66.0 探照灯 HiOre 控制面板：mixin 入口、trigger 协议、动作 id、可选依赖/反射、实机按钮验证 + 截图 |\n| 6066-16-09 | `docs/evidence/6066-16-09-searchlight-pitch.md` | 66.66.0 探照灯俯仰三档：48 姿态、后盖箱、`search_apply_pose` 集中落变换、回收/老灯兼容实机数据、下压截图 |\n| 6066-16-09 | `docs/evidence/6066-16-09-searchlight-custom-pipeline.md` | 探照灯自建无雾 `position_color` 管线实机可用：自带 shader + `MATRICES_PROJECTION` + 客户端 init 登记；根因 **66.6 reverse-Z**（`GREATER_THAN_OR_EQUAL`）；A/B 对照与截图 |
 | — | `docs/evidence/README.md` | 证据目录约定与命名规则 |
+| 2026-12-10 | `docs/evidence/2026-12-10-searchlight-beam-config.md` | 26.26.0 探照灯：俯仰 7 档 ±45°（角度标签、112 套、旧标签迁移）、HiOre 六行面板、射程 10–100 无极 + 张角 15/30/45/60° 按灯存客户端配置（默认 50/45）、修客户端潜行判定与 search_pickup 误删 |

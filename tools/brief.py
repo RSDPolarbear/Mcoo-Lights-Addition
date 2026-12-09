@@ -120,7 +120,7 @@ def main():
     except OSError:
         print("测试服: 25566 未监听（可能需要启动）")
 
-    print("下一步: 26.24.2 已发布（tag + Release，点击箱底面锚定修复）；等用户 F3+B 确认")
+    print("下一步: 26.26.0 待发版；主任务 = 清理 config/mcoo_lights_beam.txt 残留条目（见 NEW-SESSION §2 任务 1）")
     print("详细交接: docs/NEW-SESSION.md §0–§3；状态历史: PLAN.md §5/§6")
 
 
