@@ -83,7 +83,7 @@ src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
   client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）
   ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别、反射打开屏幕
-  ui/SearchlightPanelScreen.java   HiOre 控制面板（开/关、转向±、俯仰三档、状态标签）
+  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 旋转并排 / 俯仰三档 / 完成）
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
   mixin/DisplayEntityRenderStateMixin.java  给展示实体渲染状态挂光束参数
@@ -103,6 +103,8 @@ docs/SEARCHLIGHT-PANEL.md          探照灯 HiOre 控制面板契约（入口 /
 ```
 
 **可选依赖 HiOre**（Java 25，LGPL-3.0）：`client/build.gradle` 用 `compileOnly` 引它（默认取客户端
-mods 目录的 `hiore-*.jar`，可用 `-Phiore_jar=<path>` 覆盖）；`fabric.mod.json` 用 `suggests` 声明。
-没装 HiOre 时模组照常工作（面板入口跳过）。屏幕类只能**反射**实例化——本模组编译到 class 65，
-HiOre 是 class 69，直接 `new` 会在类加载阶段出问题；新加 UI 代码照此办理。
+mods 目录的 `hiore-*.jar`，可用 `-Phiore_jar=<path>` 覆盖）；`fabric.mod.json` 用 `suggests` 声明
+（面板需要 **≥ 26.52.57**，用到 `OreBox`）。没装或版本太低时 `SearchlightUi` 不打开面板，模组其余
+功能照常。屏幕类只能**反射**实例化——本模组编译到 class 65，HiOre 是 class 69，直接 `new` 会在类加载
+阶段出问题；新加 UI 代码照此办理。**面板用低层 widget API**（`SceneModel` 公开构造器 + `OreBox` +
+`OreButton.style().width(...)`），不要用 `SceneBuilder` 的 `row()` 放动作按钮（宽度会塌成 0）。
