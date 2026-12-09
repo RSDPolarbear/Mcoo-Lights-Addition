@@ -48,6 +48,36 @@
 客户端**零改动**：`client/SearchlightCone` 的光束方向一直取灯罩 `left_rotation` 的局部 −Z，
 俯仰改了几何，光束自动跟着低头（自建无雾管线 + `DisplayCullingMixin` 不变）。
 
+## 实测发现并修复的两个 bug（2026-12-09 深夜，用户实机反馈）
+
+**现象**：① 灯收回之后，后盖（俯仰）箱不消失；② 旋转几次后，俯仰箱不跟着后盖走（停在原地）。
+
+**根因**：`search_apply_pose` 里用 `tp @e[tag=airport_search_pitch,sort=nearest,limit=1,distance=..0.95]`
+找本灯的俯仰箱，但俯仰箱离方块角最远 **~0.996**（dir_7/pitch_0、dir_11 等）。转到这些姿态时
+`tp` 找不到箱子 → 箱子停在旧姿态的位置；之后 `search_pickup_at` 按**当前**姿态偏移精确删，
+自然删不到那个停在旧位置的箱子 → 收走灯后箱子里留下。
+
+**修复**：
+- `search_apply_pose`：`distance=..0.95` → **`..1.1`**（本灯箱子 ≤0.996，相邻灯的箱子最近 ~1.23，
+  1.1 既能找到自己的、又够不到邻居的）；
+- `search_pickup_at`：姿态偏移精确删之后加一条兜底 `kill @e[tag=airport_search_pitch,distance=..1.1]`，
+  旧姿态遗留的箱子也能一起清掉。
+
+**验证**（临时脚本 `test_pitch_track.py`，逐姿态比对生成器算出的箱位）：
+
+```text
+OK place:      dir_0 pitch_0 box=(0.5000,0.2522,0.2283)
+OK rotate x1..x16：dir_0→dir_15→dir_0，每档 box 与 want 完全一致（err=0.0000）
+OK pitch x1..x3：pitch_0→1→2→0，box=(0.5,0.325,0.2188)/(0.5,0.3978,0.2283)/(0.5,0.2522,0.2283)
+boxes left after pickup: (none)
+```
+
+清理历史遗留箱子（灯已不在、箱子还在）的一次性命令：
+
+```text
+execute as @e[type=minecraft:interaction,tag=airport_search_pitch] at @s align xyz unless entity @e[type=minecraft:block_display,tag=airport_light_search,distance=..0.05] run kill @s
+```
+
 ## 复现命令
 
 ```text

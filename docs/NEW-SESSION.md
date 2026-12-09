@@ -152,7 +152,7 @@ python rcon.py "list"        # 玩家/RCON 探活
 31. **全灯回收统一为「潜行 + 右键」**（26.25.0 起，D43）：`take_lamp_step` 里信号/普通/探照灯三条路径都加了 `predicate airport:is_sneaking`；普通右键点普通灯**什么都不做**（探照灯普通右键是开关/转向）。改回收逻辑时别把 predicate 漏掉。
 32. **26.2 的深度是 reverse-Z**：`DepthStencilState.DEFAULT` = `GREATER_THAN_OR_EQUAL` + 写深度。自建管线里写 `LESS_THAN_OR_EQUAL` 会让整个几何被深度测试丢掉（探照灯"只有灯内可见"的真正原因，2026-12-09 踩了 4 轮）。
 33. **自建 `RenderPipeline` 必须登记**：`ShaderManager` 只给 `RenderPipelines.getStaticPipelines()`（即 `PIPELINES_BY_LOCATION`）里的管线 `precompilePipeline`；运行时 `build()` 不 `register()` 的管线没有 program，`submitCustomGeometry` 照常提交但屏幕空白。在客户端 init 用 `@Invoker("register")` 登记，且要早于首次资源重载。同理 `RenderType.create` 是包私有，用 `@Invoker` 打开。
-34. **探照灯姿态要按「档位 × 俯仰」成对处理**（26.26.0，D47）：`airport_dir_*` 和 `airport_pitch_*` 是两个独立标签，落变换集中在 `search_apply_pose`（48 分支），`search_rotate_at` / `search_pitch_at` 只写 target；**别在旋转/俯仰函数里各写一份变换表**，否则两份会漂移。俯仰箱位置随姿态变（后盖会转），必须在 `search_apply_pose` 里 `tp`；回收用 `search_pickup_at` 按姿态偏移精确删，别用大半径（相邻灯 1 格）。老灯没有 `airport_pitch_*`，转向前先补 `airport_pitch_0`。
+34. **探照灯姿态要按「档位 × 俯仰」成对处理**（26.26.0，D47）：`airport_dir_*` 和 `airport_pitch_*` 是两个独立标签，落变换集中在 `search_apply_pose`（48 分支），`search_rotate_at` / `search_pitch_at` 只写 target；**别在旋转/俯仰函数里各写一份变换表**，否则两份会漂移。俯仰箱位置随姿态变（后盖会转），必须在 `search_apply_pose` 里 `tp`；**选箱半径要 ≥1.1**——箱子离方块角最远 ~0.996，用 0.95 会在 dir_7/11 这类姿态找不到箱子（箱子停在原地、之后回收也删不掉）；回收用 `search_pickup_at` 按姿态偏移精确删 + `distance=..1.1` 兜底。老灯没有 `airport_pitch_*`，转向前先补 `airport_pitch_0`。
 
 ## 7. 近期改动（26.13 → 26.24）
 

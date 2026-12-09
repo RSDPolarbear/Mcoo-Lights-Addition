@@ -50,3 +50,4 @@ execute if entity @s[tag=airport_dir_14,tag=airport_pitch_2] positioned ~0.3079 
 execute if entity @s[tag=airport_dir_15,tag=airport_pitch_0] positioned ~0.396 ~0.2522 ~0.249 run kill @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..0.05]
 execute if entity @s[tag=airport_dir_15,tag=airport_pitch_1] positioned ~0.3924 ~0.325 ~0.2402 run kill @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..0.05]
 execute if entity @s[tag=airport_dir_15,tag=airport_pitch_2] positioned ~0.396 ~0.3978 ~0.249 run kill @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..0.05]
+kill @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..1.1]

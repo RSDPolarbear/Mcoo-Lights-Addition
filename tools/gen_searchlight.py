@@ -251,9 +251,11 @@ def apply_pose_lines():
                 out.append(f"execute if entity @s[{cond}] as @e[tag={tag},distance=..0.2,limit=1] "
                            f"run data merge entity @s {transform_body(d, p, PIECES[idx])}")
             bx, by, bz = pitch_box_offset(d, p)
+            # 半径 1.1：本灯俯仰箱离方块角最远 ~0.996，相邻灯的箱子最近 ~1.23，
+            # 0.95 会在某些姿态（如 dir_7）找不到箱子 → 箱子不跟随后盖走（2026-12-09 修）。
             out.append(f"execute if entity @s[{cond}] at @s run tp "
                        f"@e[type=minecraft:interaction,tag=airport_search_pitch,"
-                       f"sort=nearest,limit=1,distance=..0.95] ~{fnum(bx)} ~{fnum(by)} ~{fnum(bz)}")
+                       f"sort=nearest,limit=1,distance=..1.1] ~{fnum(bx)} ~{fnum(by)} ~{fnum(bz)}")
     for d in range(DIR_COUNT):
         out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_dir_{d}")
     for p, _name, _deg in PITCHES:
@@ -327,6 +329,8 @@ def pickup_at_lines():
             out.append(f"execute if entity @s[tag=airport_dir_{d},tag=airport_pitch_{p}] "
                        f"positioned ~{fnum(bx)} ~{fnum(by)} ~{fnum(bz)} run kill "
                        f"@e[type=minecraft:interaction,tag=airport_search_pitch,distance=..0.05]")
+    # 兜底：万一俯仰箱停在旧姿态（历史 bug），本灯箱子一定在方块角 1.1 内，一起清掉
+    out.append("kill @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..1.1]")
     return out
 
 
