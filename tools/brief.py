@@ -113,7 +113,7 @@ def main():
     except OSError:
         print("测试服: 25566 未监听（可能需要启动）")
 
-    print("下一步: 26.24.1 已发布（tag v26.24.1 + Release）并验收完毕；等用户下一个方向")
+    print("下一步: 26.24.2 点击箱底面锚定已落地；等用户 F3+B 确认后发布")
     print("详细交接: docs/NEW-SESSION.md §0–§3；状态历史: PLAN.md §5/§6")
 
 

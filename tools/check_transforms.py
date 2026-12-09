@@ -626,13 +626,14 @@ def check_crossing():
           "包围盒 1.0×0.375×0.2925；4 个 1.0×1.0 交互箱")
 
 
+# (width, height, 箱底 y, 生成器模块)；Minecraft 实体 bbox 以位置为**底面中心**，所以 interaction 的 y = 箱底
 WALL_INTERACT = {
-    "airport_signal_interact": (1.0, 0.5, proto),        # 13 机动车
-    "airport_ped_interact": (0.5, 0.75, pedestrian),     # 19 行人
-    "airport_warn_interact": (0.5, 0.5, warn),           # 20 黄闪
-    "airport_block_interact": (0.5, 0.75, block),        # 21 A型
-    "airport_entry_interact": (0.5, 1.0, entry),         # 22 B型
-    "airport_cross_interact": (1.0, 0.5, cross),         # 24 道口
+    "airport_signal_interact": (1.0, 0.395, 0.3025, proto),      # 13 机动车
+    "airport_ped_interact": (0.395, 0.7075, 0.14625, pedestrian),  # 19 行人
+    "airport_warn_interact": (0.395, 0.395, 0.3025, warn),       # 20 黄闪
+    "airport_block_interact": (0.395, 0.7075, 0.14625, block),   # 21 A型
+    "airport_entry_interact": (0.395, 1.0, 0.0, entry),          # 22 B型
+    "airport_cross_interact": (1.0, 0.395, 0.3025, cross),       # 24 道口
 }
 
 
@@ -650,7 +651,7 @@ def check_interaction_boxes():
         tag = next((t for t in WALL_INTERACT if f'"{t}"' in line), None)
         if not tag:
             continue
-        want_w, want_h, mod = WALL_INTERACT[tag]
+        want_w, want_h, want_bottom, mod = WALL_INTERACT[tag]
         if "Facing:" not in line:
             errors.append(f"{tag} (line {lineno}): 缺 Facing，无法按朝向定位")
             continue
@@ -664,12 +665,13 @@ def check_interaction_boxes():
             errors.append(f"{tag} (line {lineno}): 解析不到 interaction 相对坐标")
             continue
         pos = tuple(float(x) for x in m.groups())
-        exp = tuple(round(v, 4) for v in proto.interaction_center(facing, (0.5, 0.5, proto.BODY_CZ)))
+        ex, ez = proto.interaction_center(facing)
+        exp = (round(ex, 4), round(want_bottom, 4), round(ez, 4))
         if not close(pos, exp):
-            errors.append(f"{tag} Facing {facing} (line {lineno}): 中心 {pos} != {exp}")
+            errors.append(f"{tag} Facing {facing} (line {lineno}): 位置 {pos} != {exp}（y 应为箱底）")
         lo, hi = mod.bbox(facing)
-        bmin = (pos[0] - gw / 2, pos[1] - gh / 2, pos[2] - gw / 2)
-        bmax = (pos[0] + gw / 2, pos[1] + gh / 2, pos[2] + gw / 2)
+        bmin = (pos[0] - gw / 2, pos[1], pos[2] - gw / 2)
+        bmax = (pos[0] + gw / 2, pos[1] + gh, pos[2] + gw / 2)
         for i in range(3):
             if bmin[i] > lo[i] + TOL or bmax[i] < hi[i] - TOL:
                 errors.append(f"{tag} Facing {facing}: 点击箱盖不住灯体 axis{i} "
@@ -683,7 +685,7 @@ def check_interaction_boxes():
         for e in errors:
             print("ERROR", e)
         sys.exit(1)
-    print("墙面灯点击箱：6 种 × 4 朝向，尺寸 / 中心（BODY_CZ）/ 完整包住灯体 全部通过")
+    print("墙面灯点击箱：6 种 × 4 朝向，尺寸 / 位置（箱底 + 灯体深度中心）/ 完整包住灯体 全部通过")
 
 
 if __name__ == "__main__":

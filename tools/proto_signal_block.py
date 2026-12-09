@@ -107,14 +107,23 @@ def c_lamp(facing):
     return (0.5 - K * d[0], 0.5 - K * d[1], 0.5 - K * d[2])
 
 
-def interaction_center(facing, cp):
-    """interaction 实体位置 = 点击箱中心；给南向规范件心，返回该朝向的世界坐标。
+def interaction_center(facing, cp=(0.5, 0.5, BODY_CZ)):
+    """interaction 实体的**水平中心**（x/z）；y 不用这里——命中盒以实体位置为底面中心。
 
-    点击箱是轴对齐立方体（width 同时作用于 x/z），必须跟着灯的朝向挪到贴墙那一侧，
+    点击箱是轴对齐方柱（width 同时作用于 x/z），水平中心必须跟着灯的朝向挪到贴墙那一侧，
     否则箱子会凸出到灯前的空气里（用户 2026-12-09 反馈容易误触）。
     """
     r = qmat(QUAT[facing])
-    return add(c_lamp(facing), mv(r, sub(cp, C0)))
+    c = add(c_lamp(facing), mv(r, sub(cp, C0)))
+    return c[0], c[2]
+
+
+# 点击箱（26.24.2 起）：Minecraft 实体的 bbox 以位置为**底面中心**，
+# 所以 interaction 的 y 要给"箱底"，不是"箱心"——之前按箱心写，整箱整体高了半个箱高（用户 2026-12-09 反馈"靠上"）。
+# 13 号灯体 y 0.3125~0.6875 → 箱底 0.3025、箱高 0.395、宽 1.0（灯体正好 1.0 宽）
+BOX_W = 1.0
+BOX_H = 0.395
+BOX_BOTTOM = 0.3025
 
 
 def placement(facing, piece):
@@ -197,12 +206,12 @@ def function_block():
         "# 来源框类型记在交互箱上（一盏灯只有一个交互箱），回收时返还对应框；位置随朝向翻",
     ]
     for facing in (2, 3, 4, 5):
-        cx, cy, cz = interaction_center(facing, (0.5, 0.5, BODY_CZ))
+        cx, cz = interaction_center(facing)
         for src in ("glow", "plain"):
             out.append(
                 f'execute if entity @s[tag=airport_signal_v1,nbt={{Facing:{facing}b}},tag=airport_src_{src}] '
                 f"align xyz run summon minecraft:interaction "
-                f"~{fnum(cx)} ~{fnum(cy)} ~{fnum(cz)} {{width:1.0f,height:0.5f,response:1b,"
+                f"~{fnum(cx)} ~{fnum(BOX_BOTTOM)} ~{fnum(cz)} {{width:{f1(BOX_W)},height:{f1(BOX_H)},response:1b,"
                 f'Tags:["airport_lamp","airport_signal_interact","airport_src_{src}"]}}')
     out += [""]
     return out

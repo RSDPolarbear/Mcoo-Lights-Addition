@@ -281,7 +281,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 
 - 四边距与中间灯罩间隙都是 **0.0625（1px）**；整灯包围盒 **0.375 × 0.6875 × 0.2925**，贴墙 0.02。
 - 四朝向：Facing 2/3 → `airport_ped_axis_z`（Z 向），Facing 4/5 → `airport_ped_axis_x`（X 向）；件绕 `(0.5,0.5)` 转 90° 整数倍，`T = C_lamp(d) + R·(C_p − C_lamp(南) − S/2)`。
-- 交互箱：**0.5 × 0.75**，中心在灯体深度中心（`z≈0.166` 贴墙侧，不再是格子中心），带 `airport_ped_interact`；`convert_now` 的普通 0.5 高全局小箱跳过 `airport_kind_pedestrian`，避免两个箱叠加。
+- 交互箱：**0.395 × 0.7075**，y 取**箱底 0.14625**（实体 bbox 以位置为底面中心）、水平中心在灯体深度（`z≈0.166` 贴墙侧），带 `airport_ped_interact`；`convert_now` 的普通 0.5 高全局小箱跳过 `airport_kind_pedestrian`，避免两个箱叠加。
 - 回收走普通灯路径：3 件都在方块角，0.2 格；纸按 `airport_light_pedestrian` 返还，框按 `airport_body` + `airport_src_*` 返还。
 
 **与机动车灯同相（26.17.1 修正；26.17.0 反相是错的）——`signal_clock` + `pedestrian_signal_cycle`**
@@ -304,7 +304,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 
 - 四边距都是 **0.0625（1px）**；整灯包围盒 **0.375 × 0.375 × 0.2925**，贴墙 0.02。
 - 四朝向：件绕 `(0.5,0.5)` 转 90° 整数倍，`T = C_lamp(d) + R·(C_p − C_lamp(南) − S/2)`；没有轴向标签（闪烁全局同相，不分轴）。
-- 交互箱：**0.5 × 0.5**，中心在灯体深度中心（`z≈0.166` 贴墙侧，不再是格子中心），带 `airport_warn_interact`；`convert_now` 的普通 0.5 高全局小箱跳过 `airport_kind_warning`，避免两个箱叠加。
+- 交互箱：**0.395 × 0.395**，y 取**箱底 0.3025**（实体 bbox 以位置为底面中心）、水平中心在灯体深度（`z≈0.166` 贴墙侧），带 `airport_warn_interact`；`convert_now` 的普通 0.5 高全局小箱跳过 `airport_kind_warning`，避免两个箱叠加。
 - 回收走普通灯路径：2 件都在方块角，0.2 格；纸按 `airport_light_warning` 返还，框按 `airport_body` + `airport_src_*` 返还。
 
 **1 Hz 常闪——`warning_blink`**
@@ -325,7 +325,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 
 - 包围盒 **0.375 × 0.6875 × 0.2925**，贴墙 0.02，四边距/间隙 0.0625。
 - 外壳是**每盏灯唯一的控制器**：带 `airport_block_dir_n/s/w/e`（Facing 2/3/4/5），`block_signal_update` 用 `as @e[tag=airport_block_house] at @s` 逐盏进 `block_signal_state`。
-- 交互箱 **0.5×0.75**（`airport_block_interact`，中心在灯体深度中心），普通 0.5 高小箱跳过 `airport_kind_block`。
+- 交互箱 **0.395×0.7075**（`airport_block_interact`，y 取箱底 0.14625、水平中心在灯体深度），普通 0.5 高小箱跳过 `airport_kind_block`。
 
 **占用检测（自动闭塞）**
 
@@ -359,7 +359,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 - 外壳正好 1 格高（y 0..1），灯罩中心 0.1875 / 0.5 / 0.8125，四边距/间隙 0.0625；包围盒 **0.375 × 1.0 × 0.2925**，贴墙 0.02。
 - 状态 `#es`：0 绿 / 1 红 / 2 黄；`entry_signal_state` 先查本区段（0..48），本区段空才查预告区段（48..96），最后按状态只点亮一只灯罩（9 条 merge）。
 - 检测盒与 21 号同宽同高（左右各 1 格、下 1 上 1），预告段盒子起点再往前 48 格：Facing 2 `positioned ~-1 ~-1 ~48`、3 `~-1 ~-1 ~-96`、4 `~48 ~-1 ~-1`、5 `~-96 ~-1 ~-1`。
-- 交互箱 **0.5×1.0**（中心在灯体深度中心）；普通 0.5 高小箱跳过 `airport_kind_entry`。
+- 交互箱 **0.395×1.0**（y 取箱底 0、水平中心在灯体深度）；普通 0.5 高小箱跳过 `airport_kind_entry`。
 
 **探测铁轨优先（26.23.0）**
 
@@ -379,7 +379,7 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 
 - 四边距 **0.0625**（与 13 号同一套板式），但左右**灯距 0.375**（大间隔，像真道口双红灯板）；整灯包围盒 **1.0 × 0.375 × 0.2925**，贴墙 0.02。
 - 外壳是每盏灯唯一的控制器：带 `airport_cross_axis_x`（Facing 2/3，灯板长边沿 X）或 `airport_cross_axis_z`（Facing 4/5），`crossing_update` 用 `as @e[tag=airport_cross_house] at @s` 逐盏进 `crossing_state`。
-- 交互箱 **1.0 × 0.5**，中心在灯体深度中心，带 `airport_cross_interact`；普通 0.5 高小箱跳过 `airport_kind_crossing`。
+- 交互箱 **1.0 × 0.395**，y 取箱底 0.3025、水平中心在灯体深度，带 `airport_cross_interact`；普通 0.5 高小箱跳过 `airport_kind_crossing`。
 
 **左右距离检测（不用探测铁轨）**
 
@@ -430,11 +430,11 @@ PAPI = 1 台龙门架 + 4 个可切换颜色的灯头，全部原版方块。
 - 灯越宽越不能用大半径：信号灯 26.13.0 起正好 1.0 格，仍按 0.1 格删，避免误伤同格另一面墙的信号灯。
 - 交互箱（`interaction`）与灯的对应关系：
   - 普通灯：格子中心 0.5×0.5（贴地，y 0~0.5；用户确认不动）；
-  - 信号灯：**1.0×0.5**，中心在灯体深度中心（`BODY_CZ`），带 `airport_signal_interact` 标签；**来源框类型（普通/发光）记在交互箱上**，回收时分流（26.24.1 起框型判断半径放到 1.2，避免箱子挪位后漏判）；
-  - 人行横道灯：**0.5×0.75** 贴合箱（中心在灯体深度中心），带 `airport_ped_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_pedestrian`，来源框类型记在灯体 `airport_src_*` 上；
-  - 黄闪警示灯：**0.5×0.5** 贴合箱（中心在灯体深度中心），带 `airport_warn_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_warning`，来源框类型记在灯体 `airport_src_*` 上；
-  - A型区段信号机：**0.5×0.75** 贴合箱（中心在灯体深度中心），带 `airport_block_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_block`，来源框类型记在灯体 `airport_src_*` 上；
-  - B型区段信号机：**0.5×1.0** 贴合箱（中心在灯体深度中心），带 `airport_entry_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_entry`，来源框类型记在灯体 `airport_src_*` 上。
+  - 信号灯：**1.0×0.395**，y 取箱底 0.3025、水平中心在灯体深度（`BODY_CZ`），带 `airport_signal_interact` 标签；**来源框类型（普通/发光）记在交互箱上**，回收时分流（26.24.1 起框型判断半径放到 1.2，避免箱子挪位后漏判）；
+  - 人行横道灯：**0.395×0.7075** 贴合箱（箱底 0.14625），带 `airport_ped_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_pedestrian`，来源框类型记在灯体 `airport_src_*` 上；
+  - 黄闪警示灯：**0.395×0.395** 贴合箱（箱底 0.3025），带 `airport_warn_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_warning`，来源框类型记在灯体 `airport_src_*` 上；
+  - A型区段信号机：**0.395×0.7075** 贴合箱（箱底 0.14625），带 `airport_block_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_block`，来源框类型记在灯体 `airport_src_*` 上；
+  - B型区段信号机：**0.395×1.0** 贴合箱（箱底 0），带 `airport_entry_interact` 标签；普通 0.5 高小箱跳过 `airport_kind_entry`，来源框类型记在灯体 `airport_src_*` 上。
 
 ---
 
