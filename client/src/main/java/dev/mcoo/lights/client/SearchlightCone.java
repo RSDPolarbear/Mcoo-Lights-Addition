@@ -63,10 +63,10 @@ public final class SearchlightCone {
 
     private static final int SEGMENTS = 32;
     private static final float BEAM_START = -0.50f;
-    /** 射程（格，灯罩前表面到远端圆环），面板可调 10..100。 */
-    private static volatile float beamLength = 30.0f;
-    /** 张角（外锥全角，度），面板可调 15/30/45/60。 */
-    private static volatile float coneAngleDeg = 15.0f;
+    /** 射程（格，灯罩前表面到远端圆环），默认 50，面板可调 10..100。 */
+    private static volatile float beamLength = 50.0f;
+    /** 张角（外锥全角，度），默认 45，面板可调 15/30/45/60。 */
+    private static volatile float coneAngleDeg = 45.0f;
     /** 远端圆环半径 = tan(半角) ×（射程 + 顶点后缩量）。 */
     private static float outerRadius() {
         return (float) (Math.tan(Math.toRadians(coneAngleDeg * 0.5f)) * (beamLength + Math.abs(BEAM_START)));
