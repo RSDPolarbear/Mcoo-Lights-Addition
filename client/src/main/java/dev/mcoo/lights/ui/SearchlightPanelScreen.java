@@ -40,14 +40,18 @@ public final class SearchlightPanelScreen extends Screen {
     @Override
     protected void init() {
         readLampState();
+        SceneBuilder powerRow = SceneBuilder.column()
+                .label("电源")
+                .toggle(lampOn, value -> trigger(ACTION_TOGGLE));
+        // 注意：HiOre 的 SceneBuilder button 在 row 里宽度会塌成 0（试过 row/group/固定尺寸容器
+        // /surface 包裹都不行），所以旋转按钮暂时竖排；要并排得用低层 OreWidget 自绘一行。
         SceneBuilder scene = SceneBuilder.create(SceneSize.MEDIUM)
                 .label("当前俯仰：" + pitchText)
-                .label("电源")
-                .toggle(lampOn, value -> trigger(ACTION_TOGGLE))
-                .button("水平转向 +22.5°", ButtonVariant.SECONDARY, ControlSize.MD,
-                        () -> trigger(ACTION_ROTATE_CW))
-                .button("水平转向 -22.5°", ButtonVariant.SECONDARY, ControlSize.MD,
+                .row(powerRow)
+                .button("逆时针旋转", ButtonVariant.SECONDARY, ControlSize.MD,
                         () -> trigger(ACTION_ROTATE_CCW))
+                .button("顺时针旋转", ButtonVariant.SECONDARY, ControlSize.MD,
+                        () -> trigger(ACTION_ROTATE_CW))
                 .button("俯仰：上仰 15°", ButtonVariant.SECONDARY, ControlSize.MD,
                         () -> trigger(ACTION_PITCH_UP))
                 .button("俯仰：持平", ButtonVariant.SECONDARY, ControlSize.MD,
