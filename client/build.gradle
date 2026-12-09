@@ -32,7 +32,10 @@ java {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
-    options.release = 25
+    // 编译目标用 21：Mixin 0.8.7 只支持到 class 版本 65（JAVA_21），
+    // 用 25（class 69）会在启动日志里刷 “Class version 69 ... higher than ...” 警告。
+    // 工具链仍是 JDK 25，运行环境不受影响。
+    options.release = 21
 }
 
 jar {
