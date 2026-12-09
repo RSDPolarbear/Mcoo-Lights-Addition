@@ -42,6 +42,9 @@
 （`SizeToken.TAB_HEIGHT_LG.value()`）——HiOre 的 `OreToggle.renderBackground` 按 28 居中绘制
 （`x = bounds.x + (width - 28) / 2`），控件比 28 宽会导致开关整体内缩、右边缘对不齐滑条。
 
+**注释行实现**：`OreBox(ROW)` 里放一个 `OreLabel(TypeRole.LABEL)`；**不要把 label 直接作为
+`OreBox(COLUMN)` 的子项**——26.26.0 实测那种写法文字不显示（同一个 label 外面包一层 ROW 就正常）。
+
 | 控件 | 动作 id（`/trigger airport.ui set N`） |
 | :--- | :--- |
 | **电源行**：`OreBox(ROW)` 内 左"电源"标签 + 右 `OreToggle`（右对齐） | 1（初始 `setOn(brightness)`：绿 = 开、灰 = 关） |

@@ -200,13 +200,15 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 34. **探照灯姿态按「档位 × 俯仰」成对处理**：`search_apply_pose` 集中落变换（112 分支），`search_rotate_at`/`search_pitch_at` 只写 target；`search_pickup_at` 按姿态精确删箱（**绝不用大半径 kill**）。
 35. **HiOre 面板**：HiOre 是 Java 25（class 69）、本模组编译到 21 → 只能 `compileOnly` + **反射实例化屏幕**；HiOre 可选（`suggests`）；客户端读不到 Tag，交互箱靠碰撞盒尺寸识别；动作走 `/trigger airport.ui`；**面板按钮点击后不关闭、状态要重开才刷新**；`dialog` 注册表只在服务器启动时加载（`/reload` 不生效，已放弃 dialog）。
 36. **客户端潜行判定不能只看 `isShiftKeyDown()`**：切换潜行/输入状态会漏判，导致蹲着点灯却弹面板、回收不掉（26.26.0 修）。用 `isShiftKeyDown() || isCrouching() || pose==CROUCHING`。
-37. **PowerShell 坑**：写 UTF-8 用 `[System.IO.File]::ReadAllText($p, UTF8)` + `WriteAllText(..., UTF8Encoding($false))`；双引号 here-string 里的反引号会被当转义；**`-like '*[DBG]*'` 是通配符**（曾把 `search_pickup.mcfunction` 的命令全删），过滤调试行用 `-notmatch '\[DBG\]'`；`.mcfunction` 里 `#` 只在行首是注释。
+37. **PowerShell 坑**：写 UTF-8 用 `[System.IO.File]::ReadAllText($p, UTF8)` + `WriteAllText(..., UTF8Encoding($false))`；双引号 here-string 里的反引号会被当转义；**`-like '*[DBG]*'` 是通配符**（曾把 `search_pickup.mcfunction` 的命令全删），过滤调试行用 `-notmatch '\[DBG\]'`；`.mcfunction` 里 `#` 只在行首是注释；**`[System.IO.File]` 等 .NET API 用进程 CWD（工作区），不是 PowerShell 的 `cd` 位置**——改文件一律用绝对路径（2026-12-10 踩过）。
 38. **不要按窗口标题杀 java**：服务器窗口标题也含 "Minecraft"，会连带杀服务器（踩过两次）。只杀 `CommandLine -match 'KnotClient'` 的进程。
 39. **RCON 模拟数据包交互要带 `at @s`**：`take_lamp` 由 advancement 触发时执行位置是玩家；RCON 里只写 `execute as <玩家>` 会用命令源位置（踩过）。
 40. **HiOre 滑条必须从滑块中心按下再拖**；程序化 `setValue` 不触发回调；拖动坐标要 `ClientToScreen` 换算。
 41. **探照灯每灯配置清理**：客户端读不到 `airport_search_head` Tag，判定用灯罩 `yellow_concrete` + scale + `blockPosition`；tick 钩子用 `MinecraftTickMixin`（本模组**不依赖 Fabric API**，别用 `ClientTickEvents`）；只校验玩家 64 格内 + `Level#isLoaded`（**不加载区块**），连续 2 次缺失才删。
 42. **程序化点客户端 UI**：`mouse_event` 的相对移动对 Minecraft 无效（raw input），但右键用 `SendInput` 能收到；**别用 `SetCursorPos`**——抓取鼠标后光标跳变会被当成转镜头。截图用 `CopyFromScreen` + `SetForegroundWindow`（先 ALT tap 解锁），注意选 `MainWindowTitle -like 'Minecraft*'` 的那个 java 进程（服务器控制台也是 java）。
 43. **自建 `RenderPipeline` 与 Iris 光影不兼容**：shaderpack 只给映射表里有的管线编译 program，自建 `mcoo_lights:pipeline/searchlight_beam` 开光影后报 `Missing program ... in override list`，光束不画/画成半透明块（shadow pass 里也报）。用 `IrisCompat` 反射 `IrisApi.isShaderPackInUse()` 切原版 `entity_translucent_emissive`，`isRenderingShadowPass()` 时跳过提交；不要硬依赖 Iris。
+44. **HiOre 面板布局坑（26.26.0 实测）**：① 公开 `SceneModel` 构造器的高度只能是 `SizeToken`（160/200…），要 184 这类尺寸得反射包私有 `SceneModel(float,float,OreTheme,Space,Space,List)`（失败回退 token）；② `OreToggle` 绘制按固定 28 宽居中（`TAB_HEIGHT_LG`），控件宽不显式设 28 会整体内缩、右边缘对不齐滑条；③ `OreLabel` 直接作为 `OreBox(COLUMN)` 的子项**不渲染**（同 label 外面包一层 `OreBox(ROW)` 就正常）——注释行用 ROW 容器包。
+45. **发布网络（2026-12-10）**：本机直连 `github.com:443` 会超时/重置（DNS 给的 IP 连不上），浏览器实际走系统代理 **`127.0.0.1:7890`**；git 要显式 `-c http.proxy=http://127.0.0.1:7890 -c https.proxy=http://127.0.0.1:7890`，REST / 附件上传用 `curl -x http://127.0.0.1:7890`。Release 附件传 `uploads.github.com` 偶发 `HTTP 000`，**重试即可**（26.26.0 第一次 000、第二次 201）。另：`git push` 在 PowerShell 管道里可能显示 `[exit code: 1]` 但实际成功——以 `ls-remote` / `rev-list --count origin/main..HEAD` 为准。
 
 ## 7. 近期改动（26.13 → 26.26）
 
