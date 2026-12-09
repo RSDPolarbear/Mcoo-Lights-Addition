@@ -444,18 +444,22 @@ p(k)  = start + dir·(1.4·k)     k = 1..8
   26.26.0 起第 ② 步统一交给 `search_apply_pose`（见下）。
 - 开关用 `airport_search_off` 标签（无标签 = 开），灯罩 `brightness` 15/2，光束函数按 `tag=!airport_search_off` 过滤。
 
-**俯仰三档（26.26.0，D47）**
+**俯仰五档（26.26.0，D47 + 面板滑条）**
 
-- 姿态 = **16 水平 × 3 俯仰 = 48 套**：`q = qy(180° − i·22.5°) ⊗ qx(pitch)`，俯仰 `+15° / 0° / −15°`（上仰/持平/下压）。
-  放置默认上仰 15°；灯罩标签同时带 `airport_dir_*` 与 `airport_pitch_*`。
+- 姿态 = **16 水平 × 5 俯仰 = 80 套**：`q = qy(180° − i·22.5°) ⊗ qx(pitch)`，
+  俯仰 `+30° / +15° / 0° / −15° / −30°`（`airport_tilt_0..4`，0 = 下压 30°）。
+  放置默认**上仰 15°**（`airport_tilt_3`）；灯罩标签同时带 `airport_dir_*` 与 `airport_tilt_*`。
 - 第 3 个 `interaction`：**后盖下方**（0.375 × 0.25，`airport_search_pitch`），位置随姿态变（后盖会转），
-  由 `search_apply_pose` 用 `tp` 挪；普通右键循环俯仰。
-- 落变换集中在 `search_apply_pose.mcfunction`（48 分支）：三件 `data merge` + 俯仰箱 `tp` + 换 dir/pitch 标签。
-  `search_rotate_at` / `search_pitch_at` 只写 target 映射（16+3 行），**不要各写一份 48 套变换**。
+  由 `search_apply_pose` 用 `tp` 挪；普通右键循环俯仰（下压30→下压15→持平→上仰15→上仰30→下压30）。
+- 落变换集中在 `search_apply_pose.mcfunction`（80 分支）：三件 `data merge` + 俯仰箱 `tp` + 换 dir/tilt 标签。
+  `search_rotate_at` / `search_pitch_at` 只写 target 映射，**不要各写一份 80 套变换**。
+- 直接设档：`search_set_tilt_{0..4}_lens.mcfunction`（执行者 = 灯罩）：迁移标签 → 记 target_p → 复制当前 dir 到 target_d
+  → `search_apply_pose`。客户端面板滑条就是走这个（trigger 动作 10..14）。
 - 回收：`search_pickup_at`（在灯罩/方块角执行）按「底座/灯头固定偏移 + 当前姿态的俯仰箱偏移」精确删 3 个箱子，
   不用大半径——相邻灯只隔 1 格。
-- 老灯（26.25.0 摆的）没有 `airport_pitch_*`：转向/俯仰函数开头会先补 `airport_pitch_0`（几何本来就是 +15°，等价），
-  转向照常可用；但**没有俯仰箱**，要回收重放才有下压档。
+- 老灯迁移：26.26.0 之前的 3 档标签 `airport_pitch_0/1/2`（上仰15/持平/下压15）由
+  `search_migrate_pitch` 映射到 `airport_tilt_3/2/1` 并删除旧标签；26.25.0 摆的老灯完全没有标签，按上仰 15°（`airport_tilt_3`）补。
+  老灯**没有俯仰箱**，要回收重放才有（转向照常可用）。
 
 **客户端光束（v3 / D45+D46，`client/`）**
 

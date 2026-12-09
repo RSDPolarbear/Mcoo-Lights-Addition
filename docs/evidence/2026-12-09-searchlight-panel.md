@@ -15,14 +15,15 @@
   → HiOre 面板（低层 widget API：SceneModel(320×220) + OreBox 行容器 + 显式宽度按钮）
       顶部标签"当前俯仰：…"；「电源」行 = 左标签 + 右拨动开关（OreToggle）
       旋转行 = 两个 150×20 按钮并排：逆时针旋转 | 顺时针旋转
-      再往下：俯仰 上仰·持平·下压 / 完成（绿色 PRIMARY）
+      俯仰行 = 左「俯仰」标签 + 右滑条（5 档：-30° / -15° / 0° / +15° / +30°）
+      底部：完成（绿色 PRIMARY）
   → 按钮发 /trigger airport.ui set <id>
   → 数据包 tick 轮询 → ui_apply 按 id 调
-      ui_toggle / ui_rotate / ui_rotate_rev / ui_pitch_up|level|down
+      ui_toggle / ui_rotate / ui_rotate_rev / ui_set_tilt_0..4
       这些函数取"玩家 4.5 格内最近的探照灯交互箱"，再执行原来的 search_* 函数
 ```
 
-动作 id：**1 开关 / 2 转向+ / 3 转向− / 4 上仰 / 5 持平 / 6 下压**。
+动作 id：**1 开关 / 2 转向+ / 3 转向− / 10..14 俯仰直接设档（0..4）**。
 
 ## 关键实现点
 
@@ -43,7 +44,8 @@
   **「逆时针旋转 | 顺时针旋转」两个按钮并排**（顺时针在右）；三个俯仰按钮；绿色"完成"。
 - 点 **"逆时针旋转"**：`airport_dir_8 → airport_dir_7`；点 **"顺时针旋转"**：`dir_7 → dir_8`。
 - 拨 **电源开关**：灯罩 `brightness` 2 ↔ 15（开关绿/灰切换）。
-- 点 **"俯仰：下压 15°"**：`airport_pitch_0 → airport_pitch_2`，面板保持打开。
+- 拖动 **俯仰滑条**：左端 → `airport_tilt_0`（-30°）、中间 → `airport_tilt_2`（0°）、右端 → `airport_tilt_4`（+30°），
+  灯罩 `transformation.left_rotation` 同步变化，顶部标签实时刷新（-30° / 0° ...）。
 - **"完成"**（绿色容器）与 Esc 都能退出；退出后视角/操作正常。
 - 潜行 + 右键仍是数据包回收（mixin 放行）。
 
