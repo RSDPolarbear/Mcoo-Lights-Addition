@@ -1,4 +1,4 @@
-# 面板滑条：把俯仰设到 持平（airport_tilt_2），水平朝向不变
+# 面板滑条：把俯仰设到 下压 15°（airport_ptilt_m15），水平朝向不变
 # 由 tools/gen_searchlight.py 生成，勿手改
 function airport:search_migrate_pitch
 tag @s add airport_target_p2

@@ -37,10 +37,10 @@
 | :--- | :--- |
 | **电源行**：`OreBox(ROW)` 内 左"电源"标签 + 右 `OreToggle` | 1（初始 `setOn(brightness)`：绿 = 开、灰 = 关） |
 | **旋转行**：`OreBox(ROW)` 内两个 `OreButton`，各 `style().width(150f)` | 左「逆时针旋转」= 3（−22.5°），右「顺时针旋转」= 2（+22.5°） |
-| **俯仰行**：`OreBox(ROW)` 内 左标签「俯仰：+15°」+ 右 `OreSlider` | **10..14** = 直接设到第 0..4 档（−30° / −15° / 0° / +15° / +30°） |
+| **俯仰行**：`OreBox(ROW)` 内 左标签「俯仰：-45°」+ 右 `OreSlider` | **10..14** = 直接设到第 0..4 档（−30° / −15° / 0° / +15° / +30°） |
 | **完成**（`ButtonVariant.PRIMARY`，绿色） | 直接 `onClose()`（不走 trigger） |
 
-滑条是 `SliderMode.CONTINUOUS` + 回调里**四舍五入到 5 档**（`round(v*4)`），档位没变就不发命令；
+滑条是 `SliderMode.CONTINUOUS` + 回调里**四舍五入到 7 档**（`round(v*6)`），档位没变就不发命令；
 拖动时同步 `slider.setValue(档位/4)` 和左侧的角度文字（`俯仰：-30°`）。
 初始档位读旁边灯罩的 `left_rotation`（`round(pitch/15)+2`，夹到 0..4）。
 
@@ -56,7 +56,7 @@
 - 计分板 `airport.ui`（trigger 类型），由 `load.mcfunction` 创建，`tick.mcfunction` 每 tick
   `scoreboard players enable @a airport.ui` 并轮询 `@a[scores={airport.ui=1..}]`。
 - `ui_apply.mcfunction` 按分数分发到 `ui_toggle` / `ui_rotate` / `ui_rotate_rev` /
-  `ui_set_tilt_0..4`，最后把分数清 0。
+  `ui_set_tilt_0..6`，最后把分数清 0。
 - 动作函数取**玩家 4.5 格内最近的探照灯交互箱**，再调用 `search_*` / `search_set_tilt_*_lens`
   （与数据包原生交互共用一套姿态逻辑；`ui_set_tilt_*` 里必须 `at @s`，否则 0.2 半径选不到灯罩）。
 - 新增动作 = 加一个 id + 一个 `ui_*.mcfunction` + 面板加一个控件；改 id 段记得同步本文档。

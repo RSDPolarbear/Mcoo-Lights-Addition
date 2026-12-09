@@ -52,13 +52,33 @@ DIR_COUNT = 16
 STEP = 360.0 / DIR_COUNT          # 22.5°
 # (索引, 名字, 俯仰角°)；0 = 下压 30°、2 = 持平（旧默认上仰 15° 改为索引 3）
 PITCHES = [
-    (0, "下压 30°", -30.0),
-    (1, "下压 15°", -15.0),
-    (2, "持平", 0.0),
-    (3, "上仰 15°", 15.0),
-    (4, "上仰 30°", 30.0),
+    (0, "下压 45°", -45.0),
+    (1, "下压 30°", -30.0),
+    (2, "下压 15°", -15.0),
+    (3, "持平", 0.0),
+    (4, "上仰 15°", 15.0),
+    (5, "上仰 30°", 30.0),
+    (6, "上仰 45°", 45.0),
 ]
-DEFAULT_PITCH = 3
+DEFAULT_PITCH = 4
+
+
+def tilt_tag(pitch_index):
+    """按角度命名的状态标签（airport_ptilt_m45/m30/m15/0/p15/p30/p45）。
+
+    用角度而不是序号，是为了以后再加档位时**不用重排旧标签**（序号方案每次加档都得迁移）。
+    """
+    deg = PITCHES[pitch_index][2]
+    if deg == 0:
+        return "airport_ptilt_0"
+    return "airport_ptilt_" + ("m" if deg < 0 else "p") + str(abs(int(deg)))
+
+
+def tilt_tag_for_deg(deg):
+    for p, _n, d in PITCHES:
+        if abs(d - deg) < 1e-9:
+            return tilt_tag(p)
+    raise SystemExit(f"没有 {deg}° 这一档")
 PIVOT = (0.5, 0.45, 0.5)
 
 # 件：(name, 方块, 尺寸, 南向件心, 是否随灯头转, 角色, 额外标签)
@@ -151,9 +171,20 @@ def piece_center(index, pitch_index, piece):
 
 
 def pitch_box_offset(index, pitch_index):
-    """俯仰箱的「底面中心」相对方块角的偏移（后盖中心往下半个箱高）。"""
+    """俯仰箱的「底面中心」相对方块角的偏移（后盖中心往下半个箱高）。
+
+    ±45° 这类极端档位后盖会转到灯头附近，箱子离灯头箱会 < 0.25（决策半径 0.2 的余量不够）；
+    这时沿「灯头箱 → 俯仰箱」方向把箱子轻推出去，保证至少 0.26 的间距（箱子仍在格内）。
+    """
     cx, cy, cz = piece_center(index, pitch_index, PIECES[REAR_INDEX])
-    return cx, cy - PITCH_BOX_H / 2, cz
+    bx, by, bz = cx, cy - PITCH_BOX_H / 2, cz
+    ax, ay, az = 0.5, 0.25, 0.5
+    dx, dy, dz = bx - ax, by - ay, bz - az
+    dist = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if dist > 1e-6 and dist < 0.26:
+        k = 0.26 / dist
+        bx, by, bz = ax + dx * k, ay + dy * k, az + dz * k
+    return bx, by, bz
 
 
 def bbox(index, pitch_index):
@@ -194,7 +225,7 @@ def summon(index, pitch_index, piece, predicate, src=None):
         brightness = "brightness:{block:15,sky:15},"
     tags += extra_tags + [f"airport_dir_{index}"]
     if rotated:
-        tags.append(f"airport_tilt_{pitch_index}")
+        tags.append(tilt_tag(pitch_index))
     tagstr = '["' + '","'.join(tags) + '"]'
     b = brightness
     return (f'execute if entity @s[{predicate}] align xyz run summon minecraft:block_display ~ ~ ~ '
@@ -256,7 +287,7 @@ def apply_pose_lines():
     for d in range(DIR_COUNT):
         out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_dir_{d}")
     for p, _name, _deg in PITCHES:
-        out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_tilt_{p}")
+        out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove {tilt_tag(p)}")
     for d in range(DIR_COUNT):
         for p, _name, _deg in PITCHES:
             out.append(f"execute if entity @s[{pose_cond(d, p)}] "
@@ -264,7 +295,7 @@ def apply_pose_lines():
     for d in range(DIR_COUNT):
         for p, _name, _deg in PITCHES:
             out.append(f"execute if entity @s[{pose_cond(d, p)}] "
-                       f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_tilt_{p}")
+                       f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add {tilt_tag(p)}")
     for d in range(DIR_COUNT):
         out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_target_d{d}")
     for p, _name, _deg in PITCHES:
@@ -284,7 +315,7 @@ def rotate_lines():
         out.append(f"execute if entity @s[tag=airport_dir_{old}] "
                    f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_d{new}")
     for p, _name, _deg in PITCHES:
-        out.append(f"execute if entity @s[tag=airport_tilt_{p}] "
+        out.append(f"execute if entity @s[tag={tilt_tag(p)}] "
                    f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_p{p}")
     out.append("function airport:search_apply_pose")
     return out
@@ -301,7 +332,7 @@ def rotate_rev_lines():
         out.append(f"execute if entity @s[tag=airport_dir_{old}] "
                    f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_d{new}")
     for p, _name, _deg in PITCHES:
-        out.append(f"execute if entity @s[tag=airport_tilt_{p}] "
+        out.append(f"execute if entity @s[tag={tilt_tag(p)}] "
                    f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_p{p}")
     out.append("function airport:search_apply_pose")
     return out
@@ -318,33 +349,40 @@ def pitch_lines():
                    f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_d{d}")
     for p, _name, _deg in PITCHES:
         nxt = (p + 1) % len(PITCHES)
-        out.append(f"execute if entity @s[tag=airport_tilt_{p}] "
+        out.append(f"execute if entity @s[tag={tilt_tag(p)}] "
                    f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_p{nxt}")
     out.append("function airport:search_apply_pose")
     return out
 
 
 def migrate_lines():
-    """把 26.26.0 之前的 3 档 pitch 标签迁到 5 档 tilt 标签；完全没有标签的按上仰 15°（tilt_3）补。"""
-    out = ["# 探照灯俯仰标签迁移：旧 airport_pitch_0/1/2（上仰15 / 持平 / 下压15）→ 新 airport_tilt_3/2/1",
-           "# 0..4 = 下压30 / 下压15 / 持平 / 上仰15 / 上仰30；执行者 = 灯罩（@s）",
-           "# 由 tools/gen_searchlight.py 生成，勿手改",
-           "execute if entity @s[tag=airport_pitch_0] as @e[tag=airport_search_rot,distance=..0.2] "
-           "run tag @s add airport_tilt_3",
-           "execute if entity @s[tag=airport_pitch_1] as @e[tag=airport_search_rot,distance=..0.2] "
-           "run tag @s add airport_tilt_2",
-           "execute if entity @s[tag=airport_pitch_2] as @e[tag=airport_search_rot,distance=..0.2] "
-           "run tag @s add airport_tilt_1"]
-    conds = " ".join(f"unless entity @s[tag=airport_tilt_{p}]" for p, _n, _d in PITCHES)
-    out.append(f"execute {conds} as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_tilt_3")
-    for old in range(3):
-        out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_pitch_{old}")
+    """把历史标签统一迁到角度标签 airport_ptilt_*：
+    旧 5 档 airport_tilt_0..4（-30/-15/0/+15/+30）→ 角度标签；
+    更旧 3 档 airport_pitch_0/1/2（+15/0/-15）→ 角度标签；
+    完全没有标签的按 +15° 补。最后删掉旧标签。"""
+    out = ["# 探照灯俯仰标签迁移：旧序号标签 → 角度标签 airport_ptilt_*（加档位不用再重排）",
+           "# 旧 5 档 tilt_0..4 = -30/-15/0/+15/+30；更旧 3 档 pitch_0/1/2 = +15/0/-15",
+           "# 由 tools/gen_searchlight.py 生成，勿手改"]
+    old5 = [(0, -30.0), (1, -15.0), (2, 0.0), (3, 15.0), (4, 30.0)]
+    old3 = [(0, 15.0), (1, 0.0), (2, -15.0)]
+    for idx, deg in old5:
+        out.append(f"execute if entity @s[tag=airport_tilt_{idx}] "
+                   f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add {tilt_tag_for_deg(deg)}")
+    for idx, deg in old3:
+        out.append(f"execute if entity @s[tag=airport_pitch_{idx}] "
+                   f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add {tilt_tag_for_deg(deg)}")
+    conds = " ".join(f"unless entity @s[tag={tilt_tag(p)}]" for p in range(len(PITCHES)))
+    out.append(f"execute {conds} as @e[tag=airport_search_rot,distance=..0.2] run tag @s add {tilt_tag(DEFAULT_PITCH)}")
+    for idx in range(5):
+        out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_tilt_{idx}")
+    for idx in range(3):
+        out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_pitch_{idx}")
     return out
 
 
 def set_tilt_lines(pitch_index):
     """面板滑条直接把俯仰设到某一档：@s = 灯罩；保留当前水平朝向。"""
-    out = [f"# 面板滑条：把俯仰设到 {PITCHES[pitch_index][1]}（airport_tilt_{pitch_index}），水平朝向不变",
+    out = [f"# 面板滑条：把俯仰设到 {PITCHES[pitch_index][1]}（{tilt_tag(pitch_index)}），水平朝向不变",
            "# 由 tools/gen_searchlight.py 生成，勿手改",
            "function airport:search_migrate_pitch",
            f"tag @s add airport_target_p{pitch_index}"]
@@ -369,7 +407,7 @@ def pickup_at_lines():
     for d in range(DIR_COUNT):
         for p, _name, _deg in PITCHES:
             bx, by, bz = pitch_box_offset(d, p)
-            out.append(f"execute if entity @s[tag=airport_dir_{d},tag=airport_tilt_{p}] "
+            out.append(f"execute if entity @s[tag=airport_dir_{d},tag={tilt_tag(p)}] "
                        f"positioned ~{fnum(bx)} ~{fnum(by)} ~{fnum(bz)} run kill "
                        f"@e[type=minecraft:interaction,tag=airport_search_pitch,distance=..0.05]")
     return out
@@ -380,18 +418,18 @@ def beam_lines():
            "# 由 tools/gen_searchlight.py 生成，勿手改"]
     for i in range(DIR_COUNT):
         for p, _name, _deg in PITCHES:
-            out.append(f"# ---- airport_dir_{i} / airport_tilt_{p} ----")
+            out.append(f"# ---- airport_dir_{i} / {tilt_tag(p)} ----")
             start, direction = beam(i, p)
             for step in range(BEAM_STEPS):
                 dist = BEAM_SPACING * (step + 1)
                 pos = [start[k] + direction[k] * dist for k in range(3)]
                 scale = 0.7 + 0.28 * step
-                out.append(f'execute if entity @s[tag=airport_dir_{i},tag=airport_tilt_{p}] run particle '
+                out.append(f'execute if entity @s[tag=airport_dir_{i},tag={tilt_tag(p)}] run particle '
                            f'minecraft:dust{{color:{DUST_COLOR},scale:{fnum(scale, 2)}}} '
                            f'~{fnum(pos[0])} ~{fnum(pos[1])} ~{fnum(pos[2])} 0 0 0 0 1 force')
             for k in (0.0, 0.6):
                 pos = [start[j] + direction[j] * k for j in range(3)]
-                out.append(f'execute if entity @s[tag=airport_dir_{i},tag=airport_tilt_{p}] run particle '
+                out.append(f'execute if entity @s[tag=airport_dir_{i},tag={tilt_tag(p)}] run particle '
                            f'minecraft:end_rod ~{fnum(pos[0])} ~{fnum(pos[1])} ~{fnum(pos[2])} 0 0 0 0 1 force')
     return out
 

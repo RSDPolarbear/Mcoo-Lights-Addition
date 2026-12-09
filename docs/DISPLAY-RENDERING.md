@@ -444,19 +444,19 @@ p(k)  = start + dir·(1.4·k)     k = 1..8
   26.26.0 起第 ② 步统一交给 `search_apply_pose`（见下）。
 - 开关用 `airport_search_off` 标签（无标签 = 开），灯罩 `brightness` 15/2，光束函数按 `tag=!airport_search_off` 过滤。
 
-**俯仰五档（26.26.0，D47 + 面板滑条）**
+**俯仰七档（26.26.0，D47 + 面板滑条）**
 
-- 姿态 = **16 水平 × 5 俯仰 = 80 套**：`q = qy(180° − i·22.5°) ⊗ qx(pitch)`，
-  俯仰 `+30° / +15° / 0° / −15° / −30°`（`airport_tilt_0..4`，0 = 下压 30°）。
-  放置默认**上仰 15°**（`airport_tilt_3`）；灯罩标签同时带 `airport_dir_*` 与 `airport_tilt_*`。
+- 姿态 = **16 水平 × 7 俯仰 = 112 套**：`q = qy(180° − i·22.5°) ⊗ qx(pitch)`，
+  俯仰 `+45° / +30° / +15° / 0° / −15° / −30° / −45°`（**按角度命名的标签**：`airport_ptilt_m45/m30/m15/0/p15/p30/p45`，加档位不用重排）。
+  放置默认**上仰 15°**（`airport_ptilt_p15`）；灯罩标签同时带 `airport_dir_*` 与 `airport_ptilt_*`。
 - **只剩 1 个 `interaction`**（26.26.0 面板改版后，D48）：**底座**（0.5 × 0.25，`airport_search_power`），
   普通右键 = 开关（非模组玩家）/ 开面板（装了客户端的玩家），潜行 + 右键 = 回收。
   灯头转向箱、后盖俯仰箱**已删除**（相机由客户端面板的按钮/滑条直接发给数据包）；
   26.26.0 之前摆的老灯仍有 3 个箱子，客户端照旧认三种尺寸，回收时一并删除。
-- 落变换集中在 `search_apply_pose.mcfunction`（80 分支）：三件 `data merge` + 俯仰箱 `tp` + 换 dir/tilt 标签。
+- 落变换集中在 `search_apply_pose.mcfunction`（112 分支）：三件 `data merge` + 换 dir/tilt 标签。
   `search_rotate_at` / `search_pitch_at` 只写 target 映射，**不要各写一份 80 套变换**。
-- 直接设档：`search_set_tilt_{0..4}_lens.mcfunction`（执行者 = 灯罩）：迁移标签 → 记 target_p → 复制当前 dir 到 target_d
-  → `search_apply_pose`。客户端面板滑条就是走这个（trigger 动作 10..14）。
+- 直接设档：`search_set_tilt_{0..6}_lens.mcfunction`（执行者 = 灯罩）：迁移标签 → 记 target_p → 复制当前 dir 到 target_d
+  → `search_apply_pose`。客户端面板滑条就是走这个（trigger 动作 10..16）。
 - 回收：`search_pickup_at`（在灯罩/方块角执行）先 `search_migrate_pitch` 迁标签，再删底座箱（固定 0.5,0,0.5）、
   老灯的灯头箱（0.5,0.25,0.5），以及**按当前姿态精确删**后盖俯仰箱（80 套偏移，半径 0.05）。
   **禁止用大半径**：相邻灯的俯仰箱最近只隔 ~0.5 格，1.1 半径会连带删掉邻居的箱（2026-12-10 修）。

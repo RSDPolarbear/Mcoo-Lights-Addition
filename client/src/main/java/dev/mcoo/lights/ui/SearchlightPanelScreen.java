@@ -45,10 +45,10 @@ public final class SearchlightPanelScreen extends Screen {
     private static final int ACTION_TOGGLE = 1;
     private static final int ACTION_ROTATE_CW = 2;
     private static final int ACTION_ROTATE_CCW = 3;
-    /** 俯仰直接设档：10..14 = 下压 30° / 下压 15° / 持平 / 上仰 15° / 上仰 30°。 */
+    /** 俯仰直接设档：10..16 = -45° / -30° / -15° / 0° / +15° / +30° / +45°。 */
     private static final int ACTION_TILT_BASE = 10;
-    /** 俯仰档位（-30° .. +30°，每 15° 一档），与数据包 airport_tilt_0..4 一一对应。 */
-    private static final float[] TILT_DEGREES = {-30f, -15f, 0f, 15f, 30f};
+    /** 俯仰档位（-45° .. +45°，每 15° 一档），与数据包 airport_ptilt_* 一一对应。 */
+    private static final float[] TILT_DEGREES = {-45f, -30f, -15f, 0f, 15f, 30f, 45f};
 
     /** 面板内容宽 = MODAL_W_MD(320) - 左右 padding(XS=4) × 2。 */
     private static final float CONTENT_W = 312f;
@@ -201,7 +201,7 @@ public final class SearchlightPanelScreen extends Screen {
             }
             double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));
             this.lampOn = beam.on();
-            int index = (int) Math.round(pitch / 15.0) + 2;
+            int index = (int) Math.round(pitch / 15.0) + 3;
             this.tiltIndex = Math.max(0, Math.min(TILT_DEGREES.length - 1, index));
         } catch (Throwable throwable) {
             // 面板显示不能因为读状态失败而崩
