@@ -88,8 +88,8 @@ public final class SearchlightCone {
     /** 每层：远端半径系数、灯口 alpha。 */
     private static final float[][] LAYERS = {
             {1.00f, 0.10f},
-            {0.78f, 0.12f},
-            {0.55f, 0.14f},
+            {0.88f, 0.11f},
+            {0.74f, 0.12f},
     };
     private static final float CULL_PADDING = 4.5f;
     private static final int FULL_BRIGHT = 0xF000F0;
