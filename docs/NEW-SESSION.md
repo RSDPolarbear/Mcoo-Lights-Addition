@@ -2,7 +2,7 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2026-12-09（**26.24.2 点击箱底面锚定修正**）
+> **最后更新**：2026-12-09（**26.24.2 点击箱底面锚定修正 + 客户端模组 `client/` 并入**）
 
 ---
 
@@ -23,6 +23,7 @@
 - **四显示自动闭塞不做（26.24.0 讨论结论）**：四显示=绿/绿黄/黄/红，绿黄是两个灯同亮；游戏里矿车不读灯，多一档预告没有收益，D37 记「不做」。
 - **公路灯光一期收口**：13 机动车 / 19 行人 / 20 黄闪，共 **3 种**（D28）。铁路体系：21 区间 + 22 进站已落地，23 号蓝白调车不做。
 - **资源包冻结（D32，26.22.0）**：从 26.22.0 起资源包停止更新；`build.py` 只出数据包、Release 只附数据包，资源包留作旧存档 26.8.0 前旧灯兼容。
+- **客户端模组（D40，2026-12-09 并入）**：仓库新增 `client/` 子项目（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端，不依赖 Fabric API/HiOre）。第一个功能是 PAPI 灯头**每帧按本地玩家着色**（从 MFS 26.4.0 复制规则，MFS 未改动）；服务端不装，没装模组的玩家走数据包兜底。`gradle build` 通过，**实机验证未做**。
 - **仓库**：`main` 干净，**已推送 `origin/main`**；最新 tag **`v26.24.2`** + GitHub Release（只附数据包）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
 - **测试服**：25566 运行中，数据包已同步；21 号 `(470/474/478/482, 100, 340)`（470 前方矿车 → 红），22 号 `(500/504/508/512, 100, 340)`（500 预告段矿车 → 黄、508 本区段矿车 → 红，504/512 绿），黄闪灯 `(440/444/448/452, 100, 340)`；用户自建的城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`，道口/铁路灯另有 `353,-60,381`（21）与 `401,-60,381`（22）。这些灯的 interaction 已全部**原地升级**成 26.24.2 的贴体箱。
 - **下一步**：26.24.2 已发布（tag + Release，BUG 修复：点击箱底面锚定 + 13/24 长边减半 + 22 不撑满一格高）；等用户实机看 F3+B 确认，之后等下一个方向。
@@ -33,7 +34,7 @@
 | :--- | :--- |
 | 版本 / 分支 | `26.24.2` / `main`（**已推送**；tag `v26.24.2` + Release） |
 | 工作区 | 干净 |
-| 产物 | `dist/Mcoo-Lights-addition-26.24.2-datapack.zip`（只出数据包；资源包冻结在 26.22.0） |
+| 产物 | `dist/Mcoo-Lights-addition-26.24.2-datapack.zip`（只出数据包；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-26.24.2+mc26.2.jar`（可选，未发布） |
 | 灯具 | 1–24 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / **道口信号灯 4** |
 | 已完成 | T1 全绿（自动化 + 人眼，20 种灯）、公路灯一期收口、21 区间 + 22 进站、26.22.1 检测盒收紧、26.23.0/26.23.1 探测铁轨 + 离轨计时、26.23.4 改名并发布、26.24.0 道口信号灯（自动化全绿 + 用户确认 + 在线回收已验）、26.24.1/26.24.2 点击箱收紧 + 底面锚定（已发布） |
 | 未做 | 夜间/雨天自动亮灯（deferred）、PAPI 模组侧（已完成，除非改几何）、四显示自动闭塞（D37 不做） |
@@ -41,9 +42,10 @@
 ## 2. 下一步（优先级）
 
 1. **26.24.2 已发布**（tag + Release）：点击箱底面锚定修复、13/24 长边减半、22 不撑满一格高；用户还没给最终 F3+B 确认。
-2. **发布流程**：`python tools/build.py` → 核对 `VERSION` / `pack.mcmeta` / dist 文件名 / `docs/DEPLOY.md` SHA-1 → commit → 推 `main` → 打 tag → GitHub Release **只附数据包 zip**（gh 未装，用 `git credential fill` 拿 token 走 REST API，见 `PLAN.md` 2026-12-09 记录）。
-3. **其他灯型/行为**：等用户给新方向；沿用「件表 → `gen_*.py` → `--write` → `check_transforms.py` / `build.py` → 测试服 → 文档 + `F+1`」。
-4. **不做**：四显示自动闭塞（D37）、23 号蓝白调车、夜间/雨天自动亮灯（deferred）。
+2. **客户端模组**：`client/` 构建已过，**实机验证未做**（Mixin 生效 + 多人各自 PAPI）；与 MFS 同装会重复覆盖，测试时要禁用 MFS 的 PAPI 覆盖。MFS 侧移除由 MFS 项目负责。
+3. **发布流程**：`python tools/build.py` → 核对 `VERSION` / `pack.mcmeta` / dist 文件名 / `docs/DEPLOY.md` SHA-1 → （改了 `client/` 时另跑 Gradle 构建）→ commit → 推 `main` → 打 tag → GitHub Release **数据包 zip 必需、客户端 jar 可选**（gh 未装，用 `git credential fill` 拿 token 走 REST API，见 `PLAN.md` 2026-12-09 记录）。
+4. **其他灯型/行为**：等用户给新方向；沿用「件表 → `gen_*.py` → `--write` → `check_transforms.py` / `build.py` → 测试服 → 文档 + `F+1`」。探照灯（C 方案：数据包 + 客户端光束）待用户拍板。
+5. **不做**：四显示自动闭塞（D37）、23 号蓝白调车、夜间/雨天自动亮灯（deferred）。
 
 ## 3. 按任务选读（不要通读）
 
@@ -58,6 +60,7 @@
 | 改点击箱 / 交互箱 | `tools/proto_signal_block.py` 的 `interaction_center` / 各 `gen_*.py` 的 `interaction()` + `check_transforms.py check_interaction_boxes`（REQUIREMENTS D38/D39：**y 给箱底**，不是箱心） |
 | 改道口灯 / 警铃 | `crossing_update` / `crossing_state` / `crossing_blink` + DISPLAY-RENDERING §4.12 |
 | 新增灯型 | AGENTS 铁律三/四/八 + `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py` / `gen_extra_lamps.py` 模板 + REQUIREMENTS §3/§7 + DISPLAY-RENDERING §2 |
+| 改客户端模组 / PAPI 覆盖 | `client/AGENTS.md` + `client/docs/PAPI-OVERRIDE.md` + `docs/PAPI-MOD-CONTRACT.md` + `client/src/main/java/dev/mcoo/lights/mixin/PapiDisplayMixin.java` |
 | 发布 | `docs/DEPLOY.md` + `tools/build.py`；版本四处一致 |
 | 查历史 | `PLAN.md` §5/§6 + `docs/evidence/` 对应文件；**不要全读** |
 
@@ -81,6 +84,14 @@ python tools\gen_warning.py --check   # 黄闪灯几何/四边距自检
 python tools\gen_pedestrian.py --check   # 行人灯几何/四边距自检
 python tools\proto_signal_block.py --check   # 机动车灯几何/四边距自检
 python tools\check_transforms.py      # 机动车 16 + 黄闪 12 + 区间 16 + 进站 20 条 summon 独立重算
+```
+
+客户端模组（可选，`client/`，D40）：
+
+```powershell
+$env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon"
+& "E:\Harness\_tools\gradle-9.9.1\bin\gradle.bat" -p "E:\Harness\Mcoo-Lights-Addition\client" build --no-daemon --console=plain
+# 产物 client\build\libs\mcoo-lights-client-<VERSION>+mc26.2.jar（版本自动跟随根 VERSION）
 ```
 
 测试服（独立进程，保持运行）：
@@ -131,8 +142,9 @@ python rcon.py "list"        # 玩家/RCON 探活
 25. **`interaction` 的命中盒以实体位置为“底面中心”**（y 要给**箱底**）：按箱心写会整箱高半个箱高，F3+B 里能看到箱子飘在灯上方（26.24.1 的坑，26.24.2 已修）。改尺寸后跑 `check_transforms.py`，它按“位置 = 箱底”校验。
 26. **`execute ... store result score` 条件不成立时不会归零**：探测体积/实体时必须每次先 `scoreboard players set #x obj 0`，否则会得到“覆盖范围越扫越大”的假象（2026-12-09 排查点击箱时踩过）。
 27. **已摆放的灯不会自动换点击箱**：`interaction` 是放置时生成的实体；改箱尺寸/位置后旧灯要回收重放，或在测试服用脚本原地升级（重启/换版本都不行）。
+28. **客户端模组（`client/`）与 MFS 同装会重复覆盖 `blockRenderState()`**：MFS 的 PAPI 功能还没删，测试本仓库客户端模组时要先禁用 MFS 那个 jar。客户端只能读**同步得到**的数据：`Tags` / 自定义 NBT / 计分板都拿不到（PAPI 用 `block_state` + `scale` 识别就是这个原因）。
 
-## 7. 近期改动（26.13 → 26.22）
+## 7. 近期改动（26.13 → 26.24）
 
 | 版本 | 内容 |
 | :--- | :--- |

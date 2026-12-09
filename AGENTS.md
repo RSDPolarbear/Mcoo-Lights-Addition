@@ -18,8 +18,9 @@
 | 资源包 `pack_format` | 88 | `resourcepack/pack.mcmeta` |
 | 运行依赖 | 无 | 纯原版；Fabric 飞行模拟模组只是**可选**的 PAPI 消费者 |
 | 命名空间 | `airport` | 历史原因，含道路信号灯，不改名 |
-| 版本号 | `YY.F.B` | 唯一事实源 `VERSION` |
+| 版本号 | `YY.F.B` | 唯一事实源 `VERSION`；客户端 jar 版本自动跟随 |
 | 构建 | `python tools/build.py` | 只产出 `dist/` 数据包 zip |
+| 客户端模组（可选） | `mcoo_lights` / `client/` | 纯客户端 Fabric 模组（MC 26.2 + Java 25）；不参与数据包运行，没装也能玩 |
 
 **不可假设**：任何跨版本的 `pack_format`、组件字段（`custom_model_data`、`custom_name`）、NBT 结构（`transformation`、`Facing`、`Tags`）都可能变；升级 MC 版本前先在副本上验证并更新本文基线表。
 
@@ -45,12 +46,15 @@ docs/
   evidence/              实机验证证据（截图 / 日志 / 命令 / 数值）
 datapack/                纯数据包：pack.mcmeta + data/
 resourcepack/            冻结的历史资产（旧存档旧灯兼容，不再更新）
+client/                  客户端模组（可选）：Fabric 26.2 / Java 25 的 Gradle 子项目
 dist/                    构建产物（.gitignore）
 tools/build.py           校验 + 打包 + 算 SHA-1
 ```
 
 - **数据包**只负责逻辑（扫描、转换、回收、PAPI 更新），不得依赖资源包文件存在。
 - **资源包**已冻结，只负责旧存档旧灯的模型/贴图，不得含逻辑。
+- **客户端模组**（`client/`）是可选的渲染增强：只读客户端已有的 `block_state` / `transformation`，
+  不得成为玩法前置、不改服务端协议；数据包在任何情况下都必须独立可玩。
 - 依赖方向：数据包通过 `block_state` / `Tags` 的**约定**与旧资源包对接（只服务旧灯）；新灯型一律原版方块。
 
 ---
@@ -63,13 +67,15 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 - 灯具全部是原版 `block_display` / `item_display` / `interaction`；外观只用原版方块（不可见载体或可见原版方块）与资源包模型。
 - **优先原版方块**：能直接用可见原版方块拼出来的灯，不写自定义模型（零资源包、零档位）。
 - 飞行模拟模组只能**读取**既有 `block_state` 与几何来渲染 PAPI，不得要求数据包为模组改变协议。
+- 客户端模组（`client/`）只能做“装了更好看”的覆盖；数据包不得引用它、不得因它改逻辑，没装的玩家必须完全正常。
 
-### 铁律二：资源包已冻结，发布只发数据包
+### 铁律二：资源包已冻结，发布 = 数据包（+ 可选客户端模组）
 
-- **26.22.0 起资源包停止更新**：新灯型一律只用原版方块，不需要资源包；发布只发数据包 zip。
+- **26.22.0 起资源包停止更新**：新灯型一律只用原版方块，不需要资源包；数据包始终是唯一必需发布物。
 - 资源包源码保留在 `resourcepack/` 作**历史资产**，只服务旧存档里 26.8.0 之前摆下的旧灯；不再随版本打包、不再更新 `pack_format`。
 - 数据包通过 `block_state` / `Tags` 与旧资源包对接的约定只用于旧灯；改新灯时不得顺手破坏旧灯（除非明确弃用）。
 - `dist/` 只产出数据包 zip；`Mcoo-Lights-addition-26.22.0-resourcepack.zip` 是最后一版资源包。
+- 客户端模组 jar 由 `client/` 的 Gradle 构建产出（`client/build/libs/`），发布时作为**可选附件**，不得替代数据包。
 
 ### 铁律三：档位预算（`light` 已满）
 
@@ -99,14 +105,14 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 ### 铁律七：PAPI 双端一致
 
 - PAPI 的红白阈值、灯头几何、识别用 `block_state` 是**数据包与模组的共享契约**。
-- 任一项变更必须同时改 `docs/PAPI-MOD-CONTRACT.md` 与飞行模拟模组侧常量；只改一边视为未完成。
-- 数据包侧只做“最近玩家”的兜底近似，多人各自视角由模组负责。
+- 任一项变更必须同时改 `docs/PAPI-MOD-CONTRACT.md` 与客户端侧（`client/` 的 `PapiDisplayMixin` 常量、`client/docs/PAPI-OVERRIDE.md`）；只改一边视为未完成。
+- 数据包侧只做“最近玩家”的兜底近似，多人各自视角由客户端模组负责（`client/` 的 PAPI 覆盖，或外部飞行模拟模组）。
 
 ### 铁律八：版本号
 
 - `VERSION` 文件是唯一事实源，格式 `YY.F.B`；`F`/`B` 累计不重置，跨年归零。
 - 新增灯具 / 改模型 / 改材质 = `F+1`；只修 bug = `B+1`；两者都不重置。
-- 发布前必须 `VERSION`、`pack.mcmeta` 描述、`dist` 文件名、`docs/DEPLOY.md` 示例四处一致。
+- 发布前必须 `VERSION`、`pack.mcmeta` 描述、`dist` 文件名、`docs/DEPLOY.md` 示例四处一致；客户端 jar 版本由 `VERSION` 自动派生（`<VERSION>+mc26.2`），不需要手写。
 
 ### 铁律九：构建可复现
 
@@ -139,7 +145,7 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 1. **Context Load**：读 `docs/NEW-SESSION.md`（新会话）→ `PLAN.md` 当前阶段 → `REQUIREMENTS.md` 对应 FR 与档位表 → 涉及变换/新灯型时读 `docs/DISPLAY-RENDERING.md`。
 2. **Pre-check**：档位是否够、朝向语义是否支持、回收半径是否安全、数据包/资源包是否要同步、PAPI 契约是否受影响。
 3. **Implement**：只改目标文件；同一文件里的废弃逻辑当场删掉。
-4. **Verify**：`python tools/build.py` 通过；按 `REQUIREMENTS.md` §8 自测；证据落 `docs/evidence/`。
+4. **Verify**：`python tools/build.py` 通过；按 `REQUIREMENTS.md` §8 自测；证据落 `docs/evidence/`。改了 `client/` 时另跑 Gradle 构建（见 `client/AGENTS.md`）。
 5. **Sync & Docs**：更新 `PLAN.md`（进度/证据）、必要时 `REQUIREMENTS.md`（规格/决策）、`VERSION`、`docs/DEPLOY.md` 的 SHA-1；然后 commit。
 
 ### 4.2 提交前自检
@@ -150,6 +156,7 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 - [ ] 回收半径安全；相邻灯、同格灯、天花板框都不会被误删/吞纸
 - [ ] PAPI 阈值/几何改动已同步模组侧文档
 - [ ] `VERSION`、`pack.mcmeta` 描述、dist 文件名、`DEPLOY.md` 一致；SHA-1 已更新
+- [ ] 改了 `client/` 时：Gradle 构建通过，jar 名 = `mcoo-lights-client-<VERSION>+mc26.2.jar`，且没把客户端逻辑写回数据包
 - [ ] `python tools/build.py` 通过；zip 内是正斜杠路径
 - [ ] `PLAN.md` 已更新并引用 `docs/evidence/` 证据
 
@@ -169,6 +176,7 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 | 在 zip 里用反斜杠路径 | 游戏读不到资源 | `tools/build.py` 统一正斜杠 |
 | JSON 带 BOM | 解析器可能报错 | 构建脚本检查并拒绝 |
 | 把开发文档内容抄进 README | 玩家向文档污染、双份漂移 | README 只写安装/使用/限制 |
+| 把客户端模组功能写进数据包、或要求玩家必装模组 | 破坏“纯原版可玩”底线 | 数据包独立可玩，`client/` 只做可选覆盖 |
 
 ---
 
@@ -243,6 +251,6 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 
 ## 8. 远程同步
 
-- 远程仓库：`https://github.com/RSDPolarbear/Mcoo-Lights-Addition.git`（`main` 为文档+数据包源码；Releases 放数据包 zip；资源包仅 26.22.0 那一份历史资产）。
+- 远程仓库：`https://github.com/RSDPolarbear/Mcoo-Lights-Addition.git`（`main` 为文档 + 数据包源码 + `client/` 客户端模组源码；Releases 放数据包 zip 与**可选**客户端 jar；资源包仅 26.22.0 那一份历史资产）。
 - 每个可验证阶段或非平凡修复完成后：检查 `git status`，确认 `dist/`、临时日志、游戏截图未误提交，然后 commit。
 - **推送需用户明确指示**（当前默认只在本地提交）。

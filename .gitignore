@@ -1,4 +1,9 @@
-﻿dist/
+dist/
 *.log
 __pycache__/
 *.pyc
+
+# 客户端模组（Gradle 子项目）构建产物
+client/build/
+client/.gradle/
+client/run/

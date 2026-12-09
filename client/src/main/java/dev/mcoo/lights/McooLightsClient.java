@@ -1,0 +1,21 @@
+package dev.mcoo.lights;
+
+import net.fabricmc.api.ClientModInitializer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+/**
+ * Mcoo Lights Client —— Mcoo-Lights-Addition 数据包的纯客户端增强模组。
+ *
+ * <p>当前只包含 PAPI 灯头的客户端着色覆盖（规则取自 Mcoo Flight Simulator 26.4.0）。
+ * 服务端不需要安装本模组；没装的玩家继续使用数据包自带的“最近玩家”兜底逻辑。</p>
+ */
+public final class McooLightsClient implements ClientModInitializer {
+    public static final String MOD_ID = "mcoo_lights";
+    public static final Logger LOGGER = LoggerFactory.getLogger(MOD_ID);
+
+    @Override
+    public void onInitializeClient() {
+        LOGGER.info("Mcoo Lights Client 已加载：PAPI 客户端着色覆盖生效（服务端无需安装）");
+    }
+}

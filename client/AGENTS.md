@@ -1,0 +1,90 @@
+# AGENTS.md — Mcoo-Lights-Addition 客户端模组（`client/`）开发约束
+
+> 本目录是 `E:\Harness\Mcoo-Lights-Addition`（灯光数据包）仓库里的**客户端模组子项目**；
+> 仓库根 `AGENTS.md` 的通用约束仍然适用，本文件只写客户端部分。
+> 单一事实源：功能与契约见 `README.md` 与 `docs/PAPI-OVERRIDE.md`；**版本号 = 仓库根 `VERSION`**（构建时自动读取）。
+
+---
+
+## 1. 定位与技术基线
+
+**定位**：Minecraft Java **26.2 / Fabric** 的**纯客户端**模组，为同一仓库的数据包提供"每个玩家各自正确"的渲染增强。
+数据包负责全部可玩内容；本模组只做**客户端渲染覆盖**，服务端不安装、不改协议。
+
+| 项 | 值 |
+|---|---|
+| 目标游戏版本 | 26.2 |
+| Fabric Loader | 0.19.3（`fabric.mod.json` 声明 ≥ 0.19.2） |
+| Fabric Loom | 1.19.4 |
+| Java | 25（toolchain 锁定） |
+| Mappings | 无（26.x 不再混淆） |
+| mod id | `mcoo_lights` |
+| 包名 | `dev.mcoo.lights` |
+| 环境 | `client` |
+
+## 2. 构建与验证
+
+环境（与 Mcoo-Flight-Simulator 相同）：
+
+- JDK 25：`C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon`
+- Gradle 9.9.1：`E:\Harness\_tools\gradle-9.9.1\bin\gradle.bat`
+
+```powershell
+$env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon"
+& "E:\Harness\_tools\gradle-9.9.1\bin\gradle.bat" -p "E:\Harness\Mcoo-Lights-Addition\client" build --no-daemon --console=plain
+```
+
+产物：`client\build\libs\mcoo-lights-client-<VERSION>+mc26.2.jar`（`<VERSION>` 来自仓库根 `VERSION`）。
+
+**完成标准**：构建通过 + 客户端能启动且无 Mixin 报错 + 日志出现 `Mcoo Lights Client 已加载`。
+只编译通过不算完成。
+
+## 3. 铁律
+
+### 铁律一：纯客户端，服务端零改动
+
+- `fabric.mod.json` 必须保持 `"environment": "client"`。
+- 不注册任何 registry 内容，不发自定义网络包，不要求服务端安装。
+- 没装本模组的玩家必须能正常游玩（数据包自己的兜底逻辑照常）。
+
+### 铁律二：只读客户端拿得到的数据
+
+- 可以读：`block_state`、`transformation`（scale/translation/left_rotation）、`brightness`、`view_range`、
+  实体位置/朝向/类型。
+- **不能读**：实体 `Tags`、自定义 NBT 字段、计分板、storage（都不同步到客户端）。
+- 识别条件必须能用"方块 + scale"这类稳定特征表达，且与数据包契约文档一致。
+
+### 铁律三：契约变更两边同步
+
+- 数据包侧改灯头几何 / 识别 `block_state` / `scale` / 阈值 → 本项目必须同步改，并升仓库根 `VERSION`。
+- 判定必须走**每帧** `Display.BlockDisplay#blockRenderState()` 路径；不要退回 `getBlockState()`
+  （那只在同步数据变化时调用，多人各自视角会失效）。
+- 不要为了让功能变简单去要求服务端改协议或加字段。
+
+### 铁律四：不与 MFS 同装
+
+- MFS 目前仍带同名 PAPI 覆盖；两个模组同时装会重复改写同一方法。
+- MFS 移除该功能由 MFS 项目负责；**本项目不得修改 MFS 任何文件**。
+
+### 铁律五：版本号
+
+格式 `YY.F.B+mc26.2`：新功能 `F+1`、修 bug `B+1`，只有换年份才归零。
+**版本事实源：仓库根 `VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）。
+
+### 铁律六：许可
+
+- 本模组 MIT。
+- PAPI 规则代码来源与许可见 `NOTICE.md`；不得删除来源声明。
+
+## 4. 目录
+
+```text
+src/main/java/dev/mcoo/lights/
+  McooLightsClient.java            入口点、MOD_ID、日志
+  mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖
+  mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
+src/main/resources/
+  fabric.mod.json
+  mcoo_lights.mixins.json
+docs/PAPI-OVERRIDE.md              识别与判定契约（与数据包对齐）
+```

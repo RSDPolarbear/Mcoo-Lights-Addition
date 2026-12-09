@@ -1,0 +1,13 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.mcoo.lights.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "PapiDisplayMixin",
+    "PapiBlockDisplayAccessor"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

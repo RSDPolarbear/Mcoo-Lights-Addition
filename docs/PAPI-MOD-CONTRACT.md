@@ -1,4 +1,6 @@
-# 灯光项目 → 飞行模拟模组：PAPI 对接约定
+# PAPI 对接约定（数据包 ↔ 客户端模组）
+
+> **2026-12-09 起（D40）**：本仓库的 `client/`（mod id `mcoo_lights`）已实现客户端侧 PAPI 覆盖，规则与本文一致，实现细节见 `client/docs/PAPI-OVERRIDE.md`；外部飞行模拟模组（MFS）的旧实现由 MFS 项目负责移除。
 
 > **26.8.0 契约变更（已联调通过）**：识别用的 `block_state` 与 `scale` 都换了（灯头改成原版混凝土方块）。
 > 模组侧 **Mcoo Flight Simulator 26.4.0** 已适配（`PAPI_SCALE (0.6, 0.6, 0.075)`、`white/red_concrete`），2026-12-08 实机联调通过。

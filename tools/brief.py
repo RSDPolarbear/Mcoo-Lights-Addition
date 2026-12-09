@@ -99,6 +99,13 @@ def main():
         print(f"dist: 缺 {version} 的数据包 zip（先 python tools/build.py）")
     print("资源包: 已冻结（26.22.0 起停止更新）" + ("；当前版本另有历史资源包 zip" if os.path.exists(rp) else ""))
 
+    client_jar = os.path.join(ROOT, "client", "build", "libs",
+                              f"mcoo-lights-client-{version}+mc26.2.jar")
+    if os.path.exists(client_jar):
+        print(f"客户端模组: 已构建 {os.path.basename(client_jar)}")
+    elif os.path.isdir(os.path.join(ROOT, "client")):
+        print("客户端模组: 当前版本未构建（gradle -p client build，见 client/AGENTS.md）")
+
     if os.path.isdir(SERVER_PACK):
         repo_hash, repo_n = tree_hash(os.path.join(ROOT, "datapack"))
         srv_hash, srv_n = tree_hash(SERVER_PACK)

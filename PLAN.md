@@ -15,7 +15,7 @@
 - **版本**：`26.24.2`（唯一事实源 `VERSION`）
 - **阶段**：**26.24.2 点击箱底面锚定修正已发布**（tag + Release）；等用户实机看 F3+B 确认
 - **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送过 `origin/main`；最新 tag **`v26.24.2`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2）
-- **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
+- **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色，D40）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
 
@@ -64,6 +64,8 @@
 - [x] **26.24.1 — 墙面灯点击箱收紧**：整格 1.0×1.0 → 贴合箱并挪到灯体深度中心（尺寸见 D38）；`check_transforms` 新增校验；顺带修 `take_signal` 框型半径 1→1.2。证据 `docs/evidence/2026-12-09-interaction-box.md`。
 - [x] **26.24.2 — 点击箱改底面锚定**：`interaction` 的 bbox 以位置为**底面中心**，26.24.1 按箱心写导致整箱高半个箱高；改为 y=箱底并贴灯体收紧（13=0.5×0.395、19=0.395×0.7075、20=0.395×0.395、21=0.395×0.7075、22=0.395×0.875、24=0.5×0.395；D39）；现有旧灯已原地升级。证据同上 §6。
 - [x] **26.24.2 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2（只附数据包 zip，SHA-1 `baa8d3c8`）
+- [x] **客户端模组并入仓库（D40，2026-12-09）**：把 MFS 的 PAPI 客户端覆盖独立成 `client/`（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端，不依赖 Fabric API/HiOre）；`gradle build` 通过，jar 版本自动跟随根 `VERSION`；MFS 侧移除交给 MFS 项目，本仓库不改 MFS。
+- [ ] **客户端模组实机验证**：Mixin 生效（日志 `Mcoo Lights Client 已加载`）+ 多人各自 PAPI 红白；注意与 MFS 同装会重复覆盖 `blockRenderState()`
 - [ ] **26.24.2 实机确认**（用户开 F3+B 看箱子是否贴住灯体）
 - [ ] **26.22.0 实机全量验收**（21/22 自动化已过，待人眼；见 T6）
 - [x] **公路灯光一期收口（26.19.0）**：13 机动车信号灯 + 19 人行横道信号灯 + 20 黄闪警示灯，用户 2026-12-08 确认"暂时先这三个"，不再追加（D28）。
@@ -196,6 +198,7 @@
 | 2026-12-09 | 26.24.1 墙面灯点击箱收紧：整格 1.0×1.0 → 贴合箱 + 灯体深度中心；普通灯/PAPI 不动（D38） |
 | 2026-12-09 | 26.24.2 点击箱改底面锚定：bbox 以位置为底面中心，整箱下移半个箱高并贴灯体收紧；13/24 长边减半、22 不撑满一格高（D39） |
 | 2026-12-09 | 26.24.2 发布：推送 `main` + tag `v26.24.2` + GitHub Release（只附数据包，SHA-1 `baa8d3c8`） |
+| 2026-12-09 | 客户端模组并入：MFS 的 PAPI 客户端覆盖独立成 `client/`（`mcoo_lights`，纯客户端），D40；构建通过，待实机验证 |
 | 2026-12-09 | 26.24.1 发布：推送 `main` + tag `v26.24.1` + GitHub Release（只附数据包，SHA-1 `2c161215`） |
 | 2026-12-08 | T1 全部通过：自动化 + 用户逐盏人眼验收（20 种灯） |
 | 2026-12-07 | 文档重构为 AGENTS / REQUIREMENTS / PLAN + `docs/DISPLAY-RENDERING.md`；新增 `tools/build.py` 可复现构建 |
