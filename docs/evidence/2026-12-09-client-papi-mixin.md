@@ -71,3 +71,34 @@ Get-Content "$test\logs\latest.log" | Select-String 'mcoo_lights|Mcoo Lights|Mix
 ```
 
 清理：关闭该隔离实例（只会影响 `--gameDir E:\Harness\_test_lights` 的那个进程），删掉 `E:\Harness\_test_lights` 即可。
+
+---
+
+## 实机画面验证（冻结法，2026-12-09）
+
+**目的**：单人也能证明颜色来自客户端覆盖，而不是服务端每 5 tick 的“最近玩家”刷色。
+
+**方法**
+
+1. 玩家站到城市那台 PAPI 正面：`Pos = (39.98, -59.59, 35.51)`，灯头在 `x≈27.66, z≈36.16`、灯面朝东，
+   距离 **12.3 格**，视线高度差 0.53 → 视线角约 **2.5°**（期望 i0/i1 红、i2/i3 白）；
+2. `tick freeze`；
+3. `scoreboard players set #pt airport.papi 1`（下一 tick 变 2，跳过 `tick.mcfunction` 里所有 `matches 5..` 的 5 tick 系统，含 `papi_tick`）；
+4. `execute as @e[tag=airport_papi_head] run data merge entity @s {block_state:{Name:"minecraft:red_concrete"}}`
+   → **12 个灯头服务端状态全部变红**（`data get` 确认 `{Name:"minecraft:red_concrete"}`）；
+5. `tick step 1`：推进 1 tick 让元数据同步到客户端，同时 `#pt` 只走到 2、不会触发 `papi_tick` 覆盖红色。
+
+**结果**
+
+- 用户目视确认：**仍然正常变色（2 白 2 红）**，不是全红；
+- 即服务端持有的状态是“全红”，客户端仍按本地玩家视角每帧着色 → `PapiDisplayMixin` 覆盖生效。
+
+**恢复**
+
+- `tick unfreeze`；下一轮 5 tick 刷色后 12 个灯头恢复为混合颜色（实测 8 白 4 红），无残留、无报错。
+
+**未验证**
+
+- 多人各自颜色（需要第二个玩家，同一台 PAPI 不同高度）；
+- 7°（4 白）/ 0°（4 红）/ 背面保持——本轮只验证了 2.5° 一档。
+

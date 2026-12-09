@@ -66,7 +66,8 @@
 - [x] **26.24.2 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2（只附数据包 zip，SHA-1 `baa8d3c8`）
 - [x] **客户端模组并入仓库（D40，2026-12-09）**：把 MFS 的 PAPI 客户端覆盖独立成 `client/`（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端，不依赖 Fabric API/HiOre）；`gradle build` 通过，jar 版本自动跟随根 `VERSION`；MFS 侧移除交给 MFS 项目，本仓库不改 MFS。
 - [x] **客户端模组启动/Mixin 验证**（2026-12-09，隔离实例）：`mcoo_lights 26.24.2+mc26.2` 正常加载，`PapiDisplayMixin` / `PapiBlockDisplayAccessor` 均应用到 `Display$BlockDisplay`，入口日志正常；顺带把 `options.release` 从 25 降到 21 消掉 class 版本警告。证据 `docs/evidence/2026-12-09-client-papi-mixin.md`。
-- [ ] **客户端模组画面验证**：PAPI 红白随本地视角变化、多人各自颜色（需真人实机）；注意与 MFS 同装会重复覆盖 `blockRenderState()`
+- [x] **客户端模组画面验证**（2026-12-09，冻结法）：服务端把 12 个 PAPI 灯头强制成全红后，用户仍看到正常的 2 白 2 红 → 客户端每帧覆盖生效；解冻后服务端恢复混合颜色。证据同上。
+- [ ] **客户端模组多人验证**（可选）：两个玩家站同一台 PAPI 不同高度，各自看到不同组合（需第二个玩家）
 - [ ] **26.24.2 实机确认**（用户开 F3+B 看箱子是否贴住灯体）
 - [ ] **26.22.0 实机全量验收**（21/22 自动化已过，待人眼；见 T6）
 - [x] **公路灯光一期收口（26.19.0）**：13 机动车信号灯 + 19 人行横道信号灯 + 20 黄闪警示灯，用户 2026-12-08 确认"暂时先这三个"，不再追加（D28）。
