@@ -41,9 +41,14 @@
 
 按钮点击后**面板保持打开**（方便连点）；顶部标签只在打开时读一次，关掉重开会重读。
 
-> **布局注意**：HiOre `SceneBuilder` 的 `button` 放进 `row()` 后宽度会塌成 0（试过 `row`/`group`/
-> 固定尺寸容器/`surface` 包裹都没用），所以旋转两个按钮只能竖排；要实现"一行两个动作按钮"得用
-> 低层 `OreWidget` 自绘。`label` 和 `toggle` 放进 row 是正常的（电源行就是这么做的）。
+> **布局注意（2026-12-09 查作者 wiki + 实测）**：`SceneBuilder` 的 `button` 只有在它是**场景直接子项**
+> 时才撑满宽度；放进 `row()` / `group()` / `box(w,h,content)`（26.52.57+ 的新容器）里宽度都会塌成
+> ~0（26.46.57 和 26.52.60 都实测过）。作者 demo 模组里"一行多个按钮"是用**低层 widget API** 写的：
+> `OreBox`/`OreLayoutGroup` 当行容器 + `OreButton.style().width(...)` 显式定宽（见
+> `hiore-official-example/.../HiOreComponentShowcaseScreen.java` 的 `buildFooter()`/`addButton()`）。
+> 所以面板的旋转按钮暂时竖排；要并排得用 `SceneModel` 的公开构造器（Token 尺寸 +
+> `List<IWidgetFactory>`）自己拼一行，或等 HiOre 给 DSL 的 button 加宽度参数。
+> 相关 wiki：<https://github.com/GeminiAlpha-1/HiOre/wiki/Components>、`.../wiki/FAQ`。
 
 ## 4. 动作协议（数据包侧）
 

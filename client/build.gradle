@@ -18,8 +18,10 @@ dependencies {
     // HiOre：服主的统一 UI 库（客户端模组，LGPL-3.0）。面板是可选功能：
     // 编译期用它的 jar，运行期没有 hiore 时面板入口自动跳过（见 SearchlightUi）。
     // 路径可用 -Phiore_jar=<path> 覆盖；默认找客户端 mods 目录里的 hiore-*.jar。
+    // 面板的"两个旋转按钮并排"用到 SceneBuilder.box(w,h,content)，需要 HiOre >= 26.52.57；
+    // 旧版本运行时会退回竖排布局（SearchlightPanelScreen 里有 NoSuchMethodError 兜底）。
     def hioreJar = file(findProperty('hiore_jar') ?:
-            'E:/Minecraft/PCL/.minecraft/versions/26.2-Fabric 0.19.3/mods/hiore-26.46.57+26.2.jar')
+            'E:/Minecraft/PCL/.minecraft/versions/26.2-Fabric 0.19.3/mods/hiore-26.52.60+26.2.jar')
     if (hioreJar.exists()) {
         compileOnly files(hioreJar)
     } else {

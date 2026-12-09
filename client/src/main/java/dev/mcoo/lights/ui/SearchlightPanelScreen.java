@@ -43,8 +43,9 @@ public final class SearchlightPanelScreen extends Screen {
         SceneBuilder powerRow = SceneBuilder.column()
                 .label("电源")
                 .toggle(lampOn, value -> trigger(ACTION_TOGGLE));
-        // 注意：HiOre 的 SceneBuilder button 在 row 里宽度会塌成 0（试过 row/group/固定尺寸容器
-        // /surface 包裹都不行），所以旋转按钮暂时竖排；要并排得用低层 OreWidget 自绘一行。
+        // 注意：SceneBuilder 的 button 只有作为场景直接子项时才撑满宽度；放进 row/group/box
+        // 都会塌成 ~0 宽（26.52.60 实测）。旋转按钮并排要用低层 OreBox + OreButton 自绘，
+        // 见 client/docs/SEARCHLIGHT-PANEL.md。
         SceneBuilder scene = SceneBuilder.create(SceneSize.MEDIUM)
                 .label("当前俯仰：" + pitchText)
                 .row(powerRow)

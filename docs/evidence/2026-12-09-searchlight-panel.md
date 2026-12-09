@@ -58,3 +58,19 @@
 - 范围（锥面粗细）档位未做。
 - 面板宽高固定为 `SceneSize.MEDIUM`；以后灯型多了可以改成多页/分栏（HiOre 有 PageLayout / tabs）。
 - 构建需要 HiOre jar：`client/build.gradle` 默认取客户端 mods 目录里的 `hiore-*.jar`，可用 `-Phiore_jar=<path>` 覆盖。
+
+## 附：旋转按钮并排的调研（2026-12-09 深夜）
+
+- 作者的 Wiki（Components / FAQ）确认：SceneBuilder 的 utton **没有宽度参数**；ow()/group()
+  只适合"标签 + 开关"这种自带固定宽度的控件。官方 demo 模组
+  （hiore-official-example，HiOreComponentShowcaseScreen）里"一行多个按钮"全部走**低层 widget API**：
+  OreBox/OreLayoutGroup 当行容器 + OreButton.style().width(74f) 显式定宽。
+- 26.52.57+26.2 新增了 SceneBuilder.box(w,h,content)（无绘制固定尺寸容器），实测**仍然不行**：
+  盒子里面的 button 宽度塌成 ~2px（26.52.60 实机截图两次验证）。
+- 结论：DSL 里没有"给按钮指定宽度"的能力；并排两个动作按钮只能：
+  1. 用 SceneModel(SizeToken, SizeToken, OreTheme, Space, Space, List<IWidgetFactory>) 公开构造器
+     自拼一行（OreBox + 两个 OreButton，各 style().width(140f)）；
+  2. 或者给 HiOre 提 issue 让 DSL 的 button 支持宽度。
+- 期间把测试客户端 HiOre 从 26.46.57+26.2 换成最新 26.52.60+26.2（旧 jar 备份在
+  `E:\Harness\_tmp\hiore-backup\`），面板在新旧版本都能正常打开；client/build.gradle 的默认
+  编译 jar 已指向 26.52.60。
