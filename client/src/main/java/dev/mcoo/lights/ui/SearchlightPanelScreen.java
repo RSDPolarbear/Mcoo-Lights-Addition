@@ -15,10 +15,12 @@ import dev.hiore.components.SliderMode;
 import dev.hiore.components.IWidgetFactory;
 import dev.hiore.components.scene.SceneModel;
 import dev.hiore.theme.ButtonVariant;
+import dev.hiore.theme.OreTheme;
 import dev.hiore.theme.OreTokens;
 import dev.hiore.theme.SizeToken;
 import dev.hiore.theme.Space;
 import dev.hiore.theme.TypeRole;
+import dev.mcoo.lights.McooLightsClient;
 import dev.mcoo.lights.client.BeamConfigStore;
 import dev.mcoo.lights.client.SearchlightCone;
 import net.minecraft.client.gui.screens.Screen;
@@ -28,6 +30,7 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 
+import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -41,6 +44,10 @@ import java.util.List;
  * <p>按钮不直接改实体，而是发 {@code /trigger airport.ui set <id>}：数据包 {@code tick} 里轮询
  * 这个 trigger 计分板，按玩家身边最近的探照灯交互箱执行动作并清零。这样非 OP 玩家也能用，
  * 服务端不需要装模组。</p>
+ *
+ * <p><b>布局</b>：左列标签固定 {@link #LABEL_W}，右侧控件（开关/按钮/滑条）从同一 x 开始、到同一右边距结束；
+ * 面板尺寸 {@code 320×184}（HiOre 公开构造器只有 SizeToken 高度，这里用包私有 float 构造器精确指定，
+ * 失败时回退 320×200）。</p>
  */
 public final class SearchlightPanelScreen extends Screen {
     private static final int ACTION_TOGGLE = 1;
@@ -56,13 +63,18 @@ public final class SearchlightPanelScreen extends Screen {
     private static final float RANGE_MIN = 10f;
     private static final float RANGE_MAX = 100f;
 
-    /** 面板内容宽 = MODAL_W_MD(320) - 左右 padding(XXS=2) × 2。 */
-    private static final float CONTENT_W = 316f;
+    /** 面板尺寸：左右/上下留白 SM(8)，行距 XS(4)。 */
+    private static final float PANEL_W = 320f;
+    private static final float PANEL_H = 184f;
+    /** 内容宽 = 320 - 左右 padding(SM=8) × 2。 */
+    private static final float CONTENT_W = PANEL_W - 2 * 8f;
+    /** 左列标签宽（三行滑条共用，保证右侧控件起点一致）。 */
+    private static final float LABEL_W = 88f;
+    /** 右列控件宽：滑条占满，两个转向按钮各一半。 */
+    private static final float CONTROL_W = CONTENT_W - LABEL_W - 4f;
     private static final float ROW_H = 20f;
-    private static final float ROTATE_BTN_W = 150f;
-    private static final float TILT_LABEL_W = 92f;
-    private static final float RANGE_LABEL_W = 104f;
-    private static final float CONE_LABEL_W = 88f;
+    /** 两个转向按钮并排：控件列宽减去中间 4px 间距后对半。 */
+    private static final float ROTATE_BTN_W = (CONTROL_W - 4f) / 2f;
     /** 注释行：LABEL 字号 8 / 行高 10，紧跟在射程/张角滑条下方。 */
     private static final float NOTE_H = 10f;
 
@@ -98,9 +110,24 @@ public final class SearchlightPanelScreen extends Screen {
         widgets.add(this::coneRow);
         widgets.add(context -> noteRow(context, "默认张角 45°，此调整仅客户端可见。"));
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
-        HiOreHost.mount(this, new SceneModel(
-                SizeToken.MODAL_W_MD, SizeToken.TAB_WIDTH_LG, OreTokens.DARK,
-                Space.XXS, Space.XXS, widgets));
+        HiOreHost.mount(this, sceneModel(widgets));
+    }
+
+    /**
+     * HiOre 公开构造器只接受 {@link SizeToken}（高度没有 184 这种值），所以用包私有 float 构造器
+     * 精确给出面板尺寸；失败时回退到公开 token（320×200，内容不会被裁掉）。
+     */
+    private static SceneModel sceneModel(List<IWidgetFactory<? extends OreWidget>> widgets) {
+        try {
+            Constructor<SceneModel> constructor = SceneModel.class.getDeclaredConstructor(
+                    float.class, float.class, OreTheme.class, Space.class, Space.class, List.class);
+            constructor.setAccessible(true);
+            return constructor.newInstance(PANEL_W, PANEL_H, OreTokens.DARK, Space.SM, Space.XS, widgets);
+        } catch (Throwable throwable) {
+            McooLightsClient.LOGGER.warn("探照灯面板自定义尺寸不可用，回退 320×200", throwable);
+            return new SceneModel(SizeToken.MODAL_W_MD, SizeToken.TOOLTIP_MAX_WIDTH, OreTokens.DARK,
+                    Space.SM, Space.XS, widgets);
+        }
     }
 
     /** 交互箱在灯的方块内，`blockPosition()` 与同格灯罩一致，所以用它当"这盏灯"的坐标。 */
@@ -114,20 +141,22 @@ public final class SearchlightPanelScreen extends Screen {
         }
     }
 
-    /** 「电源」标签 + 右侧拨动开关。 */
+    /** 「电源」标签 + 右侧拨动开关（开关右边缘与滑条右边缘对齐）。 */
     private OreBox powerRow(ComponentContext context) {
         OreBox row = row(context);
+        row.style().justifyContent(dev.hiore.layout.LayoutStyle.Justify.SPACE_BETWEEN);
         OreToggle toggle = new OreToggle(context);
         toggle.setOn(this.lampOn);
         toggle.setOnChanged(on -> trigger(ACTION_TOGGLE));
-        row.addChild(label(context, "电源", CONTENT_W - 60f));
+        row.addChild(label(context, "电源", LABEL_W));
         row.addChild(toggle);
         return row;
     }
 
-    /** 两个水平旋转按钮并排：左「逆时针旋转」、右「顺时针旋转」。 */
+    /** 「转向」标签 + 两个并排按钮：左「逆时针旋转」、右「顺时针旋转」。 */
     private OreBox rotateRow(ComponentContext context) {
         OreBox row = row(context);
+        row.addChild(label(context, "转向", LABEL_W));
         row.addChild(button(context, "逆时针旋转", ButtonVariant.SECONDARY, ROTATE_BTN_W,
                 () -> trigger(ACTION_ROTATE_CCW)));
         row.addChild(button(context, "顺时针旋转", ButtonVariant.SECONDARY, ROTATE_BTN_W,
@@ -135,10 +164,10 @@ public final class SearchlightPanelScreen extends Screen {
         return row;
     }
 
-    /** 「俯仰：+30°」标签 + 滑条（5 档：-30° / -15° / 0° / 15° / 30°），角度跟着滑条实时变。 */
+    /** 「俯仰：+30°」标签 + 滑条（7 档：-45°..+45°），角度跟着滑条实时变。 */
     private OreBox tiltRow(ComponentContext context) {
         OreBox row = row(context);
-        OreLabel value = label(context, tiltLabel(), TILT_LABEL_W);
+        OreLabel value = label(context, tiltLabel(), LABEL_W);
         this.statusLabel = value;
         OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
         slider.setValue(this.tiltIndex / (float) (TILT_DEGREES.length - 1));
@@ -154,7 +183,7 @@ public final class SearchlightPanelScreen extends Screen {
             }
             trigger(ACTION_TILT_BASE + index);
         });
-        slider.style().width(CONTENT_W - TILT_LABEL_W - 4f);
+        slider.style().width(CONTROL_W);
         row.addChild(value);
         row.addChild(slider);
         return row;
@@ -166,7 +195,7 @@ public final class SearchlightPanelScreen extends Screen {
         BeamConfigStore.BeamConfig config = SearchlightCone.configFor(this.lampPos);
         this.rangeBlocks = Math.round(config.range());
         this.coneIndex = nearestConeIndex(config.angleDeg());
-        OreLabel value = label(context, rangeLabel(), RANGE_LABEL_W);
+        OreLabel value = label(context, rangeLabel(), LABEL_W);
         this.rangeLabel = value;
         OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
         slider.setValue((this.rangeBlocks - RANGE_MIN) / (RANGE_MAX - RANGE_MIN));
@@ -183,7 +212,7 @@ public final class SearchlightPanelScreen extends Screen {
             }
             SearchlightCone.setConfig(this.lampPos, blocks, CONE_ANGLES[this.coneIndex]);
         });
-        slider.style().width(CONTENT_W - RANGE_LABEL_W - 4f);
+        slider.style().width(CONTROL_W);
         row.addChild(value);
         row.addChild(slider);
         return row;
@@ -192,7 +221,7 @@ public final class SearchlightPanelScreen extends Screen {
     /** 「张角：15°」标签 + 滑条（4 档：15/30/45/60°，外锥全角）。 */
     private OreBox coneRow(ComponentContext context) {
         OreBox row = row(context);
-        OreLabel value = label(context, coneLabel(), CONE_LABEL_W);
+        OreLabel value = label(context, coneLabel(), LABEL_W);
         this.coneIndex = nearestConeIndex(SearchlightCone.configFor(this.lampPos).angleDeg());
         this.coneLabel = value;
         OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
@@ -209,7 +238,7 @@ public final class SearchlightPanelScreen extends Screen {
             }
             SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[index]);
         });
-        slider.style().width(CONTENT_W - CONE_LABEL_W - 4f);
+        slider.style().width(CONTROL_W);
         row.addChild(value);
         row.addChild(slider);
         return row;
