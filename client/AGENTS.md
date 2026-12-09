@@ -80,17 +80,20 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ```text
 src/main/java/dev/mcoo/lights/
-  McooLightsClient.java            入口点、MOD_ID、日志
-  client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / entityTranslucent）
+  McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
+  client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
   mixin/DisplayEntityRenderStateMixin.java  给展示实体渲染状态挂光束参数
   mixin/DisplayRendererExtractMixin.java    提取灯罩 → BeamState
   mixin/DisplaySubmitMixin.java             DisplayRenderer#submit → 提交锥形光束
   mixin/DisplayCullingMixin.java            扩大灯罩剔除盒（世界坐标）
+  mixin/RenderTypeInvoker.java              @Invoker 打开包私有 RenderType.create
+  mixin/RenderPipelinesInvoker.java         @Invoker 打开包私有 RenderPipelines.register（管线必须登记才有 program）
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json
+  assets/mcoo_lights/shaders/core/searchlight_beam.{vsh,fsh}   自建无雾 shader（等价原版 position_color）
 docs/PAPI-OVERRIDE.md              PAPI 识别与判定契约（与数据包对齐）
-docs/SEARCHLIGHT-BEAM.md           探照灯光束契约（识别字段 / 开关 / 方向 / 长度）
+docs/SEARCHLIGHT-BEAM.md           探照灯光束契约（识别字段 / 开关 / 方向 / 长度 / 管线）
 ```

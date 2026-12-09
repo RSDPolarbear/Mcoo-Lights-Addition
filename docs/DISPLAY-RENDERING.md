@@ -443,6 +443,19 @@ p(k)  = start + dir·(1.4·k)     k = 1..8
   如果按“删旧档→加新档”边判断边改，后面的分支会立刻命中新标签，16 个分支级联转一圈、看起来“没转”。
 - 开关用 `airport_search_off` 标签（无标签 = 开），灯罩 `brightness` 15/2，光束函数按 `tag=!airport_search_off` 过滤。
 
+**客户端光束（v3 / D45+D46，`client/`）**
+
+数据包只提供灯罩实体（`yellow_concrete` + `scale ≈ (0.3125, 0.3125, 0.0625)` + `brightness`），
+光束完全由客户端模组画：`SearchlightCone` 从灯罩 `transformation` 取起点（`translation + R·(S/2)`）与方向
+（局部 −Z），从灯口内 −0.5 格向 30 格处张开 3 层锥面（半径 1.00/0.78/0.55，灯口 alpha 0.10/0.12/0.14，圆周 0）。
+
+- 渲染：**自建无雾 `position_color` 管线**（自带 shader + `MATRICES_PROJECTION` + `POSITION_COLOR` + QUADS +
+  `TRANSLUCENT`），纯白无光照，比 `entityTranslucent` 不发灰；
+- **26.2 是 reverse-Z**：`DepthStencilState.DEFAULT` = `GREATER_THAN_OR_EQUAL`，光束的深度比较也必须用
+  `GREATER_THAN_OR_EQUAL`（不写深度），用成 `LESS_THAN_OR_EQUAL` 会整条被深度测试丢掉；
+- 管线必须在客户端 init **登记**进 `RenderPipelines`（`@Invoker("register")`），否则 `ShaderManager` 不编译 program；
+- `DisplayCullingMixin` 把灯罩剔除盒扩成"整条光束 + 4.5 格余量"（世界坐标），灯在身后时光束不会消失。
+
 ## 5. 载体方块与档位
 
 - 载体必须是**世界内不可见**且**不自发光**的原版方块；自发光会被算进展示实体亮度，导致底座发亮。

@@ -2,7 +2,7 @@
 
 > 本文是 `client/` 与 **Mcoo-Lights-Addition** 数据包之间关于 25 号探照灯的识别/渲染契约。
 > 数据包侧规格：`../../REQUIREMENTS.md` §3.14；渲染推导：`../../docs/DISPLAY-RENDERING.md` §4.13。
-> 状态：26.25.0 实机可用（entityTranslucent 版）；自建无雾管线实验在分支 `exp/searchlight-custom-pipeline`。
+> 状态：26.25.0 实机可用；**自建无雾 `position_color` 管线已实机确认**（2026-12-09，D46）。
 
 ## 1. 数据包提供什么
 
@@ -33,12 +33,22 @@
 
 | 参数 | 值 |
 | :--- | :--- |
-| render type | `RenderTypes.entityTranslucent(textures/particle/flash.png)`，UV 取中心 `(0.5,0.5)`（纯白），`OverlayTexture.NO_OVERLAY`，`0xF000F0` 全亮 |
+| render type | **自建无雾管线**：`mcoo_lights:pipeline/searchlight_beam` → `RenderType.create("mcoo_lights_searchlight_beam", …)` |
+| shader | 自带 `mcoo_lights:core/searchlight_beam`（等价原版 `core/position_color`：无雾、无光照、不采样贴图） |
+| bind group / 顶点格式 | `BindGroupLayouts.MATRICES_PROJECTION` / `DefaultVertexFormat.POSITION_COLOR`（只写 Position + Color） |
+| 混合 / 深度 | `BlendFunction.TRANSLUCENT`；`DepthStencilState(GREATER_THAN_OR_EQUAL, false)`（**26.2 是 reverse-Z**，写成 `LESS_THAN_OR_EQUAL` 会整条不可见） |
+| 回退 | 管线/登记/创建任一步失败 → `RenderTypes.entityTranslucent(textures/particle/flash.png)`（有雾有光照，发灰） |
 | 几何 | 顶点在灯罩内 `BEAM_START = −0.5` 格，向 30 格处张开 |
 | 层 | 3 层锥面：半径系数 `1.00 / 0.78 / 0.55` |
 | alpha | 灯口 `0.10 / 0.12 / 0.14`，圆周 `0`（中心亮、边缘透明） |
-| 颜色 | 纯白 `(1, 1, 1)` |
+| 颜色 | 纯白 `(1, 1, 1)`（无光照调制，比 entityTranslucent 更白） |
 | 拓扑 | 每段 4 顶点（退化四边形 → 一个三角形），沿 32 段圆周 |
+
+自建管线必须在客户端 init 里用 `RenderPipelinesInvoker`（`@Invoker("register")`）登记进
+`RenderPipelines.PIPELINES_BY_LOCATION`；`ShaderManager` 只给登记过的管线编译 program，
+不登记 = 提交了也画不出来。细节与踩坑见 `../../docs/evidence/2026-12-09-searchlight-custom-pipeline.md`。
+
+调试开关（仅开发）：`-Dmcoo.searchlight.custom=false` 强制走回退；`-Dmcoo.searchlight.alpha=N` 把灯口 alpha 乘 N。
 
 开关：`Brightness.unpack(brightnessOverride).block() >= 10` 才画；关灯不画。
 
@@ -58,8 +68,9 @@
 | 光束长度 / 张角 / 浓度 | `BEAM_LENGTH` / `END_RADIUS` / `LAYERS` |
 | 灯面方向语义（局部 −Z） | 不改；若改朝向约定必须同步 |
 
-## 5. 未决实验
+## 5. 已决实验（2026-12-09）
 
-自建**无雾** `core/position_color` 管线（追求更白更透）当前只能画出灯内一段，矩阵 bind group
-（`DYNAMIC_TRANSFORMS` + `PROJECTION`）的最新修复尚未实机验证。
-代码在分支 `exp/searchlight-custom-pipeline`，详见 `../../docs/evidence/2026-12-09-searchlight-custom-pipeline-wip.md`。
+自建**无雾**管线（追求更白更透）已实机可用：自带 `core/searchlight_beam` shader + `MATRICES_PROJECTION` +
+`POSITION_COLOR`，并在客户端 init 登记进 `RenderPipelines`。两个关键坑：
+**① 26.2 是 reverse-Z（深度比较必须 `GREATER_THAN_OR_EQUAL`）；② 自建管线不登记就没有 program，画不出来。**
+证据：`../../docs/evidence/2026-12-09-searchlight-custom-pipeline.md`。

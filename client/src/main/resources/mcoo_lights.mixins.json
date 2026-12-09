@@ -9,7 +9,9 @@
     "DisplayEntityRenderStateMixin",
     "DisplayRendererExtractMixin",
     "DisplaySubmitMixin",
-    "DisplayCullingMixin"
+    "DisplayCullingMixin",
+    "RenderTypeInvoker",
+    "RenderPipelinesInvoker"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -13,7 +13,7 @@
 
 - **日期**：2026-12-09
 - **版本**：`26.25.0`（唯一事实源 `VERSION`；未发布）
-- **阶段**：**26.25.0 探照灯 v3 客户端锥形光束已实机确认可用**（D45）；自建无雾管线实验未决（分支 `exp/searchlight-custom-pipeline`）
+- **阶段**：**26.25.0 探照灯 v3 客户端锥形光束 + 自建无雾 `position_color` 管线均已实机确认**（D45/D46，2026-12-09）
 - **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送过 `origin/main`；最新 tag **`v26.24.2`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色，D40）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
@@ -70,6 +70,8 @@
 - [x] **26.25.0 探照灯 v1（25 号）**：地面 16 档朝向（每 22.5°）+ 固定 15° 仰角，5 件全原版方块（底座/立柱/灯鼓/后盖/灯罩），服务端每 2 tick 喷 11.2 格 dust 光束；生成器 `tools/gen_searchlight.py`（同时生成 `convert_search` / `search_beam_one`），构建通过、已同步测试服，待实机看效果。
 - [x] **探照灯 v2 交互**（2026-12-09）：底座箱右键开关（brightness 15/2 + `airport_search_off`）、灯头箱右键 +22.5° 转向（三步防级联）、潜行+右键回收（`predicate airport:is_sneaking`）；实测开关/16 档循环（转 16 次回原档）/两个箱子精确删除。
 - [x] **探照灯 v3 客户端光束（首版）**：`client/` 新增 30 格长光束（每 10 tick 扫描灯罩、每 2 tick 撒 dust/end_rod，关灯跳过），启动/Mixin 已验证，画面待实机。
+- [x] **探照灯 v3 锥形光束（D45，checkpoint `93edc83`）**：改为 `submitCustomGeometry` + 3 层锥面 + `DisplayCullingMixin`（剔除盒用世界坐标）；`entityTranslucent` 实机可用。
+- [x] **探照灯自建无雾管线（D46，2026-12-09）**：自带 `core/searchlight_beam` shader + `MATRICES_PROJECTION` + `POSITION_COLOR`；客户端 init `@Invoker("register")` 登记管线；**26.2 reverse-Z** → 深度必须 `GREATER_THAN_OR_EQUAL`；实机确认整条 30 格纯白光束，失败自动回退 `entityTranslucent`。证据 `docs/evidence/2026-12-09-searchlight-custom-pipeline.md`。
 - [ ] **客户端光束多人/性能验证**（可选）：多盏灯同时开、远处观感、客户端帧率
 - [ ] **26.24.2 实机确认**（用户开 F3+B 看箱子是否贴住灯体）
 - [ ] **26.22.0 实机全量验收**（21/22 自动化已过，待人眼；见 T6）
@@ -252,4 +254,5 @@
 | 2026-12-09 | `docs/evidence/2026-12-09-rename-signals.md` | 26.23.4 改名：新名转换 + 回收返还新名纸 + 旧名兼容 |
 | 2026-12-09 | `docs/evidence/2026-12-09-crossing-lamp.md` | 26.24.0 道口信号灯：几何/四朝向/左右 ±48 检测/47·49 边界/交替闪相位/tick 集成/回收删除/天花板地面/警铃空服坑 |
 | 2026-12-09 | `docs/evidence/2026-12-09-interaction-box.md` | 26.24.1 点击箱收紧：三种旧尺寸实测、interaction 命中盒以实体位置为中心、新尺寸表、实机 Pos/尺寸/4 例回收、take_signal 半径修正 |
+| 2026-12-09 | `docs/evidence/2026-12-09-searchlight-custom-pipeline.md` | 探照灯自建无雾 `position_color` 管线实机可用：自带 shader + `MATRICES_PROJECTION` + 客户端 init 登记；根因 **26.2 reverse-Z**（`GREATER_THAN_OR_EQUAL`）；A/B 对照与截图 |
 | — | `docs/evidence/README.md` | 证据目录约定与命名规则 |

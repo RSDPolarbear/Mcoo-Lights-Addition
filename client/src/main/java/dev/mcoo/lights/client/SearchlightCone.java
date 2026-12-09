@@ -1,17 +1,28 @@
 package dev.mcoo.lights.client;
 
+import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.CompareOp;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Transformation;
 import dev.mcoo.lights.McooLightsClient;
+import dev.mcoo.lights.mixin.RenderPipelinesInvoker;
+import dev.mcoo.lights.mixin.RenderTypeInvoker;
+import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.state.BlockDisplayEntityRenderState;
 import net.minecraft.client.renderer.entity.state.DisplayEntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Brightness;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -23,14 +34,22 @@ import org.joml.Vector3fc;
 /**
  * 探照灯的客户端锥形光束：从灯口一点向远端张开的"发光锥面"。
  *
- * <p>技术路线与参考模组（Handheld Moon 的 ray cone）同类：客户端自建三角网格 +
- * 半透明混合 + 深度测试。区别是不自建 pipeline（26.2 里自建管线在实体提交阶段
- * 会被静默丢弃），而是复用原版 {@code RenderTypes.entityTranslucent}，贴图取
- * {@code particle/flash.png} 的正中心一个像素（纯白），透明度完全由顶点 alpha 控制。</p>
+ * <p>渲染走**自建无雾管线**：自带的 {@code core/searchlight_beam} 顶点/片元着色器（内容与
+ * 原版 {@code core/position_color} 等价：只用 Position + Color，不采样材质、不加光照、不加雾），
+ * 管线只绑原版 {@link BindGroupLayouts#MATRICES_PROJECTION}（DynamicTransforms + Projection
+ * 同一 bind group，和原版 {@code SUNRISE_SUNSET} / {@code DEBUG_*} 一致），顶点格式
+ * {@link DefaultVertexFormat#POSITION_COLOR}、QUADS 拓扑、半透明混合、深度测试开 / 深度写关。</p>
+ *
+ * <p>两个必须记住的点（2026-12-09 实机踩过）：
+ * ① {@code ShaderManager} 只给**登记过**的管线编译 program，所以管线在客户端 init 里用
+ * {@link RenderPipelinesInvoker} 登记，且必须早于首次资源重载；
+ * ② 26.2 的深度是 **reverse-Z**（{@code DepthStencilState.DEFAULT} = {@code GREATER_THAN_OR_EQUAL}），
+ * 深度比较写成 {@code LESS_THAN_OR_EQUAL} 会让整条光束被深度测试丢掉。</p>
+ *
+ * <p>自建管线创建失败时回退到原来的 {@code entityTranslucent}（有雾/有光照，能看但发灰）。</p>
  *
  * <p>几何：每层是一个"灯口顶点 → 30 格处圆周"的锥面，顶点 alpha 高、圆周 alpha 0，
- * 多层嵌套出"中心亮、边缘淡"的体积感；用 QUADS 的退化四边形提交三角形，
- * 不依赖自定义 pipeline 的 TRIANGLES 拓扑。</p>
+ * 多层嵌套出"中心亮、边缘淡"的体积感；用 QUADS 的退化四边形提交三角形。</p>
  *
  * <p>识别只用客户端同步数据：灯罩 = 黄混凝土 + scale ≈ (0.3125, 0.3125, 0.0625)，
  * 亮度 ≥ 10 视为开着；方向 = 灯罩 left_rotation 的局部 −Z。</p>
@@ -55,10 +74,94 @@ public final class SearchlightCone {
     private static final float CULL_PADDING = 4.5f;
     private static final int FULL_BRIGHT = 0xF000F0;
 
+    private static final Identifier CUSTOM_PIPELINE =
+            Identifier.fromNamespaceAndPath(McooLightsClient.MOD_ID, "pipeline/searchlight_beam");
+    private static final Identifier CUSTOM_SHADER =
+            Identifier.fromNamespaceAndPath(McooLightsClient.MOD_ID, "core/searchlight_beam");
+
     private static final Identifier FLASH_TEXTURE =
             Identifier.fromNamespaceAndPath("minecraft", "textures/particle/flash.png");
-    private static final RenderType RENDER_TYPE = RenderTypes.entityTranslucent(FLASH_TEXTURE);
+    /** 回退：原版实体半透明（有雾/有光照，发灰但一定能画）。 */
+    private static final RenderType FALLBACK_TYPE = RenderTypes.entityTranslucent(FLASH_TEXTURE);
+
+    /** 开发开关：-Dmcoo.searchlight.custom=false 强制走 entityTranslucent 回退（A/B 对比用）。 */
+    private static final boolean USE_CUSTOM =
+            !"false".equalsIgnoreCase(System.getProperty("mcoo.searchlight.custom", "true"));
+    /** 开发开关：-Dmcoo.searchlight.alpha=N 把三层灯口 alpha 乘 N（调试可见性用）。 */
+    private static final float ALPHA_SCALE = alphaScale();
+
+    private static RenderType customType;
+    private static RenderPipeline pipeline;
+    private static boolean customTried;
+    private static boolean customActive;
     private static boolean announced;
+
+    private static float alphaScale() {
+        String raw = System.getProperty("mcoo.searchlight.alpha", "1.0");
+        try {
+            return Math.max(0.0f, Math.min(16.0f, Float.parseFloat(raw)));
+        } catch (NumberFormatException exception) {
+            return 1.0f;
+        }
+    }
+
+    /**
+     * 启动时（客户端 init）构建并**登记**无雾管线。
+     *
+     * <p>登记是必须的：{@code ShaderManager} 只给 {@code RenderPipelines.getStaticPipelines()}
+     * 里的管线编译 shader program；运行时临时 build 而不登记的管线，画的时候没有 program，
+     * 表现就是"提交了但什么都不显示"。</p>
+     */
+    public static void registerPipeline() {
+        if (!USE_CUSTOM) {
+            McooLightsClient.LOGGER.info("探照灯光束：按 -Dmcoo.searchlight.custom=false 保持 entityTranslucent 回退");
+            return;
+        }
+        try {
+            pipeline = RenderPipeline.builder()
+                    .withLocation(CUSTOM_PIPELINE)
+                    .withVertexShader(CUSTOM_SHADER)
+                    .withFragmentShader(CUSTOM_SHADER)
+                    .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+                    .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+                    .withPrimitiveTopology(PrimitiveTopology.QUADS)
+                    .withCull(false)
+                    // 26.2 用 reverse-Z：DepthStencilState.DEFAULT 就是 GREATER_THAN_OR_EQUAL + 深度写。
+                    // 光束半透明不写深度，但比较方向必须是 GREATER（否则整个光束被深度测试丢掉）。
+                    .withDepthStencilState(new DepthStencilState(CompareOp.GREATER_THAN_OR_EQUAL, false))
+                    .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
+                    .build();
+            RenderPipelinesInvoker.mcoo$register(pipeline);
+            McooLightsClient.LOGGER.info(
+                    "探照灯自建无雾管线已登记（mcoo_lights:core/searchlight_beam + MATRICES_PROJECTION）");
+        } catch (Throwable throwable) {
+            pipeline = null;
+            McooLightsClient.LOGGER.error("探照灯自建无雾管线登记失败，回退 entityTranslucent", throwable);
+        }
+    }
+
+    /**
+     * 自建无雾管线的 RenderType。首次调用时创建；失败则永久回退 {@link #FALLBACK_TYPE}。
+     */
+    private static RenderType renderType() {
+        if (!customTried) {
+            customTried = true;
+            if (!USE_CUSTOM || pipeline == null) {
+                customActive = false;
+                return FALLBACK_TYPE;
+            }
+            try {
+                customType = RenderTypeInvoker.mcoo$create("mcoo_lights_searchlight_beam",
+                        RenderSetup.builder(pipeline).createRenderSetup());
+                customActive = true;
+            } catch (Throwable throwable) {
+                McooLightsClient.LOGGER.error("探照灯自建无雾管线创建失败，回退 entityTranslucent", throwable);
+                customType = null;
+                customActive = false;
+            }
+        }
+        return customType != null ? customType : FALLBACK_TYPE;
+    }
 
     private SearchlightCone() {
     }
@@ -124,11 +227,12 @@ public final class SearchlightCone {
         if (beam == null || !beam.on())
             return;
         try {
-            collector.submitCustomGeometry(poseStack, RENDER_TYPE,
+            collector.submitCustomGeometry(poseStack, renderType(),
                     (pose, consumer) -> emitCone(pose, consumer, beam));
             if (!announced) {
                 announced = true;
-                McooLightsClient.LOGGER.info("探照灯锥形光束已绘制（entityTranslucent）");
+                McooLightsClient.LOGGER.info("探照灯锥形光束已绘制（{}）",
+                        customActive ? "自建无雾 position_color 管线" : "entityTranslucent 回退");
             }
         } catch (Throwable throwable) {
             McooLightsClient.LOGGER.error("探照灯光束提交失败", throwable);
@@ -145,7 +249,7 @@ public final class SearchlightCone {
 
         for (float[] layer : LAYERS) {
             float radius = END_RADIUS * layer[0];
-            float apexAlpha = layer[1];
+            float apexAlpha = Math.min(1.0f, layer[1] * ALPHA_SCALE);
             Vector3f prev = null;
             for (int i = 0; i <= SEGMENTS; i++) {
                 double angle = Math.PI * 2.0 * i / SEGMENTS;
@@ -166,12 +270,16 @@ public final class SearchlightCone {
 
     private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, Vector3f p, Vector3f normal,
                                float alpha) {
-        consumer.addVertex(pose, p.x, p.y, p.z)
-                .setColor(1.0f, 1.0f, 1.0f, Math.max(0.0f, Math.min(1.0f, alpha)))
-                .setUv(0.5f, 0.5f)
-                .setOverlay(OverlayTexture.NO_OVERLAY)
-                .setLight(FULL_BRIGHT)
-                .setNormal(pose, normal.x, normal.y, normal.z);
+        VertexConsumer vertex = consumer.addVertex(pose, p.x, p.y, p.z)
+                .setColor(1.0f, 1.0f, 1.0f, Math.max(0.0f, Math.min(1.0f, alpha)));
+        if (!customActive) {
+            // 回退的 entityTranslucent 需要 UV / overlay / 光照 / 法线；自建管线只有 Position + Color，
+            // 多写的属性会被 BufferBuilder 当成不存在而跳过（这里直接不写，省一次判空）。
+            vertex.setUv(0.5f, 0.5f)
+                    .setOverlay(OverlayTexture.NO_OVERLAY)
+                    .setLight(FULL_BRIGHT)
+                    .setNormal(pose, normal.x, normal.y, normal.z);
+        }
     }
 
     private static Transformation transformation(Display display) {
