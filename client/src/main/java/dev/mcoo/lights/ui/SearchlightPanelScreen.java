@@ -52,7 +52,7 @@ public final class SearchlightPanelScreen extends Screen {
     private static final float CONTENT_W = 312f;
     private static final float ROW_H = 20f;
     private static final float ROTATE_BTN_W = 150f;
-    private static final float SLIDER_W = 250f;
+    private static final float TILT_LABEL_W = 92f;
 
     private final int boxEntityId;
     private boolean lampOn = true;
@@ -68,16 +68,12 @@ public final class SearchlightPanelScreen extends Screen {
     protected void init() {
         readLampState();
         List<IWidgetFactory<? extends OreWidget>> widgets = new ArrayList<>();
-        widgets.add(context -> {
-            this.statusLabel = label(context, "当前俯仰：" + tiltText(), CONTENT_W);
-            return this.statusLabel;
-        });
         widgets.add(this::powerRow);
         widgets.add(this::rotateRow);
         widgets.add(this::tiltRow);
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
         HiOreHost.mount(this, new SceneModel(
-                SizeToken.MODAL_W_MD, SizeToken.TAB_WIDTH_LG, OreTokens.DARK,
+                SizeToken.MODAL_W_MD, SizeToken.SCROLL_HEIGHT, OreTokens.DARK,
                 Space.XS, Space.XXS, widgets));
     }
 
@@ -102,25 +98,27 @@ public final class SearchlightPanelScreen extends Screen {
         return row;
     }
 
-    /** 「俯仰」标签 + 滑条（5 档：-30° / -15° / 0° / 15° / 30°）。 */
+    /** 「俯仰：+30°」标签 + 滑条（5 档：-30° / -15° / 0° / 15° / 30°），角度跟着滑条实时变。 */
     private OreBox tiltRow(ComponentContext context) {
         OreBox row = row(context);
+        OreLabel value = label(context, tiltLabel(), TILT_LABEL_W);
+        this.statusLabel = value;
         OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
         slider.setValue(this.tiltIndex / (float) (TILT_DEGREES.length - 1));
-        slider.setOnChanged(value -> {
-            int index = Math.round(value * (TILT_DEGREES.length - 1));
+        slider.setOnChanged(v -> {
+            int index = Math.round(v * (TILT_DEGREES.length - 1));
             if (index == this.tiltIndex) {
                 return;
             }
             this.tiltIndex = index;
             slider.setValue(index / (float) (TILT_DEGREES.length - 1));
             if (this.statusLabel != null) {
-                this.statusLabel.setText(new LiteralText("当前俯仰：" + tiltText()));
+                this.statusLabel.setText(new LiteralText(tiltLabel()));
             }
             trigger(ACTION_TILT_BASE + index);
         });
-        slider.style().width(SLIDER_W);
-        row.addChild(label(context, "俯仰", CONTENT_W - SLIDER_W - 8f));
+        slider.style().width(CONTENT_W - TILT_LABEL_W - 4f);
+        row.addChild(value);
         row.addChild(slider);
         return row;
     }
@@ -148,9 +146,9 @@ public final class SearchlightPanelScreen extends Screen {
         return button;
     }
 
-    private String tiltText() {
+    private String tiltLabel() {
         int degree = (int) TILT_DEGREES[this.tiltIndex];
-        return (degree > 0 ? "+" : "") + degree + "°";
+        return "俯仰：" + (degree > 0 ? "+" : "") + degree + "°";
     }
 
     /** 从被点的交互箱找旁边的灯罩，读灯罩的亮度和俯仰，给拨动开关和滑条用。 */

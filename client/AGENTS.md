@@ -83,7 +83,7 @@ src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
   client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）
   ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别、反射打开屏幕
-  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 旋转并排 / 俯仰三档 / 完成）
+  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 旋转并排 / 俯仰滑条 5 档 / 完成；320×100）
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
   mixin/DisplayEntityRenderStateMixin.java  给展示实体渲染状态挂光束参数

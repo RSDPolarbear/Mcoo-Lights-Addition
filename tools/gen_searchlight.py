@@ -204,19 +204,13 @@ def summon(index, pitch_index, piece, predicate, src=None):
 
 
 def interaction(index, pitch_index, predicate):
-    """底座箱（开关）+ 灯头箱（转向）+ 后盖箱（俯仰）；命中盒以位置为底面中心，y 给箱底。"""
+    """只留一个交互箱：底座（开关/开面板）；灯头转向、后盖俯仰改由客户端面板做（26.26.0）。
+
+    盒子以位置为底面中心，y 给箱底。"""
     power = (f'execute if entity @s[{predicate}] align xyz run summon minecraft:interaction '
              f'~0.5 ~ ~0.5 {{width:0.5f,height:0.25f,response:1b,'
              f'Tags:["airport_lamp","airport_search_interact","airport_search_power","airport_dir_{index}"]}}')
-    aim = (f'execute if entity @s[{predicate}] align xyz run summon minecraft:interaction '
-           f'~0.5 ~0.25 ~0.5 {{width:0.5f,height:0.5f,response:1b,'
-           f'Tags:["airport_lamp","airport_search_interact","airport_search_aim","airport_dir_{index}"]}}')
-    bx, by, bz = pitch_box_offset(index, pitch_index)
-    pitch = (f'execute if entity @s[{predicate}] align xyz run summon minecraft:interaction '
-             f'~{fnum(bx)} ~{fnum(by)} ~{fnum(bz)} '
-             f'{{width:{fnum(PITCH_BOX_W)}f,height:{fnum(PITCH_BOX_H)}f,response:1b,'
-             f'Tags:["airport_lamp","airport_search_interact","airport_search_pitch"]}}')
-    return [power, aim, pitch]
+    return [power]
 
 
 def region_lines():
@@ -250,7 +244,7 @@ def pose_cond(dir_index, pitch_index):
 def apply_pose_lines():
     """按 target 落 80 套姿态：三个转动件 transformation + 俯仰箱挪到后盖下方。"""
     out = ["# 探照灯落姿态：@s（灯罩）带 airport_target_d* + airport_target_p*；",
-           "# 按 target 写三个转动件的 transformation、把俯仰箱挪到新后盖下方，最后换 dir/tilt 标签。",
+           "# 按 target 写三个转动件的 transformation，最后换 dir/tilt 标签。",
            "# 由 tools/gen_searchlight.py 生成，勿手改"]
     for d in range(DIR_COUNT):
         for p, _name, _deg in PITCHES:
@@ -258,12 +252,7 @@ def apply_pose_lines():
             for idx, tag in ROT_PIECES:
                 out.append(f"execute if entity @s[{cond}] as @e[tag={tag},distance=..0.2,limit=1] "
                            f"run data merge entity @s {transform_body(d, p, PIECES[idx])}")
-            bx, by, bz = pitch_box_offset(d, p)
-            # 半径 1.1：本灯俯仰箱离方块角最远 ~0.996，相邻灯的箱子最近 ~1.23，
-            # 0.95 会在某些姿态（如 dir_7）找不到箱子 → 箱子不跟随后盖走（2026-12-09 修）。
-            out.append(f"execute if entity @s[{cond}] at @s run tp "
-                       f"@e[type=minecraft:interaction,tag=airport_search_pitch,"
-                       f"sort=nearest,limit=1,distance=..1.1] ~{fnum(bx)} ~{fnum(by)} ~{fnum(bz)}")
+
     for d in range(DIR_COUNT):
         out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_dir_{d}")
     for p, _name, _deg in PITCHES:
@@ -367,21 +356,15 @@ def set_tilt_lines(pitch_index):
 
 
 def pickup_at_lines():
-    """回收：执行位置 = 灯罩（方块角）。按固定/姿态偏移精确删三个箱子，不误伤邻灯。"""
-    out = ["# 探照灯回收：执行位置 = 灯罩（方块角），按偏移精确删本灯三个交互箱",
-           "# 由 tools/gen_searchlight.py 生成，勿手改"]
-    out.append("execute positioned ~0.5 ~ ~0.5 run kill "
-               "@e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]")
-    out.append("execute positioned ~0.5 ~0.25 ~0.5 run kill "
-               "@e[type=minecraft:interaction,tag=airport_search_aim,distance=..0.05]")
-    for d in range(DIR_COUNT):
-        for p, _name, _deg in PITCHES:
-            bx, by, bz = pitch_box_offset(d, p)
-            out.append(f"execute if entity @s[tag=airport_dir_{d},tag=airport_tilt_{p}] "
-                       f"positioned ~{fnum(bx)} ~{fnum(by)} ~{fnum(bz)} run kill "
-                       f"@e[type=minecraft:interaction,tag=airport_search_pitch,distance=..0.05]")
-    # 兜底：万一俯仰箱停在旧姿态（历史 bug），本灯箱子一定在方块角 1.1 内，一起清掉
-    out.append("kill @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..1.1]")
+    """回收：执行位置 = 灯罩（方块角）。新灯只有底座箱；老灯（≤26.26.0）还有灯头/后盖箱，一并清掉。"""
+    out = ["# 探照灯回收：执行位置 = 灯罩（方块角），按固定偏移删本灯的交互箱",
+           "# 新灯只有底座箱（0.5,0,0.5）；26.26.0 及更早的老灯另有灯头箱（0.5,0.25,0.5）和后盖俯仰箱（姿态相关）",
+           "# 由 tools/gen_searchlight.py 生成，勿手改",
+           "execute positioned ~0.5 ~ ~0.5 run kill "
+           "@e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]",
+           "execute positioned ~0.5 ~0.25 ~0.5 run kill "
+           "@e[type=minecraft:interaction,tag=airport_search_aim,distance=..0.05]",
+           "kill @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..1.1]"]
     return out
 
 

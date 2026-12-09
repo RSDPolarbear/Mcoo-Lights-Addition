@@ -8,19 +8,19 @@
 ## 方案
 
 ```text
-右键探照灯的交互箱
+右键探照灯的交互箱（26.26.0 起新灯只有 1 个底座箱；老灯 3 个箱都认）
   → 客户端 mixin: MultiPlayerGameMode.interact(HEAD)
       潜行 → 放行（数据包回收）
       普通 → 尺寸是探照灯箱 + HiOre 已装 → 打开 SearchlightPanelScreen，取消交互包
-  → HiOre 面板（低层 widget API：SceneModel(320×220) + OreBox 行容器 + 显式宽度按钮）
-      顶部标签"当前俯仰：…"；「电源」行 = 左标签 + 右拨动开关（OreToggle）
+  → HiOre 面板（低层 widget API：SceneModel(320×100) + OreBox 行容器 + 显式宽度按钮）
+      电源行 = 左标签 + 右拨动开关（OreToggle）
       旋转行 = 两个 150×20 按钮并排：逆时针旋转 | 顺时针旋转
-      俯仰行 = 左「俯仰」标签 + 右滑条（5 档：-30° / -15° / 0° / +15° / +30°）
+      俯仰行 = 左「俯仰：+15°」+ 右滑条（5 档：-30° / -15° / 0° / +15° / +30°，角度实时刷新）
       底部：完成（绿色 PRIMARY）
-  → 按钮发 /trigger airport.ui set <id>
+  → 控件发 /trigger airport.ui set <id>
   → 数据包 tick 轮询 → ui_apply 按 id 调
       ui_toggle / ui_rotate / ui_rotate_rev / ui_set_tilt_0..4
-      这些函数取"玩家 4.5 格内最近的探照灯交互箱"，再执行原来的 search_* 函数
+      这些函数取"玩家 4.5 格内最近的探照灯交互箱"，再执行原来的 search_* / search_set_tilt_*_lens
 ```
 
 动作 id：**1 开关 / 2 转向+ / 3 转向− / 10..14 俯仰直接设档（0..4）**。
@@ -32,20 +32,23 @@
 | HiOre 是 Java 25（class 69） | 本模组编译目标是 21（Mixin 0.8.7 上限），所以**只编译期引用** HiOre，没有 class 版本冲突；`SearchlightPanelScreen` 由 `SearchlightUi` 反射实例化 |
 | HiOre 可选 | `fabric.mod.json` 用 `suggests: {hiore: ">=26.52.57"}`；没装 / 版本太低时 `SearchlightUi` 不打开面板，右键回到数据包原生交互 |
 | 不需要 OP | 用 trigger 计分板（`airport.ui`），`tick` 里每 tick `scoreboard players enable @a airport.ui`；按钮发 `/trigger` 即可 |
-| 交互箱识别 | 客户端读不到实体 Tag，只能按同步的碰撞盒尺寸认：0.5×0.25（底座）、0.5×0.5（灯头）、0.375×0.25（后盖）——与其它灯的箱子尺寸不冲突 |
-| 数据包只加通道 | 原 `search_toggle/rotate/pitch` 不动；新增 `ui_*` 包装 + `search_rotate_rev*`（反向转向，生成器出） |
+| 交互箱 | **新灯只生成 1 个底座箱**（0.5×0.25，`airport_search_power`）：普通右键开面板/开关、潜行回收。灯头转向箱、后盖俯仰箱已删（动作改由面板发 trigger）。老灯（≤26.26.0）仍有 3 个箱，客户端三种尺寸都认，回收时一并删掉 |
+| 数据包只加通道 | 原 `search_toggle/rotate/pitch` 不动；新增 `ui_*` 包装 + `search_set_tilt_*_lens` + `search_rotate_rev*`（生成器出） |
 | 关闭逻辑 | HiOre 的按钮保持面板打开（方便连点）；"完成"（绿色）/ Esc 退出 |
 
 ## 实机验证（测试服 25566，客户端 26.26.0 + HiOre 26.52.60+26.2）
 
 - 右键探照灯交互箱：客户端日志 `[hiore] scene mounted on SearchlightPanelScreen`，面板出现
   （截图 `docs/evidence/2026-12-09-searchlight-panel.png`）。
-- 布局：顶部"当前俯仰：上仰 15°"；「电源」标签 + 右侧拨动开关同一行；
-  **「逆时针旋转 | 顺时针旋转」两个按钮并排**（顺时针在右）；三个俯仰按钮；绿色"完成"。
+- 布局（320×100，4 行）：**「电源」标签 + 右侧拨动开关**同一行；**「逆时针旋转 | 顺时针旋转」并排**（顺时针在右）；
+  **「俯仰：+15°」+ 滑条**同一行（角度写在滑条前面，拖动实时变）；绿色"完成"。
+- 新灯只有一个箱：`summon item_frame` + `function airport:tick` 在 `(530,101,341)` 摆灯后，
+  `@e[tag=airport_search_interact]` 只查到 1 个箱子 `(530.5,101,341.5)`，5 个 display 正常，默认 `airport_tilt_3`。
+- 老灯回收：对 `(538,101,356)` 的 3 箱老灯执行 `search_pickup` → 3 个箱子（底座/灯头/后盖）全部删除。
 - 点 **"逆时针旋转"**：`airport_dir_8 → airport_dir_7`；点 **"顺时针旋转"**：`dir_7 → dir_8`。
 - 拨 **电源开关**：灯罩 `brightness` 2 ↔ 15（开关绿/灰切换）。
 - 拖动 **俯仰滑条**：左端 → `airport_tilt_0`（-30°）、中间 → `airport_tilt_2`（0°）、右端 → `airport_tilt_4`（+30°），
-  灯罩 `transformation.left_rotation` 同步变化，顶部标签实时刷新（-30° / 0° ...）。
+  灯罩 `transformation.left_rotation` 同步变化，左侧角度文字实时刷新（`俯仰：-30°` / `俯仰：0°`）。
 - **"完成"**（绿色容器）与 Esc 都能退出；退出后视角/操作正常。
 - 潜行 + 右键仍是数据包回收（mixin 放行）。
 
