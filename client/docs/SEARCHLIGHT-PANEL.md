@@ -31,13 +31,15 @@
 
 `SearchlightPanelScreen` **不用 SceneBuilder DSL**，而是低层 widget API：
 `new SceneModel(SizeToken.MODAL_W_MD, SizeToken.SCROLL_HEIGHT, OreTokens.DARK, Space.XS, Space.XXS, factories)`
-（320×100，公开构造器）+ `HiOreHost.mount(screen, model)`。四行，没有单独的标题/状态行。
+（320×160，公开构造器）+ `HiOreHost.mount(screen, model)`。六行，没有单独的标题/状态行。
 
 | 控件 | 动作 id（`/trigger airport.ui set N`） |
 | :--- | :--- |
 | **电源行**：`OreBox(ROW)` 内 左"电源"标签 + 右 `OreToggle` | 1（初始 `setOn(brightness)`：绿 = 开、灰 = 关） |
 | **旋转行**：`OreBox(ROW)` 内两个 `OreButton`，各 `style().width(150f)` | 左「逆时针旋转」= 3（−22.5°），右「顺时针旋转」= 2（+22.5°） |
 | **俯仰行**：`OreBox(ROW)` 内 左标签「俯仰：-45°」+ 右 `OreSlider` | **10..14** = 直接设到第 0..4 档（−30° / −15° / 0° / +15° / +30°） |
+| **射程行**：左「射程：30 格」+ 右滑条（10..100 格，无极） | 客户端本地（`SearchlightCone.setBeam`），不发 trigger |
+| **张角行**：左「张角：15°」+ 右滑条（15/30/45/60° 四档，外锥全角） | 客户端本地，只影响本机光束渲染 |
 | **完成**（`ButtonVariant.PRIMARY`，绿色） | 直接 `onClose()`（不走 trigger） |
 
 滑条是 `SliderMode.CONTINUOUS` + 回调里**四舍五入到 7 档**（`round(v*6)`），档位没变就不发命令；

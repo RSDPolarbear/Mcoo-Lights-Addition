@@ -50,16 +50,27 @@ public final class SearchlightPanelScreen extends Screen {
     /** 俯仰档位（-45° .. +45°，每 15° 一档），与数据包 airport_ptilt_* 一一对应。 */
     private static final float[] TILT_DEGREES = {-45f, -30f, -15f, 0f, 15f, 30f, 45f};
 
+    /** 张角四档（外锥全角，度）。 */
+    private static final float[] CONE_ANGLES = {15f, 30f, 45f, 60f};
+    private static final float RANGE_MIN = 10f;
+    private static final float RANGE_MAX = 100f;
+
     /** 面板内容宽 = MODAL_W_MD(320) - 左右 padding(XS=4) × 2。 */
     private static final float CONTENT_W = 312f;
     private static final float ROW_H = 20f;
     private static final float ROTATE_BTN_W = 150f;
     private static final float TILT_LABEL_W = 92f;
+    private static final float RANGE_LABEL_W = 104f;
+    private static final float CONE_LABEL_W = 88f;
 
     private final int boxEntityId;
     private boolean lampOn = true;
     private int tiltIndex = 3;
+    private int coneIndex = 0;
+    private int rangeBlocks = 30;
     private OreLabel statusLabel;
+    private OreLabel rangeLabel;
+    private OreLabel coneLabel;
 
     public SearchlightPanelScreen(int boxEntityId) {
         super(Component.literal("探照灯控制"));
@@ -73,9 +84,11 @@ public final class SearchlightPanelScreen extends Screen {
         widgets.add(this::powerRow);
         widgets.add(this::rotateRow);
         widgets.add(this::tiltRow);
+        widgets.add(this::rangeRow);
+        widgets.add(this::coneRow);
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
         HiOreHost.mount(this, new SceneModel(
-                SizeToken.MODAL_W_MD, SizeToken.SCROLL_HEIGHT, OreTokens.DARK,
+                SizeToken.MODAL_W_MD, SizeToken.TAB_WIDTH_LG, OreTokens.DARK,
                 Space.XS, Space.XXS, widgets));
     }
 
@@ -123,6 +136,80 @@ public final class SearchlightPanelScreen extends Screen {
         row.addChild(value);
         row.addChild(slider);
         return row;
+    }
+
+    /** 「射程：30 格」标签 + 滑条（10..100 格，无极）。 */
+    private OreBox rangeRow(ComponentContext context) {
+        OreBox row = row(context);
+        OreLabel value = label(context, rangeLabel(), RANGE_LABEL_W);
+        this.rangeLabel = value;
+        this.rangeBlocks = Math.round(SearchlightCone.beamLength());
+        this.coneIndex = nearestConeIndex(SearchlightCone.coneAngleDeg());
+        OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
+        slider.setValue((this.rangeBlocks - RANGE_MIN) / (RANGE_MAX - RANGE_MIN));
+        slider.setOnChanged(v -> {
+            int blocks = Math.round(RANGE_MIN + v * (RANGE_MAX - RANGE_MIN));
+            blocks = Math.max((int) RANGE_MIN, Math.min((int) RANGE_MAX, blocks));
+            if (blocks == this.rangeBlocks) {
+                return;
+            }
+            this.rangeBlocks = blocks;
+            slider.setValue((blocks - RANGE_MIN) / (RANGE_MAX - RANGE_MIN));
+            if (this.rangeLabel != null) {
+                this.rangeLabel.setText(new LiteralText(rangeLabel()));
+            }
+            SearchlightCone.setBeam(blocks, CONE_ANGLES[this.coneIndex]);
+        });
+        slider.style().width(CONTENT_W - RANGE_LABEL_W - 4f);
+        row.addChild(value);
+        row.addChild(slider);
+        return row;
+    }
+
+    /** 「张角：15°」标签 + 滑条（4 档：15/30/45/60°，外锥全角）。 */
+    private OreBox coneRow(ComponentContext context) {
+        OreBox row = row(context);
+        OreLabel value = label(context, coneLabel(), CONE_LABEL_W);
+        this.coneLabel = value;
+        OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
+        slider.setValue(this.coneIndex / (float) (CONE_ANGLES.length - 1));
+        slider.setOnChanged(v -> {
+            int index = Math.round(v * (CONE_ANGLES.length - 1));
+            if (index == this.coneIndex) {
+                return;
+            }
+            this.coneIndex = index;
+            slider.setValue(index / (float) (CONE_ANGLES.length - 1));
+            if (this.coneLabel != null) {
+                this.coneLabel.setText(new LiteralText(coneLabel()));
+            }
+            SearchlightCone.setBeam(this.rangeBlocks, CONE_ANGLES[index]);
+        });
+        slider.style().width(CONTENT_W - CONE_LABEL_W - 4f);
+        row.addChild(value);
+        row.addChild(slider);
+        return row;
+    }
+
+    private String rangeLabel() {
+        return "射程：" + this.rangeBlocks + " 格";
+    }
+
+    private String coneLabel() {
+        return "张角：" + (int) CONE_ANGLES[this.coneIndex] + "°";
+    }
+
+    private static int nearestConeIndex(float angle) {
+        int best = 0;
+        float bestDiff = Float.MAX_VALUE;
+        for (int i = 0; i < CONE_ANGLES.length; i++) {
+            float diff = Math.abs(CONE_ANGLES[i] - angle);
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                best = i;
+            }
+        }
+        return best;
     }
 
     private static OreBox row(ComponentContext context) {

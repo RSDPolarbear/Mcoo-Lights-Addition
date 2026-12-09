@@ -63,8 +63,28 @@ public final class SearchlightCone {
 
     private static final int SEGMENTS = 32;
     private static final float BEAM_START = -0.50f;
-    private static final float BEAM_LENGTH = 30.0f;
-    private static final float END_RADIUS = 4.20f;
+    /** 射程（格，灯罩前表面到远端圆环），面板可调 10..100。 */
+    private static volatile float beamLength = 30.0f;
+    /** 张角（外锥全角，度），面板可调 15/30/45/60。 */
+    private static volatile float coneAngleDeg = 15.0f;
+    /** 远端圆环半径 = tan(半角) ×（射程 + 顶点后缩量）。 */
+    private static float outerRadius() {
+        return (float) (Math.tan(Math.toRadians(coneAngleDeg * 0.5f)) * (beamLength + Math.abs(BEAM_START)));
+    }
+
+    public static float beamLength() {
+        return beamLength;
+    }
+
+    public static float coneAngleDeg() {
+        return coneAngleDeg;
+    }
+
+    /** 面板调参：射程 10..100 格（无极）、张角 5..80°（面板只给 15/30/45/60 四档）。 */
+    public static void setBeam(float length, float angleDeg) {
+        beamLength = Math.max(10.0f, Math.min(100.0f, length));
+        coneAngleDeg = Math.max(5.0f, Math.min(80.0f, angleDeg));
+    }
     /** 每层：远端半径系数、灯口 alpha。 */
     private static final float[][] LAYERS = {
             {1.00f, 0.10f},
@@ -204,17 +224,17 @@ public final class SearchlightCone {
         if (beam == null)
             return null;
         Vector3f start = beam.origin();
-        Vector3f end = new Vector3f(start).fma(BEAM_LENGTH, beam.direction());
+        Vector3f end = new Vector3f(start).fma(beamLength, beam.direction());
         // cullingBox 的坐标系是"世界坐标"：extract 给的是实体局部坐标，这里补上实体位置
         double ex = display.getX();
         double ey = display.getY();
         double ez = display.getZ();
-        double minX = ex + Math.min(start.x, end.x) - CULL_PADDING - END_RADIUS;
-        double minY = ey + Math.min(start.y, end.y) - CULL_PADDING - END_RADIUS;
-        double minZ = ez + Math.min(start.z, end.z) - CULL_PADDING - END_RADIUS;
-        double maxX = ex + Math.max(start.x, end.x) + CULL_PADDING + END_RADIUS;
-        double maxY = ey + Math.max(start.y, end.y) + CULL_PADDING + END_RADIUS;
-        double maxZ = ez + Math.max(start.z, end.z) + CULL_PADDING + END_RADIUS;
+        double minX = ex + Math.min(start.x, end.x) - CULL_PADDING - outerRadius();
+        double minY = ey + Math.min(start.y, end.y) - CULL_PADDING - outerRadius();
+        double minZ = ez + Math.min(start.z, end.z) - CULL_PADDING - outerRadius();
+        double maxX = ex + Math.max(start.x, end.x) + CULL_PADDING + outerRadius();
+        double maxY = ey + Math.max(start.y, end.y) + CULL_PADDING + outerRadius();
+        double maxZ = ez + Math.max(start.z, end.z) + CULL_PADDING + outerRadius();
         return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
@@ -245,10 +265,10 @@ public final class SearchlightCone {
         Vector3f side = new Vector3f(direction).cross(up).normalize();
         Vector3f side2 = new Vector3f(direction).cross(side).normalize();
         Vector3f apex = new Vector3f(beam.origin()).fma(BEAM_START, direction);
-        Vector3f rimCenter = new Vector3f(beam.origin()).fma(BEAM_LENGTH, direction);
+        Vector3f rimCenter = new Vector3f(beam.origin()).fma(beamLength, direction);
 
         for (float[] layer : LAYERS) {
-            float radius = END_RADIUS * layer[0];
+            float radius = outerRadius() * layer[0];
             float apexAlpha = Math.min(1.0f, layer[1] * ALPHA_SCALE);
             Vector3f prev = null;
             for (int i = 0; i <= SEGMENTS; i++) {
