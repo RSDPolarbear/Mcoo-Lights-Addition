@@ -6,7 +6,10 @@
   "client": [
     "PapiDisplayMixin",
     "PapiBlockDisplayAccessor",
-    "MinecraftTickMixin"
+    "DisplayEntityRenderStateMixin",
+    "DisplayRendererExtractMixin",
+    "DisplaySubmitMixin",
+    "DisplayCullingMixin"
   ],
   "injectors": {
     "defaultRequire": 1
