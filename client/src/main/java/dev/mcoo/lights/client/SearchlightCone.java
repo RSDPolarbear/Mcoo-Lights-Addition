@@ -11,10 +11,12 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Transformation;
 import dev.mcoo.lights.McooLightsClient;
+import net.fabricmc.loader.api.FabricLoader;
 import dev.mcoo.lights.mixin.RenderPipelinesInvoker;
 import dev.mcoo.lights.mixin.RenderTypeInvoker;
 import net.minecraft.client.renderer.BindGroupLayouts;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.core.BlockPos;
 import net.minecraft.client.renderer.entity.state.BlockDisplayEntityRenderState;
 import net.minecraft.client.renderer.entity.state.DisplayEntityRenderState;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
@@ -30,6 +32,12 @@ import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * 探照灯的客户端锥形光束：从灯口一点向远端张开的"发光锥面"。
@@ -63,28 +71,79 @@ public final class SearchlightCone {
 
     private static final int SEGMENTS = 32;
     private static final float BEAM_START = -0.50f;
-    /** 射程（格，灯罩前表面到远端圆环），默认 50，面板可调 10..100。 */
-    private static volatile float beamLength = 50.0f;
-    /** 张角（外锥全角，度），默认 45，面板可调 15/30/45/60。 */
-    private static volatile float coneAngleDeg = 45.0f;
+    /** 没单独配置过的灯用这套默认值（射程格 / 外锥全角）。 */
+    public static final float DEFAULT_RANGE = 50.0f;
+    public static final float DEFAULT_ANGLE = 45.0f;
+    /** 每盏灯按方块位置记一份（射程, 张角），只存客户端，不同步。 */
+    private static final Map<Long, BeamConfig> CONFIGS = new ConcurrentHashMap<>();
+
+    /** 某盏灯的射程/张角；没配过就是默认值。 */
+    public static BeamConfig configFor(BlockPos lampPos) {
+        if (lampPos == null) {
+            return new BeamConfig(DEFAULT_RANGE, DEFAULT_ANGLE);
+        }
+        return CONFIGS.getOrDefault(lampPos.asLong(), new BeamConfig(DEFAULT_RANGE, DEFAULT_ANGLE));
+    }
+
+    /** 面板调参：射程 10..100 格（无极）、张角 5..80°（面板给 15/30/45/60 四档），按灯存。 */
+    public static void setConfig(BlockPos lampPos, float range, float angleDeg) {
+        if (lampPos == null) {
+            return;
+        }
+        float clampedRange = Math.max(10.0f, Math.min(100.0f, range));
+        float clampedAngle = Math.max(5.0f, Math.min(80.0f, angleDeg));
+        CONFIGS.put(lampPos.asLong(), new BeamConfig(clampedRange, clampedAngle));
+        saveConfigs();
+    }
+
     /** 远端圆环半径 = tan(半角) ×（射程 + 顶点后缩量）。 */
-    private static float outerRadius() {
-        return (float) (Math.tan(Math.toRadians(coneAngleDeg * 0.5f)) * (beamLength + Math.abs(BEAM_START)));
+    private static float outerRadius(BeamConfig config) {
+        return (float) (Math.tan(Math.toRadians(config.angleDeg() * 0.5f))
+                * (config.range() + Math.abs(BEAM_START)));
     }
 
-    public static float beamLength() {
-        return beamLength;
+    private static Path configFile() {
+        return FabricLoader.getInstance().getConfigDir().resolve("mcoo_lights_beam.txt");
     }
 
-    public static float coneAngleDeg() {
-        return coneAngleDeg;
+    /** 客户端启动时读回上次的每灯配置（格式：每行 "x y z range angle"）。 */
+    public static synchronized void loadConfigs() {
+        Path path = configFile();
+        if (!Files.isRegularFile(path)) {
+            return;
+        }
+        try {
+            for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
+                String[] parts = line.trim().split("\\s+");
+                if (parts.length != 5) {
+                    continue;
+                }
+                BlockPos pos = new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]),
+                        Integer.parseInt(parts[2]));
+                CONFIGS.put(pos.asLong(), new BeamConfig(Float.parseFloat(parts[3]),
+                        Float.parseFloat(parts[4])));
+            }
+            McooLightsClient.LOGGER.info("探照灯光束配置已读取 {} 盏", CONFIGS.size());
+        } catch (Throwable throwable) {
+            McooLightsClient.LOGGER.warn("探照灯光束配置读取失败", throwable);
+        }
     }
 
-    /** 面板调参：射程 10..100 格（无极）、张角 5..80°（面板只给 15/30/45/60 四档）。 */
-    public static void setBeam(float length, float angleDeg) {
-        beamLength = Math.max(10.0f, Math.min(100.0f, length));
-        coneAngleDeg = Math.max(5.0f, Math.min(80.0f, angleDeg));
+    private static synchronized void saveConfigs() {
+        try {
+            StringBuilder out = new StringBuilder();
+            CONFIGS.forEach((key, config) -> {
+                BlockPos pos = BlockPos.of(key);
+                out.append(pos.getX()).append(' ').append(pos.getY()).append(' ').append(pos.getZ())
+                        .append(' ').append(config.range()).append(' ').append(config.angleDeg())
+                        .append('\n');
+            });
+            Files.writeString(configFile(), out.toString(), StandardCharsets.UTF_8);
+        } catch (Throwable throwable) {
+            McooLightsClient.LOGGER.warn("探照灯光束配置保存失败", throwable);
+        }
     }
+
     /** 每层：远端半径系数、灯口 alpha。 */
     private static final float[][] LAYERS = {
             {1.00f, 0.10f},
@@ -215,7 +274,7 @@ public final class SearchlightCone {
                 translation.y() + half.y,
                 translation.z() + half.z);
         Vector3f direction = rotation.transform(new Vector3f(0.0f, 0.0f, -1.0f)).normalize();
-        return new BeamState(origin, direction, on);
+        return new BeamState(origin, direction, on, display.blockPosition());
     }
 
     /** 灯罩的剔除包围盒扩成整条光束，避免灯在身后时光束被剔除（见 DisplayCullingMixin）。 */
@@ -223,18 +282,19 @@ public final class SearchlightCone {
         BeamState beam = extract(display);
         if (beam == null)
             return null;
+        BeamConfig config = configFor(display.blockPosition());
         Vector3f start = beam.origin();
-        Vector3f end = new Vector3f(start).fma(beamLength, beam.direction());
+        Vector3f end = new Vector3f(start).fma(config.range(), beam.direction());
         // cullingBox 的坐标系是"世界坐标"：extract 给的是实体局部坐标，这里补上实体位置
         double ex = display.getX();
         double ey = display.getY();
         double ez = display.getZ();
-        double minX = ex + Math.min(start.x, end.x) - CULL_PADDING - outerRadius();
-        double minY = ey + Math.min(start.y, end.y) - CULL_PADDING - outerRadius();
-        double minZ = ez + Math.min(start.z, end.z) - CULL_PADDING - outerRadius();
-        double maxX = ex + Math.max(start.x, end.x) + CULL_PADDING + outerRadius();
-        double maxY = ey + Math.max(start.y, end.y) + CULL_PADDING + outerRadius();
-        double maxZ = ez + Math.max(start.z, end.z) + CULL_PADDING + outerRadius();
+        double minX = ex + Math.min(start.x, end.x) - CULL_PADDING - outerRadius(config);
+        double minY = ey + Math.min(start.y, end.y) - CULL_PADDING - outerRadius(config);
+        double minZ = ez + Math.min(start.z, end.z) - CULL_PADDING - outerRadius(config);
+        double maxX = ex + Math.max(start.x, end.x) + CULL_PADDING + outerRadius(config);
+        double maxY = ey + Math.max(start.y, end.y) + CULL_PADDING + outerRadius(config);
+        double maxZ = ez + Math.max(start.z, end.z) + CULL_PADDING + outerRadius(config);
         return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
@@ -265,10 +325,11 @@ public final class SearchlightCone {
         Vector3f side = new Vector3f(direction).cross(up).normalize();
         Vector3f side2 = new Vector3f(direction).cross(side).normalize();
         Vector3f apex = new Vector3f(beam.origin()).fma(BEAM_START, direction);
-        Vector3f rimCenter = new Vector3f(beam.origin()).fma(beamLength, direction);
+        BeamConfig config = configFor(beam.pos());
+        Vector3f rimCenter = new Vector3f(beam.origin()).fma(config.range(), direction);
 
         for (float[] layer : LAYERS) {
-            float radius = outerRadius() * layer[0];
+            float radius = outerRadius(config) * layer[0];
             float apexAlpha = Math.min(1.0f, layer[1] * ALPHA_SCALE);
             Vector3f prev = null;
             for (int i = 0; i <= SEGMENTS; i++) {
@@ -311,7 +372,11 @@ public final class SearchlightCone {
     }
 
     /** 实体局部坐标下的光束参数。 */
-    public record BeamState(Vector3f origin, Vector3f direction, boolean on) {
+    /** 每盏灯的光束参数（射程格 / 外锥全角）。 */
+    public record BeamConfig(float range, float angleDeg) {
+    }
+
+    public record BeamState(Vector3f origin, Vector3f direction, boolean on, BlockPos pos) {
     }
 
     /** 由 {@code DisplayEntityRenderStateMixin} 实现，用来把 extract 结果带到 submit。 */

@@ -19,6 +19,7 @@ public final class McooLightsClient implements ClientModInitializer {
     public void onInitializeClient() {
         LOGGER.info("Mcoo Lights Client 已加载：PAPI 客户端着色覆盖生效（服务端无需安装）");
         // 必须在资源重载前登记，ShaderManager 才会给自建管线编译 program（见 SearchlightCone#registerPipeline）。
+        SearchlightCone.loadConfigs();
         SearchlightCone.registerPipeline();
     }
 }

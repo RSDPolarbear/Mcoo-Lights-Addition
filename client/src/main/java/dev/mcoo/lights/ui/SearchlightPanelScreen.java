@@ -64,10 +64,11 @@ public final class SearchlightPanelScreen extends Screen {
     private static final float CONE_LABEL_W = 88f;
 
     private final int boxEntityId;
+    private net.minecraft.core.BlockPos lampPos;
     private boolean lampOn = true;
     private int tiltIndex = 3;
     private int coneIndex = 0;
-    private int rangeBlocks = 30;
+    private int rangeBlocks = 50;
     private OreLabel statusLabel;
     private OreLabel rangeLabel;
     private OreLabel coneLabel;
@@ -80,6 +81,12 @@ public final class SearchlightPanelScreen extends Screen {
     @Override
     protected void init() {
         readLampState();
+        if (this.minecraft != null && this.minecraft.level != null) {
+            net.minecraft.world.entity.Entity box = this.minecraft.level.getEntity(this.boxEntityId);
+            if (box != null) {
+                this.lampPos = box.blockPosition();
+            }
+        }
         List<IWidgetFactory<? extends OreWidget>> widgets = new ArrayList<>();
         widgets.add(this::powerRow);
         widgets.add(this::rotateRow);
@@ -141,10 +148,11 @@ public final class SearchlightPanelScreen extends Screen {
     /** 「射程：30 格」标签 + 滑条（10..100 格，无极）。 */
     private OreBox rangeRow(ComponentContext context) {
         OreBox row = row(context);
+        SearchlightCone.BeamConfig config = SearchlightCone.configFor(this.lampPos);
+        this.rangeBlocks = Math.round(config.range());
+        this.coneIndex = nearestConeIndex(config.angleDeg());
         OreLabel value = label(context, rangeLabel(), RANGE_LABEL_W);
         this.rangeLabel = value;
-        this.rangeBlocks = Math.round(SearchlightCone.beamLength());
-        this.coneIndex = nearestConeIndex(SearchlightCone.coneAngleDeg());
         OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
         slider.setValue((this.rangeBlocks - RANGE_MIN) / (RANGE_MAX - RANGE_MIN));
         slider.setOnChanged(v -> {
@@ -158,7 +166,7 @@ public final class SearchlightPanelScreen extends Screen {
             if (this.rangeLabel != null) {
                 this.rangeLabel.setText(new LiteralText(rangeLabel()));
             }
-            SearchlightCone.setBeam(blocks, CONE_ANGLES[this.coneIndex]);
+            SearchlightCone.setConfig(this.lampPos, blocks, CONE_ANGLES[this.coneIndex]);
         });
         slider.style().width(CONTENT_W - RANGE_LABEL_W - 4f);
         row.addChild(value);
@@ -170,6 +178,7 @@ public final class SearchlightPanelScreen extends Screen {
     private OreBox coneRow(ComponentContext context) {
         OreBox row = row(context);
         OreLabel value = label(context, coneLabel(), CONE_LABEL_W);
+        this.coneIndex = nearestConeIndex(SearchlightCone.configFor(this.lampPos).angleDeg());
         this.coneLabel = value;
         OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
         slider.setValue(this.coneIndex / (float) (CONE_ANGLES.length - 1));
@@ -183,7 +192,7 @@ public final class SearchlightPanelScreen extends Screen {
             if (this.coneLabel != null) {
                 this.coneLabel.setText(new LiteralText(coneLabel()));
             }
-            SearchlightCone.setBeam(this.rangeBlocks, CONE_ANGLES[index]);
+            SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[index]);
         });
         slider.style().width(CONTENT_W - CONE_LABEL_W - 4f);
         row.addChild(value);
