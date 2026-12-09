@@ -3,6 +3,7 @@
 > 本文是 `client/` 与 **Mcoo-Lights-Addition** 数据包之间关于 25 号探照灯的识别/渲染契约。
 > 数据包侧规格：`../../REQUIREMENTS.md` §3.14；渲染推导：`../../docs/DISPLAY-RENDERING.md` §4.13。
 > 状态：26.25.0 实机可用；**自建无雾 `position_color` 管线已实机确认**（2026-12-09，D46）。
+> 26.26.0：射程/张角改成**按灯存客户端配置**，并加了**残留条目清理**（见 §2.1）。
 
 ## 1. 数据包提供什么
 
@@ -38,9 +39,9 @@
 | bind group / 顶点格式 | `BindGroupLayouts.MATRICES_PROJECTION` / `DefaultVertexFormat.POSITION_COLOR`（只写 Position + Color） |
 | 混合 / 深度 | `BlendFunction.TRANSLUCENT`；`DepthStencilState(GREATER_THAN_OR_EQUAL, false)`（**26.2 是 reverse-Z**，写成 `LESS_THAN_OR_EQUAL` 会整条不可见） |
 | 回退 | 管线/登记/创建任一步失败 → `RenderTypes.entityTranslucent(textures/particle/flash.png)`（有雾有光照，发灰） |
-| 几何 | 顶点在灯罩内 `BEAM_START = −0.5` 格，向 30 格处张开 |
-| 层 | 3 层锥面：半径系数 `1.00 / 0.78 / 0.55` |
-| alpha | 灯口 `0.10 / 0.12 / 0.14`，圆周 `0`（中心亮、边缘透明） |
+| 几何 | 顶点在灯罩内 `BEAM_START = −0.5` 格，向配置的射程（默认 50 格）处张开 |
+| 层 | 3 层锥面：半径系数 `1.00 / 0.88 / 0.74` |
+| alpha | 灯口 `0.10 / 0.11 / 0.12`，圆周 `0`（中心亮、边缘透明） |
 | 颜色 | 纯白 `(1, 1, 1)`（无光照调制，比 entityTranslucent 更白） |
 | 拓扑 | 每段 4 顶点（退化四边形 → 一个三角形），沿 32 段圆周 |
 
@@ -51,6 +52,29 @@
 调试开关（仅开发）：`-Dmcoo.searchlight.custom=false` 强制走回退；`-Dmcoo.searchlight.alpha=N` 把灯口 alpha 乘 N。
 
 开关：`Brightness.unpack(brightnessOverride).block() >= 10` 才画；关灯不画。
+
+### 2.1 每灯射程/张角（客户端配置）与残留清理
+
+射程 10..100 格（无极，默认 **50**）、张角 15/30/45/60°（外锥全角，默认 **45°**）在 HiOre 面板里调，
+**按每盏灯的方块坐标**存在客户端 `config/mcoo_lights_beam.txt`（每行 `x y z 射程 张角`，
+按坐标排序、坏行跳过）。只影响本机渲染，不同步给别人，也不写进灯。
+
+存储与清理在 `BeamConfigStore`：
+
+| 触发 | 行为 |
+| :--- | :--- |
+| 面板打开（`SearchlightPanelScreen.init`） | 校验当前这盏灯：同格没有灯罩 → 立即删条目 + 落盘 |
+| 客户端 tick（`MinecraftTickMixin` → `Minecraft#tick` TAIL） | 每 **3 秒**扫一遍条目：只查**玩家 64 格内**且 `Level#isLoaded` 的坐标；**连续 2 次**找不到灯罩才删，删后立即 `save()` |
+| 远处 / 未加载 | 跳过并清零缺失计数；**绝不为校验加载区块** |
+| 面板调参 `set()` | 写内存 + 清计数 + 立即落盘 |
+
+判定"这里还有没有灯罩"来自本文 §1 的客户端可见特征（`yellow_concrete` + `scale` +
+`blockPosition()` 相等），**不是**读实体 Tag——客户端拿不到 `airport_search_head`。
+
+tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TAIL。
+
+已知边界：key 只有坐标（多世界/服务器同坐标会共用）；回收后 2~6 秒窗口内立刻在同坐标放新灯，
+条目还没删完，仍可能继承旧值。
 
 ## 3. 约束
 
@@ -65,9 +89,10 @@
 | :--- | :--- |
 | 灯罩尺寸 / 方块 | `LENS_SCALE_*` 与 `Blocks.CONCRETE.yellow()` |
 | 开/关亮度档 | `ON_BLOCK_LIGHT` |
-| 光束长度 / 张角 / 浓度 | `BEAM_LENGTH` / `END_RADIUS` / `LAYERS` |
+| 光束长度 / 张角 / 浓度 | `BeamConfigStore.DEFAULT_RANGE` / `DEFAULT_ANGLE`（默认 50 格 / 45°）与 `LAYERS` |
 | 灯面方向语义（局部 −Z） | 不改；若改朝向约定必须同步 |
-| 俯仰档（26.26.0，上仰/持平/下压） | **不用同步**：俯仰只是灯罩 `left_rotation` 变了，光束方向/剔除盒都从 `transformation` 现算 |
+| 配置清理语义（面板校验 / 3 秒扫描 / 连续 2 次） | `BeamConfigStore` 的 `SCAN_INTERVAL_TICKS` / `SCAN_RADIUS` / `MISS_THRESHOLD` |
+| 俯仰 7 档（26.26.0） | **不用同步**：俯仰只是灯罩 `left_rotation` 变了，光束方向/剔除盒都从 `transformation` 现算 |
 
 ## 5. 已决实验（2026-12-09）
 
@@ -76,4 +101,6 @@
 **① 26.2 是 reverse-Z（深度比较必须 `GREATER_THAN_OR_EQUAL`）；② 自建管线不登记就没有 program，画不出来。**
 证据：`../../docs/evidence/2026-12-09-searchlight-custom-pipeline.md`。
 
-> **面板可调（26.26.0）**：射程 10..100 格（无极，默认 **50**）、张角 15/30/45/60°（外锥全角，四档，默认 **45°**）在面板里用滑条调，**按每盏灯的方块位置分别存**（客户端 `config/mcoo_lights_beam.txt`），SearchlightCone.setBeam(length, angleDeg) 改静态参数；远端半径 = 	an(半角) ×（射程 + 0.5），三层系数仍是 1.00 / 0.78 / 0.55。这两个是**纯客户端观感参数**（只影响本机渲染），不写进灯、不同步给别人。
+> **面板可调（26.26.0）**：射程/张角走 `SearchlightCone.configFor(BlockPos)` / `setConfig(BlockPos, range, angleDeg)`，
+> 实际存储在 `BeamConfigStore`（见 §2.1）；远端半径 = `tan(半角) × (射程 + 0.5)`。这两个是**纯客户端观感参数**，
+> 只影响本机渲染，不写进灯、不同步给别人。

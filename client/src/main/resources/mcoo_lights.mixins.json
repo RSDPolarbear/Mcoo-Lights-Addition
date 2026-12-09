@@ -12,7 +12,8 @@
     "DisplayCullingMixin",
     "RenderTypeInvoker",
     "RenderPipelinesInvoker",
-    "SearchlightPanelMixin"
+    "SearchlightPanelMixin",
+    "MinecraftTickMixin"
   ],
   "injectors": {
     "defaultRequire": 1

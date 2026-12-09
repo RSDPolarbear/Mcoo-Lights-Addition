@@ -120,7 +120,8 @@ def main():
     except OSError:
         print("测试服: 25566 未监听（可能需要启动）")
 
-    print("下一步: 26.26.0 待发版；主任务 = 清理 config/mcoo_lights_beam.txt 残留条目（见 NEW-SESSION §2 任务 1）")
+    print("下一步: 26.26.0 待发版；配置残留清理已完成（证据 docs/evidence/2026-12-10-searchlight-config-cleanup.md），"
+          "剩余 §2 任务 2 面板实时刷新 / 任务 4 发布（见 NEW-SESSION §2）")
     print("详细交接: docs/NEW-SESSION.md §0–§3；状态历史: PLAN.md §5/§6")
 
 

@@ -19,6 +19,7 @@ import dev.hiore.theme.OreTokens;
 import dev.hiore.theme.SizeToken;
 import dev.hiore.theme.Space;
 import dev.hiore.theme.TypeRole;
+import dev.mcoo.lights.client.BeamConfigStore;
 import dev.mcoo.lights.client.SearchlightCone;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -80,13 +81,12 @@ public final class SearchlightPanelScreen extends Screen {
 
     @Override
     protected void init() {
-        readLampState();
-        if (this.minecraft != null && this.minecraft.level != null) {
-            net.minecraft.world.entity.Entity box = this.minecraft.level.getEntity(this.boxEntityId);
-            if (box != null) {
-                this.lampPos = box.blockPosition();
-            }
+        resolveLampPos();
+        // 面板打开时校验"当前这盏灯"：灯罩不在了就删掉残留条目，避免同坐标重放的新灯继承旧值。
+        if (this.lampPos != null && this.minecraft != null && this.minecraft.level != null) {
+            BeamConfigStore.validateAt(this.minecraft.level, this.lampPos);
         }
+        readLampState();
         List<IWidgetFactory<? extends OreWidget>> widgets = new ArrayList<>();
         widgets.add(this::powerRow);
         widgets.add(this::rotateRow);
@@ -97,6 +97,17 @@ public final class SearchlightPanelScreen extends Screen {
         HiOreHost.mount(this, new SceneModel(
                 SizeToken.MODAL_W_MD, SizeToken.TAB_WIDTH_LG, OreTokens.DARK,
                 Space.XS, Space.XXS, widgets));
+    }
+
+    /** 交互箱在灯的方块内，`blockPosition()` 与同格灯罩一致，所以用它当"这盏灯"的坐标。 */
+    private void resolveLampPos() {
+        if (this.minecraft == null || this.minecraft.level == null) {
+            return;
+        }
+        Entity box = this.minecraft.level.getEntity(this.boxEntityId);
+        if (box != null) {
+            this.lampPos = box.blockPosition();
+        }
     }
 
     /** 「电源」标签 + 右侧拨动开关。 */
@@ -145,10 +156,10 @@ public final class SearchlightPanelScreen extends Screen {
         return row;
     }
 
-    /** 「射程：30 格」标签 + 滑条（10..100 格，无极）。 */
+    /** 「射程：50 格」标签 + 滑条（10..100 格，无极）。 */
     private OreBox rangeRow(ComponentContext context) {
         OreBox row = row(context);
-        SearchlightCone.BeamConfig config = SearchlightCone.configFor(this.lampPos);
+        BeamConfigStore.BeamConfig config = SearchlightCone.configFor(this.lampPos);
         this.rangeBlocks = Math.round(config.range());
         this.coneIndex = nearestConeIndex(config.angleDeg());
         OreLabel value = label(context, rangeLabel(), RANGE_LABEL_W);

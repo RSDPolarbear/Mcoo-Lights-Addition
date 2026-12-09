@@ -8,8 +8,10 @@ import org.slf4j.LoggerFactory;
 /**
  * Mcoo Lights Client —— Mcoo-Lights-Addition 数据包的纯客户端增强模组。
  *
- * <p>当前只包含 PAPI 灯头的客户端着色覆盖（规则取自 Mcoo Flight Simulator 26.4.0）。
- * 服务端不需要安装本模组；没装的玩家继续使用数据包自带的“最近玩家”兜底逻辑。</p>
+ * <p>包含：PAPI 灯头的客户端着色覆盖（规则取自 Mcoo Flight Simulator 26.4.0）、25 号探照灯的
+ * 锥形光束与 HiOre 控制面板、每灯射程/张角配置的残留清理
+ * （{@link dev.mcoo.lights.client.BeamConfigStore}；tick 由 {@code MinecraftTickMixin} 注入，
+ * 不依赖 Fabric API）。服务端不需要安装本模组；没装的玩家继续使用数据包自带的“最近玩家”兜底逻辑。</p>
  */
 public final class McooLightsClient implements ClientModInitializer {
     public static final String MOD_ID = "mcoo_lights";

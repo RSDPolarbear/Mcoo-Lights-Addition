@@ -37,15 +37,18 @@
 | :--- | :--- |
 | **电源行**：`OreBox(ROW)` 内 左"电源"标签 + 右 `OreToggle` | 1（初始 `setOn(brightness)`：绿 = 开、灰 = 关） |
 | **旋转行**：`OreBox(ROW)` 内两个 `OreButton`，各 `style().width(150f)` | 左「逆时针旋转」= 3（−22.5°），右「顺时针旋转」= 2（+22.5°） |
-| **俯仰行**：`OreBox(ROW)` 内 左标签「俯仰：-45°」+ 右 `OreSlider` | **10..14** = 直接设到第 0..4 档（−30° / −15° / 0° / +15° / +30°） |
-| **射程行**：左「射程：50 格」+ 右滑条（10..100 格，无极） | **按灯**存客户端（`SearchlightCone.setConfig`），不发 trigger |
+| **俯仰行**：`OreBox(ROW)` 内 左标签「俯仰：-45°」+ 右 `OreSlider` | **10..16** = 直接设到第 0..6 档（−45° / −30° / −15° / 0° / +15° / +30° / +45°） |
+| **射程行**：左「射程：50 格」+ 右滑条（10..100 格，无极） | **按灯**存客户端（`SearchlightCone.setConfig` → `BeamConfigStore`），不发 trigger |
 | **张角行**：左「张角：45°」+ 右滑条（15/30/45/60° 四档，外锥全角） | 同上，只影响本机看到的光束 |
 | **完成**（`ButtonVariant.PRIMARY`，绿色） | 直接 `onClose()`（不走 trigger） |
 
 射程/张角按**灯的方块位置**存在客户端 `config/mcoo_lights_beam.txt`（每行 `x y z 射程 张角`），重开游戏会读回；默认 50 格 / 45°。改滑条只改本机渲染，不同步给其他玩家。
+**面板打开时**会调用 `BeamConfigStore.validateAt` 校验"当前这盏灯"：同格没有灯罩就立即删残留条目
+（避免同坐标重放新灯继承旧值）；回收后的条目另外由客户端每 3 秒的 tick 扫描清理（详见
+`SEARCHLIGHT-BEAM.md` §2.1）。
 俯仰滑条是 `SliderMode.CONTINUOUS` + 回调里**四舍五入到 7 档**（`round(v*6)`），档位没变就不发命令；
-拖动时同步 `slider.setValue(档位/4)` 和左侧的角度文字（`俯仰：-30°`）。
-初始档位读旁边灯罩的 `left_rotation`（`round(pitch/15)+2`，夹到 0..4）。
+拖动时同步 `slider.setValue(档位/6)` 和左侧的角度文字（`俯仰：-30°`）。
+初始档位读旁边灯罩的 `left_rotation`（`round(pitch/15)+3`，夹到 0..6）。
 
 > **为什么不用 DSL**（2026-12-09 查作者 wiki + demo 实测）：`SceneBuilder` 的 `button` 只有在它是
 > **场景直接子项**时才撑满宽度，放进 `row()`/`group()`/`box(w,h,content)` 都会塌成 ~0 宽
