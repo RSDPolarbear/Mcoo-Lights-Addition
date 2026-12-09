@@ -2,7 +2,7 @@
 
 > 本目录是 `E:\Harness\Mcoo-Lights-Addition`（灯光数据包）仓库里的**客户端模组子项目**；
 > 仓库根 `AGENTS.md` 的通用约束仍然适用，本文件只写客户端部分。
-> 单一事实源：功能与契约见 `README.md` 与 `docs/PAPI-OVERRIDE.md`；**版本号 = 仓库根 `VERSION`**（构建时自动读取）。
+> 单一事实源：功能与契约见 `README.md` 与 `docs/PAPI-OVERRIDE.md`；**客户端版本号 = `client/VERSION`**（独立于数据包，构建时自动读取）。
 
 ---
 
@@ -34,7 +34,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 & "E:\Harness\_tools\gradle-9.9.1\bin\gradle.bat" -p "E:\Harness\Mcoo-Lights-Addition\client" build --no-daemon --console=plain
 ```
 
-产物：`client\build\libs\mcoo-lights-client-<VERSION>+mc26.2.jar`（`<VERSION>` 来自仓库根 `VERSION`）。
+产物：`client\build\libs\mcoo-lights-client-<VERSION>+mc26.2.jar`（`<VERSION>` 来自 `client/VERSION`，独立于数据包 `VERSION`）。
 
 **完成标准**：构建通过 + 客户端能启动且无 Mixin 报错 + 日志出现 `Mcoo Lights Client 已加载`。
 只编译通过不算完成。
@@ -56,7 +56,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律三：契约变更两边同步
 
-- 数据包侧改灯头几何 / 识别 `block_state` / `scale` / 阈值 → 本项目必须同步改，并升仓库根 `VERSION`。
+- 数据包侧改灯头几何 / 识别 `block_state` / `scale` / 阈值 → 本项目必须同步改，并升 `client/VERSION`。
 - 判定必须走**每帧** `Display.BlockDisplay#blockRenderState()` 路径；不要退回 `getBlockState()`
   （那只在同步数据变化时调用，多人各自视角会失效）。
 - 不要为了让功能变简单去要求服务端改协议或加字段。
@@ -68,8 +68,9 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-格式 `YY.F.B+mc26.2`：新功能 `F+1`、修 bug `B+1`，只有换年份才归零。
-**版本事实源：仓库根 `VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）。
+当前版本 `26.12.9+mc26.2`（= 2026-12-09 客户端首版，日期制 `YY.M.D`）。
+**版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
+客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
 ### 铁律六：许可
 

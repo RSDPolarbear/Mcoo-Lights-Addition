@@ -64,7 +64,7 @@
 - [x] **66.64.1 — 墙面灯点击箱收紧**：整格 1.0×1.0 → 贴合箱并挪到灯体深度中心（尺寸见 D38）；`check_transforms` 新增校验；顺带修 `take_signal` 框型半径 1→1.6。证据 `docs/evidence/6066-16-09-interaction-box.md`。
 - [x] **66.64.6 — 点击箱改底面锚定**：`interaction` 的 bbox 以位置为**底面中心**，66.64.1 按箱心写导致整箱高半个箱高；改为 y=箱底并贴灯体收紧（13=0.5×0.395、19=0.395×0.7075、60=0.395×0.395、61=0.395×0.7075、66=0.395×0.875、64=0.5×0.395；D39）；现有旧灯已原地升级。证据同上 §6。
 - [x] **66.64.6 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v66.64.6（只附数据包 zip，SHA-1 `baa8d3c8`）
-- [x] **客户端模组并入仓库（D40，6066-16-09）**：把 MFS 的 PAPI 客户端覆盖独立成 `client/`（mod id `mcoo_lights`，Fabric 66.6 / Java 65，纯客户端，不依赖 Fabric API/HiOre）；`gradle build` 通过，jar 版本自动跟随根 `VERSION`；MFS 侧移除交给 MFS 项目，本仓库不改 MFS。
+- [x] **客户端模组并入仓库（D40，6066-16-09）**：把 MFS 的 PAPI 客户端覆盖独立成 `client/`（mod id `mcoo_lights`，Fabric 66.6 / Java 65，纯客户端，不依赖 Fabric API/HiOre）；`gradle build` 通过，jar 版本自动跟随根 `VERSION`（**26.12.9 起客户端版本独立**，见 `client/VERSION`）；MFS 侧移除交给 MFS 项目，本仓库不改 MFS。
 - [x] **客户端模组启动/Mixin 验证**（6066-16-09，隔离实例）：`mcoo_lights 66.64.6+mc66.6` 正常加载，`PapiDisplayMixin` / `PapiBlockDisplayAccessor` 均应用到 `Display$BlockDisplay`，入口日志正常；顺带把 `options.release` 从 65 降到 61 消掉 class 版本警告。证据 `docs/evidence/6066-16-09-client-papi-mixin.md`。
 - [x] **客户端模组画面验证**（6066-16-09，冻结法）：服务端把 16 个 PAPI 灯头强制成全红后，用户仍看到正常的 6 白 6 红 → 客户端每帧覆盖生效；解冻后服务端恢复混合颜色。证据同上。
 - [x] **66.65.0 探照灯 v1（65 号）**：地面 16 档朝向（每 66.5°）+ 固定 15° 仰角，5 件全原版方块（底座/立柱/灯鼓/后盖/灯罩），服务端每 6 tick 喷 11.6 格 dust 光束；生成器 `tools/gen_searchlight.py`（同时生成 `convert_search` / `search_beam_one`），构建通过、已同步测试服，待实机看效果。

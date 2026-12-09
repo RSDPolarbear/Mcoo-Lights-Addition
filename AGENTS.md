@@ -18,7 +18,7 @@
 | 资源包 `pack_format` | 88 | `resourcepack/pack.mcmeta` |
 | 运行依赖 | 无 | 纯原版；Fabric 飞行模拟模组只是**可选**的 PAPI 消费者 |
 | 命名空间 | `airport` | 历史原因，含道路信号灯，不改名 |
-| 版本号 | `YY.F.B` | 唯一事实源 `VERSION`；客户端 jar 版本自动跟随 |
+| 版本号 | `YY.F.B`（数据包）/ `YY.M.D`（客户端，独立） | 数据包唯一事实源 `VERSION`；客户端事实源 `client/VERSION`（当前 `26.12.9`） |
 | 构建 | `python tools/build.py` | 只产出 `dist/` 数据包 zip |
 | 客户端模组（可选） | `mcoo_lights` / `client/` | 纯客户端 Fabric 模组（MC 26.2 + Java 25）；不参与数据包运行，没装也能玩 |
 
@@ -112,7 +112,7 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 
 - `VERSION` 文件是唯一事实源，格式 `YY.F.B`；`F`/`B` 累计不重置，跨年归零。
 - 新增灯具 / 改模型 / 改材质 = `F+1`；只修 bug = `B+1`；两者都不重置。
-- 发布前必须 `VERSION`、`pack.mcmeta` 描述、`dist` 文件名、`docs/DEPLOY.md` 示例四处一致；客户端 jar 版本由 `VERSION` 自动派生（`<VERSION>+mc26.2`），不需要手写。
+- 发布前必须 `VERSION`、`pack.mcmeta` 描述、`dist` 文件名、`docs/DEPLOY.md` 示例四处一致；客户端 jar 版本由 `client/VERSION` 自动派生（独立于数据包，`<VERSION>+mc26.2`），不需要手写。
 
 ### 铁律九：构建可复现
 
@@ -156,7 +156,7 @@ tools/build.py           校验 + 打包 + 算 SHA-1
 - [ ] 回收半径安全；相邻灯、同格灯、天花板框都不会被误删/吞纸
 - [ ] PAPI 阈值/几何改动已同步模组侧文档
 - [ ] `VERSION`、`pack.mcmeta` 描述、dist 文件名、`DEPLOY.md` 一致；SHA-1 已更新
-- [ ] 改了 `client/` 时：Gradle 构建通过，jar 名 = `mcoo-lights-client-<VERSION>+mc26.2.jar`，且没把客户端逻辑写回数据包
+- [ ] 改了 `client/` 时：Gradle 构建通过，jar 名 = `mcoo-lights-client-<client/VERSION>+mc26.2.jar`，且没把客户端逻辑写回数据包
 - [ ] `python tools/build.py` 通过；zip 内是正斜杠路径
 - [ ] `PLAN.md` 已更新并引用 `docs/evidence/` 证据
 

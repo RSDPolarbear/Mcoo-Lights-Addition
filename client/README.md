@@ -2,7 +2,7 @@
 
 [Mcoo-Lights-Addition](../README.md) 灯光数据包仓库里的**客户端模组子项目**（目录 `client/`）。
 
-> 版本跟随仓库根 `VERSION`（与数据包同号，发布时一起升）　|　Minecraft **26.2**　|　Fabric　|　**服务端不用装**
+> 客户端版本独立维护（`client/VERSION`，当前 `26.12.9`）　|　Minecraft **26.2**　|　Fabric　|　**服务端不用装**
 
 ## 功能
 
