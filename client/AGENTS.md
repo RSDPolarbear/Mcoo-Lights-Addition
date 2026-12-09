@@ -83,6 +83,7 @@ src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
   client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口
   client/BeamConfigStore.java      探照灯每灯射程/张角存储（config/mcoo_lights_beam.txt）+ 残留清理（面板校验 / 3 秒扫描 / 连续 2 次缺失才删 / 落盘）
+  client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
   ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别、反射打开屏幕
   ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 旋转并排 / 俯仰 7 档滑条 / 射程 / 张角 / 完成；320×160）
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖

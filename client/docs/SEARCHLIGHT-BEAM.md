@@ -76,6 +76,28 @@ tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TA
 已知边界：key 只有坐标（多世界/服务器同坐标会共用）；回收后 2~6 秒窗口内立刻在同坐标放新灯，
 条目还没删完，仍可能继承旧值。
 
+### 2.2 Iris 光影兼容
+
+**现象**：开 shaderpack 后日志报 `Missing program mcoo_lights:pipeline/searchlight_beam in override list`，
+光束不画（近看只剩半透明块）；shadow pass 里也会报同一条。
+
+**根因**：自建管线不在任何 shaderpack 的 program 映射表里，Iris 找不到对应 program。
+
+**处理**（`IrisCompat`，反射 Iris API v0，不硬依赖）：
+
+| 情况 | 行为 |
+| :--- | :--- |
+| Iris `isShaderPackInUse()` = true | 改用原版 `RenderTypes.entityTranslucentEmissive(flash.png, false)`（`minecraft:pipeline/entity_translucent_emissive`，自发光、shaderpack 认识，Complementary 会给 bloom） |
+| Iris `isRenderingShadowPass()` = true | **跳过**光束提交（不投影，也不在阴影 pass 里找 program） |
+| 没开光影 / 没装 Iris / API 不可用 | 原自建无雾管线（不变），失败仍回退 `entityTranslucent` |
+
+`renderType()` 每帧判断，运行中开关光影下一帧即切换；光影回退只提示一次日志。
+顶点写入按 `customActive` 决定是否补 UV/overlay/光照/法线——光影模式走原版管线，必须补全
+（`entity_translucent_emissive` 的顶点格式与 `entityTranslucent` 相同）。
+
+实测（26.26.0）：ComplementaryReimagined r5.10 + EuphoriaPatches 1.11.2 下 4 道光柱正常；
+关光影仍走自建管线。证据 `../../docs/evidence/2026-12-10-searchlight-iris-shaders.md`。
+
 ## 3. 约束
 
 - 只用客户端同步得到的数据（`Tags` / 自定义 NBT / 计分板都拿不到）；

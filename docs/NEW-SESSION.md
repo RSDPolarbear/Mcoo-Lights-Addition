@@ -2,7 +2,7 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2026-12-10 凌晨（**26.26.0：探照灯 7 档俯仰 + HiOre 六行面板 + 射程/张角按灯存客户端；回收链路与配置残留清理已完成**）
+> **最后更新**：2026-12-10 凌晨（**26.26.0：探照灯 7 档俯仰 + HiOre 六行面板 + 射程/张角按灯存客户端；回收链路、配置残留清理、Iris 光影兼容已完成**）
 
 ---
 
@@ -19,14 +19,14 @@
 - **信号系材质区分（D31，26.22.0）**：铁路 21/22 外壳 `netherite_block`（深黑金属），公路 13/19/20 保持 `black_concrete`；旧灯回收重放才换材质。
 - **信号机读探测铁轨（D33/D34/D35，26.23.0 / 26.23.1 / 26.23.3）**：21/22 周围一格内有 `detector_rail` 时优先读 `powered`；压轨红并重置 **120 tick（6s）** 倒计时；离轨后区间机红到归零，**进站机前 3s 红、后 3s 黄、归零绿**（倒计时期间再压轨重计）；没有才回退 48 格矿车扫描。
 - **24 号道口信号灯（D37，26.24.0）**：0.375 高横向大板（1.0 × 0.375，`netherite_block` 外壳 + 左右红色灯罩 0.25，灯距 0.375）；**灯面朝机动车、只检测左右**（±48 格 × 前后 ±4 × 上下 ±2）；有车 → 双红交替闪（1s 周期，每侧 0.5s）+ 每秒 2 次 `block.note_block.chime`（pitch 0.5，最低音）警铃；没车 → 两灯暗（brightness 2）；**不用探测铁轨**。
-- **25 号探照灯（D41/D42/D44/D45/D46/D47，26.26.0 v4）**：**地面**灯，5 件全原版方块（灰底座/黑立柱/**铁块**灯箱+后盖/黄灯罩），16 档水平朝向（每 22.5°）× **7 档俯仰（−45/−30/−15/0/+15/+30/+45°，按角度标签 `airport_ptilt_m45/m30/m15/0/p15/p30/p45`）**；新灯**只生成 1 个底座交互箱**；交互：底座箱右键开面板（装了客户端）/ 开关（原版），**潜行 + 右键回收**；姿态共 **112 套**（16×7），转向/俯仰都走「记 target → `search_apply_pose` 落变换 → 换标签」；`search_migrate_pitch` 把旧 5 档 `airport_tilt_0..4` 与更旧 3 档 `airport_pitch_0/1/2` 迁到角度标签、无标签补 +15°。**光束纯客户端**：`client/SearchlightCone` 画 3 层锥面（顶点在灯罩内 −0.5，层半径系数 **1.00 / 0.88 / 0.74**，alpha 0.10 / 0.11 / 0.12），方向取灯罩 `left_rotation` 的局部 −Z；**每盏灯的射程/张角独立**（客户端 `config/mcoo_lights_beam.txt`，默认 **50 格 / 45° 外锥全角**，见 §2 任务卡）。生成器 `tools/gen_searchlight.py` 是唯一事实源。
+- **25 号探照灯（D41/D42/D44/D45/D46/D47，26.26.0 v4）**：**地面**灯，5 件全原版方块（灰底座/黑立柱/**铁块**灯箱+后盖/黄灯罩），16 档水平朝向（每 22.5°）× **7 档俯仰（−45/−30/−15/0/+15/+30/+45°，按角度标签 `airport_ptilt_m45/m30/m15/0/p15/p30/p45`）**；新灯**只生成 1 个底座交互箱**；交互：底座箱右键开面板（装了客户端）/ 开关（原版），**潜行 + 右键回收**；姿态共 **112 套**（16×7），转向/俯仰都走「记 target → `search_apply_pose` 落变换 → 换标签」；`search_migrate_pitch` 把旧 5 档 `airport_tilt_0..4` 与更旧 3 档 `airport_pitch_0/1/2` 迁到角度标签、无标签补 +15°。**光束纯客户端**：`client/SearchlightCone` 画 3 层锥面（顶点在灯罩内 −0.5，层半径系数 **1.00 / 0.88 / 0.74**，alpha 0.10 / 0.11 / 0.12），方向取灯罩 `left_rotation` 的局部 −Z；**每盏灯的射程/张角独立**（客户端 `config/mcoo_lights_beam.txt`，默认 **50 格 / 45° 外锥全角**，见 §2 任务卡）；**支持 Iris 光影**：开 shaderpack 时自建管线没有 program（日志报 `Missing program mcoo_lights:pipeline/searchlight_beam`），`IrisCompat` 自动切原版 `entity_translucent_emissive` 并跳过阴影 pass（见 `client/docs/SEARCHLIGHT-BEAM.md` §2.2）。生成器 `tools/gen_searchlight.py` 是唯一事实源。
 - **25 号控制面板（D48，26.26.0）**：**右键探照灯 → 弹 HiOre 面板**（**320×160 六行**：电源开关、转向 ±22.5° 并排、俯仰滑条 7 档 −45°..+45°、**射程滑条 10..100 格（无极）**、**张角滑条 15/30/45/60°（外锥全角，四档）**、完成）。客户端 `SearchlightPanelMixin`（`MultiPlayerGameMode.interact` HEAD：潜行放行、普通右键开面板并取消交互包；潜行判定 = `isShiftKeyDown() || isCrouching() || pose==CROUCHING`）+ `SearchlightUi`（反射打开，HiOre 可选）+ `SearchlightPanelScreen`（**低层 widget API** `OreBox`/`OreButton`/`OreSlider`/`OreLabel`/`OreToggle`，不是 `SceneBuilder`——DSL 的 button 在 row/group/box 里宽度会塌成 0）。俯仰/转向/开关发 `/trigger airport.ui set N`（1 开关 / 2 顺转 / 3 逆转 / 10..16 俯仰档），数据包 `tick` enable + 轮询 `ui_apply`（免 OP）；**射程/张角不发 trigger**，只改本机 `SearchlightCone` 的按灯配置（`config/mcoo_lights_beam.txt`，每行 `x y z 射程 张角`，启动时读回；**回收灯后的残留条目由客户端自动清理**：面板打开时校验 + 每 3 秒扫描玩家 64 格内已加载条目、连续 2 次找不到灯罩才删，见 §2 任务 1 已完成卡）。HiOre 是**可选依赖**（`suggests >=26.52.57`，Java 25/class 69，编译期 `compileOnly`）。约定见 `client/docs/SEARCHLIGHT-PANEL.md`。
 - **墙面灯点击箱（D38→D39，26.24.1 / 26.24.2）**：26.24.1 从整格 1.0×1.0 收紧成贴合箱；26.24.2 发现 **`interaction` 的 bbox 以位置为底面中心**（不是箱心），所以把 y 改成**箱底**、整箱下移半个箱高，并贴灯体收紧：13 = 0.5×0.395（长边减半，底 0.3025）、19 = 0.395×0.7075（0.14625）、20 = 0.395×0.395（0.3025）、21 = 0.395×0.7075（0.14625）、22 = 0.395×0.875（底 0.0625，不撑满一格高）、24 = 0.5×0.395（长边减半，底 0.3025）。普通机场灯 0.5×0.5 贴地本来就以 0 为底，不动；PAPI 不动。`check_transforms` 会校验「尺寸 / 位置=箱底 / 完整包住灯体」。
 - **四显示自动闭塞不做（26.24.0 讨论结论）**：四显示=绿/绿黄/黄/红，绿黄是两个灯同亮；游戏里矿车不读灯，多一档预告没有收益，D37 记「不做」。
 - **公路灯光一期收口**：13 机动车 / 19 行人 / 20 黄闪，共 **3 种**（D28）。铁路体系：21 区间 + 22 进站已落地，23 号蓝白调车不做。
 - **资源包冻结（D32，26.22.0）**：从 26.22.0 起资源包停止更新；`build.py` 只出数据包、Release 只附数据包，资源包留作旧存档 26.8.0 前旧灯兼容。
 - **客户端模组（D40，2026-12-09 并入）**：仓库新增 `client/` 子项目（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端；核心功能不依赖 Fabric API，UI 面板用可选的 HiOre）。第一个功能是 PAPI 灯头**每帧按本地玩家着色**（从 MFS 26.4.0 复制规则，MFS 未改动）；服务端不装，没装模组的玩家走数据包兜底。`gradle build` 通过；启动/Mixin/画面（冻结法）已验证，**多人各自颜色待验**。
-- **仓库**：`main` 干净（26.26.0 已本地提交 **36 个提交**、**未推送**）；最新 tag 仍是 **`v26.24.2`** + GitHub Release（只附数据包）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
+- **仓库**：`main` 干净（26.26.0 已本地提交 **37 个提交**、**未推送**）；最新 tag 仍是 **`v26.24.2`** + GitHub Release（只附数据包）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
 - **测试服**：25566 运行中，数据包已同步到 26.26.0（91 文件，SHA `9a15487c`）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**探照灯测试灯**：y=-43 平台上的十字 `(579,-43,272)`、`(581,-43,274)`、`(579,-43,276)`、`(577,-43,274)`；其中 `(579,-43,272)` 已回收重放（验证配置残留清理，现为默认 50 格 / 45°）。
 - **下一步**：① 面板打开期间的状态不自动刷新（已知限制，§2 任务 2）；② 26.26.0 观感定稿后发布（§2 任务 4）；③ 可选项：探照灯配置的 manual 清空入口 / key 升级"维度+坐标"（§2 任务 1 未做项）。
 
@@ -34,11 +34,11 @@
 
 | 项 | 值 |
 | :--- | :--- |
-| 版本 / 分支 | `26.26.0` / `main`（**已本地提交 36 个、未推送**；最新 tag 仍是 `v26.24.2`） |
+| 版本 / 分支 | `26.26.0` / `main`（**已本地提交 37 个、未推送**；最新 tag 仍是 `v26.24.2`） |
 | 工作区 | 干净 |
 | 产物 | `dist/Mcoo-Lights-addition-26.26.0-datapack.zip`（只出数据包；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-26.26.0+mc26.2.jar`（可选，未发布） |
 | 灯具 | 1–25 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / 道口信号灯 4 / **探照灯 6**（5 展示 + 1 交互箱） |
-| 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 探照灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档（角度标签）、112 套姿态、HiOre 六行面板（开关/转向/俯仰/射程/张角）、射程 10–100 无极 + 张角 15/30/45/60° **按灯存客户端配置**（`config/mcoo_lights_beam.txt`）、回收链路修复（客户端潜行判定 + `search_pickup` 恢复）、**光束配置残留清理**（面板校验 + 3 秒扫描 2 次缺失才删） |
+| 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 探照灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档（角度标签）、112 套姿态、HiOre 六行面板（开关/转向/俯仰/射程/张角）、射程 10–100 无极 + 张角 15/30/45/60° **按灯存客户端配置**（`config/mcoo_lights_beam.txt`）、回收链路修复（客户端潜行判定 + `search_pickup` 恢复）、**光束配置残留清理**（面板校验 + 3 秒扫描 2 次缺失才删）、**Iris 光影兼容**（光影下自动切原版自发光管线 + 跳过阴影 pass） |
 | 未做 | 面板实时刷新、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、探照灯观感最终定稿、配置清理的两个可选项（手动清空入口 / 维度+坐标 key） |
 
 ## 2. 下一步（优先级）
@@ -89,7 +89,7 @@
 | 改点击箱 / 交互箱 | `tools/proto_signal_block.py` 的 `interaction_center` / 各 `gen_*.py` 的 `interaction()` + `check_transforms.py check_interaction_boxes`（REQUIREMENTS D38/D39：**y 给箱底**，不是箱心） |
 | 改道口灯 / 警铃 | `crossing_update` / `crossing_state` / `crossing_blink` + DISPLAY-RENDERING §4.12 |
 | 新增灯型 | AGENTS 铁律三/四/八 + `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py` / `gen_extra_lamps.py` / `gen_searchlight.py` 模板 + REQUIREMENTS §3/§7 + DISPLAY-RENDERING §2 |
-| 改探照灯（25 号） | `tools/gen_searchlight.py` + `search_apply_pose` / `search_set_tilt_*_lens` / `search_pickup_at` / `search_migrate_pitch` / `search_toggle*`；**光束/射程张角**看 `client/src/main/java/dev/mcoo/lights/client/SearchlightCone.java` + `client/docs/SEARCHLIGHT-BEAM.md`；**每灯配置/残留清理**看 `client/.../client/BeamConfigStore.java` + `client/.../mixin/MinecraftTickMixin.java`；**面板**看 `client/.../ui/Searchlight{PanelScreen,Ui}.java` + `SearchlightPanelMixin` + 数据包 `ui_*.mcfunction` + `client/docs/SEARCHLIGHT-PANEL.md`；DISPLAY-RENDERING §4.13 |
+| 改探照灯（25 号） | `tools/gen_searchlight.py` + `search_apply_pose` / `search_set_tilt_*_lens` / `search_pickup_at` / `search_migrate_pitch` / `search_toggle*`；**光束/射程张角**看 `client/src/main/java/dev/mcoo/lights/client/SearchlightCone.java` + `client/docs/SEARCHLIGHT-BEAM.md`；**每灯配置/残留清理**看 `client/.../client/BeamConfigStore.java` + `client/.../mixin/MinecraftTickMixin.java`；**光影兼容**看 `client/.../client/IrisCompat.java` + SEARCHLIGHT-BEAM §2.2；**面板**看 `client/.../ui/Searchlight{PanelScreen,Ui}.java` + `SearchlightPanelMixin` + 数据包 `ui_*.mcfunction` + `client/docs/SEARCHLIGHT-PANEL.md`；DISPLAY-RENDERING §4.13 |
 | 改客户端模组 / PAPI 覆盖 | `client/AGENTS.md` + `client/docs/PAPI-OVERRIDE.md` + `docs/PAPI-MOD-CONTRACT.md` + `client/src/main/java/dev/mcoo/lights/mixin/PapiDisplayMixin.java` |
 | 发布 | `docs/DEPLOY.md` + `tools/build.py`；版本四处一致 |
 | 查历史 | `PLAN.md` §5/§6 + `docs/evidence/` 对应文件；**不要全读** |
@@ -200,6 +200,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 40. **HiOre 滑条必须从滑块中心按下再拖**；程序化 `setValue` 不触发回调；拖动坐标要 `ClientToScreen` 换算。
 41. **探照灯每灯配置清理**：客户端读不到 `airport_search_head` Tag，判定用灯罩 `yellow_concrete` + scale + `blockPosition`；tick 钩子用 `MinecraftTickMixin`（本模组**不依赖 Fabric API**，别用 `ClientTickEvents`）；只校验玩家 64 格内 + `Level#isLoaded`（**不加载区块**），连续 2 次缺失才删。
 42. **程序化点客户端 UI**：`mouse_event` 的相对移动对 Minecraft 无效（raw input），但右键用 `SendInput` 能收到；**别用 `SetCursorPos`**——抓取鼠标后光标跳变会被当成转镜头。截图用 `CopyFromScreen` + `SetForegroundWindow`（先 ALT tap 解锁），注意选 `MainWindowTitle -like 'Minecraft*'` 的那个 java 进程（服务器控制台也是 java）。
+43. **自建 `RenderPipeline` 与 Iris 光影不兼容**：shaderpack 只给映射表里有的管线编译 program，自建 `mcoo_lights:pipeline/searchlight_beam` 开光影后报 `Missing program ... in override list`，光束不画/画成半透明块（shadow pass 里也报）。用 `IrisCompat` 反射 `IrisApi.isShaderPackInUse()` 切原版 `entity_translucent_emissive`，`isRenderingShadowPass()` 时跳过提交；不要硬依赖 Iris。
 
 ## 7. 近期改动（26.13 → 26.26）
 
@@ -226,7 +227,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 | 26.24.1 | 墙面灯点击箱收紧：整格 → 贴合箱 + 灯体深度中心（D38） |
 | 26.24.2 | 点击箱改底面锚定：y 给箱底、整箱下移半个箱高（D39） |
 | 26.25.0 | 新增 25 号探照灯：地面 16 档朝向 + 15° 仰角，5 件全原版方块；v2 交互 + v3 客户端锥形光束 + 自建无雾管线（D41–D46） |
-| 26.26.0 | 探照灯 **7 档俯仰 ±45°**（角度标签 `airport_ptilt_*`，112 套姿态，旧标签自动迁移，D47）；**HiOre 六行面板**（开关/转向/俯仰/射程/张角，trigger 协议免 OP，D48）；**射程 10–100 无极、张角 15/30/45/60° 按灯存客户端配置**（`config/mcoo_lights_beam.txt`，默认 50/45，三层半径 1.00/0.88/0.74）；修客户端潜行判定与 `search_pickup` 被误删的命令；**光束配置残留清理**（面板打开校验 + 每 3 秒扫描 64 格内已加载条目、连续 2 次缺失才删，删除即落盘，D49） |
+| 26.26.0 | 探照灯 **7 档俯仰 ±45°**（角度标签 `airport_ptilt_*`，112 套姿态，旧标签自动迁移，D47）；**HiOre 六行面板**（开关/转向/俯仰/射程/张角，trigger 协议免 OP，D48）；**射程 10–100 无极、张角 15/30/45/60° 按灯存客户端配置**（`config/mcoo_lights_beam.txt`，默认 50/45，三层半径 1.00/0.88/0.74）；修客户端潜行判定与 `search_pickup` 被误删的命令；**光束配置残留清理**（面板打开校验 + 每 3 秒扫描 64 格内已加载条目、连续 2 次缺失才删，删除即落盘，D49）；**Iris 光影兼容**（光影下自动切原版自发光半透明 RenderType + 跳过阴影 pass，D50） |
 
 ## 8. 新会话开场提示（可直接粘）
 

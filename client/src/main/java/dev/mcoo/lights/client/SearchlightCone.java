@@ -54,6 +54,11 @@ import org.joml.Vector3fc;
  *
  * <p>识别只用客户端同步数据：灯罩 = 黄混凝土 + scale ≈ (0.3125, 0.3125, 0.0625)，
  * 亮度 ≥ 10 视为开着；方向 = 灯罩 left_rotation 的局部 −Z。</p>
+ *
+ * <p>光影兼容：Iris 正在用 shaderpack 时，自建管线不在 shaderpack 的 program 映射里（日志报
+ * “Missing program mcoo_lights:pipeline/searchlight_beam in override list”），画面表现为光束
+ * 不画 / 画成怪异半透明块。此时自动改用原版 {@code entity_translucent_emissive}（自发光、
+ * shaderpack 认识）并跳过阴影 pass（见 {@link IrisCompat}）；没开光影仍走自建无雾管线。</p>
  */
 public final class SearchlightCone {
     public static final float LENS_SCALE_X = 0.3125f;
@@ -104,6 +109,12 @@ public final class SearchlightCone {
             Identifier.fromNamespaceAndPath("minecraft", "textures/particle/flash.png");
     /** 回退：原版实体半透明（有雾/有光照，发灰但一定能画）。 */
     private static final RenderType FALLBACK_TYPE = RenderTypes.entityTranslucent(FLASH_TEXTURE);
+    /**
+     * 光影兼容：Iris 开了 shaderpack 时自建管线没有 program，改用原版
+     * {@code entity_translucent_emissive}（自发光、不吃光照；shaderpack 认识这条管线，
+     * Complementary 之类的包还会给它 bloom）。顶点格式与 entityTranslucent 相同。
+     */
+    private static final RenderType SHADER_SAFE_TYPE = RenderTypes.entityTranslucentEmissive(FLASH_TEXTURE, false);
 
     /** 开发开关：-Dmcoo.searchlight.custom=false 强制走 entityTranslucent 回退（A/B 对比用）。 */
     private static final boolean USE_CUSTOM =
@@ -116,6 +127,8 @@ public final class SearchlightCone {
     private static boolean customTried;
     private static boolean customActive;
     private static boolean announced;
+    /** 光影回退提示只打一次，避免切光影时刷日志。 */
+    private static boolean shaderFallbackAnnounced;
 
     private static float alphaScale() {
         String raw = System.getProperty("mcoo.searchlight.alpha", "1.0");
@@ -162,9 +175,20 @@ public final class SearchlightCone {
     }
 
     /**
-     * 自建无雾管线的 RenderType。首次调用时创建；失败则永久回退 {@link #FALLBACK_TYPE}。
+     * 光束 RenderType。三种情况：
+     * ① Iris 正在用 shaderpack → {@link #SHADER_SAFE_TYPE}（自建管线不被 shaderpack 支持）；
+     * ② 没开光影 → 自建无雾管线（首次调用时创建，失败永久回退 entityTranslucent）；
+     * ③ 自建管线不可用 → {@link #FALLBACK_TYPE}。
+     *
+     * <p>每帧都判断，所以运行中开关光影能立即切换；{@link #customActive} 决定顶点要不要写
+     * UV/overlay/光照/法线，必须和返回的 RenderType 一致。</p>
      */
     private static RenderType renderType() {
+        if (IrisCompat.shadersActive()) {
+            customActive = false;
+            announceShaderFallback();
+            return SHADER_SAFE_TYPE;
+        }
         if (!customTried) {
             customTried = true;
             if (!USE_CUSTOM || pipeline == null) {
@@ -180,8 +204,18 @@ public final class SearchlightCone {
                 customType = null;
                 customActive = false;
             }
+        } else {
+            customActive = customType != null;
         }
         return customType != null ? customType : FALLBACK_TYPE;
+    }
+
+    private static void announceShaderFallback() {
+        if (!shaderFallbackAnnounced) {
+            shaderFallbackAnnounced = true;
+            McooLightsClient.LOGGER.info(
+                    "探照灯光束：检测到 Iris 光影，改用原版自发光半透明 RenderType（自建管线不兼容 shaderpack）");
+        }
     }
 
     private SearchlightCone() {
@@ -249,6 +283,9 @@ public final class SearchlightCone {
             return;
         if (!(state instanceof BeamCarrier carrier))
             return;
+        // Iris 的阴影贴图 pass 不画光束：既避免"自建管线没有 program"的报错，也避免巨大的锥面投影。
+        if (IrisCompat.shadowPass())
+            return;
         BeamState beam = carrier.mcoo$beamState();
         if (beam == null || !beam.on())
             return;
@@ -258,7 +295,8 @@ public final class SearchlightCone {
             if (!announced) {
                 announced = true;
                 McooLightsClient.LOGGER.info("探照灯锥形光束已绘制（{}）",
-                        customActive ? "自建无雾 position_color 管线" : "entityTranslucent 回退");
+                        customActive ? "自建无雾 position_color 管线"
+                                : IrisCompat.shadersActive() ? "光影兼容：原版自发光半透明" : "entityTranslucent 回退");
             }
         } catch (Throwable throwable) {
             McooLightsClient.LOGGER.error("探照灯光束提交失败", throwable);
