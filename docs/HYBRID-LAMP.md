@@ -26,7 +26,7 @@
           任意 scale / left_rotation / translation
 ② 发光层  block_display + 原版方块（红混凝土等）+ 实体 brightness 全亮   ← 默认，零资源包
           或 item_display + CMD 模型（玻璃灯罩，有高光，但依赖资源包）    ← 备选
-③ 交互层  interaction（右键回收，命中盒可覆盖整灯）
+③ 交互层  interaction（潜行 + 右键回收，命中盒可覆盖整灯）
 ```
 
 > **展示实体不参与光照**：`block_display` 显示萤石/海晶灯只是把它的模型画出来，**不会照亮周围方块**，世界光照只由真实方块的 light level 决定。`brightness:{block:15,sky:15}`、模型的 `light_emission`、发光方块的 `block_state`，三者都只影响**这个实体自己的渲染**（即「荧光展示框」那类效果：看着全亮、不投光）。
