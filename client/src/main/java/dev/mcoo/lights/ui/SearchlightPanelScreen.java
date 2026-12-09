@@ -21,9 +21,11 @@ import dev.hiore.theme.Space;
 import dev.hiore.theme.TypeRole;
 import dev.mcoo.lights.client.SearchlightCone;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.AABB;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -151,7 +153,12 @@ public final class SearchlightPanelScreen extends Screen {
         return "俯仰：" + (degree > 0 ? "+" : "") + degree + "°";
     }
 
-    /** 从被点的交互箱找旁边的灯罩，读灯罩的亮度和俯仰，给拨动开关和滑条用。 */
+    /** 从被点的交互箱找**同一格**的灯罩，读亮度/俯仰，给拨动开关和滑条用。
+     *
+     * <p>箱子召在灯的方块角（~0.5 + 高度偏移），灯罩 display 的位置也在同一个方块角，
+     * 所以用 blockPosition 相等来认本灯的灯罩；不能只按包围盒半径找——相邻灯只隔 1 格，
+     * 半径 2.5 会把邻居的灯罩也圈进来，取到谁取决于实体列表顺序（多灯时状态会串）。</p>
+     */
     private void readLampState() {
         try {
             if (this.minecraft == null || this.minecraft.level == null) {
@@ -161,18 +168,41 @@ public final class SearchlightPanelScreen extends Screen {
             if (box == null) {
                 return;
             }
+            BlockPos lampPos = box.blockPosition();
+            Display.BlockDisplay best = null;
+            Display.BlockDisplay nearest = null;
+            double bestDist = Double.MAX_VALUE;
+            double nearestDist = Double.MAX_VALUE;
             for (Display.BlockDisplay display : this.minecraft.level.getEntitiesOfClass(
-                    Display.BlockDisplay.class, box.getBoundingBox().inflate(2.5))) {
-                SearchlightCone.BeamState beam = SearchlightCone.extract(display);
-                if (beam == null) {
+                    Display.BlockDisplay.class, new AABB(lampPos).inflate(2.5))) {
+                if (SearchlightCone.extract(display) == null) {
                     continue;
                 }
-                double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));
-                this.lampOn = beam.on();
-                int index = (int) Math.round(pitch / 15.0) + 2;
-                this.tiltIndex = Math.max(0, Math.min(TILT_DEGREES.length - 1, index));
+                double dist = display.position().distanceToSqr(box.position());
+                if (dist < nearestDist) {
+                    nearestDist = dist;
+                    nearest = display;
+                }
+                if (display.blockPosition().equals(lampPos) && dist < bestDist) {
+                    bestDist = dist;
+                    best = display;
+                }
+            }
+            // 同格优先；万一灯的方块角对不上（旧存档/手工摆的），退回最近的灯罩
+            if (best == null) {
+                best = nearest;
+            }
+            if (best == null) {
                 return;
             }
+            SearchlightCone.BeamState beam = SearchlightCone.extract(best);
+            if (beam == null) {
+                return;
+            }
+            double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));
+            this.lampOn = beam.on();
+            int index = (int) Math.round(pitch / 15.0) + 2;
+            this.tiltIndex = Math.max(0, Math.min(TILT_DEGREES.length - 1, index));
         } catch (Throwable throwable) {
             // 面板显示不能因为读状态失败而崩
         }
