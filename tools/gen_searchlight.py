@@ -43,8 +43,8 @@ PIVOT = (0.5, 0.45, 0.5)
 PIECES = [
     ("base", "minecraft:gray_concrete", (0.5, 0.0625, 0.5), (0.5, 0.03125, 0.5), False, "body", ()),
     ("column", "minecraft:black_concrete", (0.1875, 0.25, 0.1875), (0.5, 0.1875, 0.5), False, "body", ()),
-    ("drum", "minecraft:black_concrete", (0.375, 0.375, 0.5), (0.5, 0.45, 0.5), True, "body", ()),
-    ("rear", "minecraft:gray_concrete", (0.25, 0.25, 0.0625), (0.5, 0.45, 0.78125), True, "body", ()),
+    ("drum", "minecraft:iron_block", (0.375, 0.375, 0.5), (0.5, 0.45, 0.5), True, "body", ()),
+    ("rear", "minecraft:iron_block", (0.25, 0.25, 0.0625), (0.5, 0.45, 0.78125), True, "body", ()),
     ("lens", "minecraft:yellow_concrete", (0.3125, 0.3125, 0.0625), (0.5, 0.45, 0.21875), True, "lens",
      ("airport_search_head",)),
 ]

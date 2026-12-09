@@ -70,7 +70,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | 21 | A型区段信号机 | 墙面双灯 | `convert_block_signal` | 3 × `block_display`（`netherite_block` 外壳 0.375×0.6875×0.1875 + `red_concrete` / `lime_concrete` 灯罩各 0.25×0.25×0.115，上红下绿，四边距 0.0625） | 矿车占用自动闭塞：灯背面 48 格（3 区块）有车 → 红，否则绿；每 5 tick 更新 |
 | 22 | B型区段信号机 | 墙面三灯 | `convert_entry_signal` | 4 × `block_display`（`netherite_block` 外壳 0.375×1.0×0.1875 + `red_concrete` / `yellow_concrete` / `lime_concrete` 灯罩各 0.25×0.25×0.115，上红中黄下绿，四边距/间隙 0.0625） | 本区段 0–48 有车 → 红；本区段空、预告区段 48–96 有车 → 黄；都空 → 绿；每 5 tick |
 | 24 | 道口信号灯 | 墙面双红 | `convert_crossing` | 4 × `block_display`（`netherite_block` 外壳 1.0×0.375×0.1875 + 左右 `red_concrete` 灯罩各 0.25×0.25×0.115，四边距 0.0625、灯距 0.375） | 左右 ±48 格有矿车 → 双红交替闪（1s 周期）+ 每秒 2 次警铃；没车 → 两灯压暗 |
-| 25 | 探照灯 | 地面 16 向 | `convert_search` | 5 × `block_display`（`gray_concrete` 底座 0.5×0.0625×0.5 + `black_concrete` 立柱 0.1875×0.25×0.1875 + `black_concrete` 灯鼓 0.375×0.375×0.5 + `gray_concrete` 后盖 0.25×0.25×0.0625 + `yellow_concrete` 灯罩 0.3125×0.3125×0.0625，仰角 15°） | 固定亮：每 2 tick 沿灯面方向撒 8 个 `dust` + 2 个 `end_rod` 粒子光束（约 11.2 格），`force` 远距离可见 |
+| 25 | 探照灯 | 地面 16 向 | `convert_search` | 5 × `block_display`（`gray_concrete` 底座 0.5×0.0625×0.5 + `black_concrete` 立柱 0.1875×0.25×0.1875 + **`iron_block` 灯箱** 0.375×0.375×0.5 + `iron_block` 后盖 0.25×0.25×0.0625 + `yellow_concrete` 灯罩 0.3125×0.3125×0.0625，仰角 15°） | 固定亮：每 2 tick 沿灯面方向撒 8 个 `dust` + 2 个 `end_rod` 粒子光束（约 11.2 格），`force` 远距离可见 |
 
 > 命名空间固定 `airport`（历史原因，含道路信号灯）。
 > **24 种灯全部为原版方块、不需要资源包**（11 号自 26.7.0 起，12 号自 26.8.0 起，14 号自 26.9.0 起，15–17 号自 26.11.0 起，18 号自 26.12.0 起，19 号自 26.17.0 起，20 号自 26.19.0 起，21 号自 26.20.0 起，22 号自 26.21.0 起，24 号自 26.24.0 起，25 号自 26.25.0 起）；PAPI 灯头的模组识别契约是 `white_concrete`/`red_concrete` + `scale ≈ (0.6, 0.6, 0.075)`（见 `docs/PAPI-MOD-CONTRACT.md`）。
@@ -260,8 +260,8 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 - 地面朝上的展示框（`Facing:1`）；整灯 = **5 个 `block_display` + 1 个 `interaction`**，全部原版方块、零资源包：
   - 底座 `gray_concrete` 0.5 × 0.0625 × 0.5；
   - 立柱 `black_concrete` 0.1875 × 0.25 × 0.1875（y 0.0625–0.3125）；
-  - 灯鼓 `black_concrete` 0.375 × 0.375 × 0.5，绕枢轴 `(0.5, 0.45, 0.5)` 俯仰 **15°**；
-  - 后盖 `gray_concrete` 0.25 × 0.25 × 0.0625；灯罩 `yellow_concrete` 0.3125 × 0.3125 × 0.0625（`brightness` 全亮）；
+  - 灯箱 `iron_block` 0.375 × 0.375 × 0.5，绕枢轴 `(0.5, 0.45, 0.5)` 俯仰 **15°**；
+  - 后盖 `iron_block` 0.25 × 0.25 × 0.0625；灯罩 `yellow_concrete` 0.3125 × 0.3125 × 0.0625（`brightness` 全亮）；
   - 底座/立柱不转，灯鼓/后盖/灯罩一起转（`left_rotation` = 俯仰 × 水平 的组合四元数）。
 - 整灯包围盒随朝向在 **0.50–0.733 × 0.696 × 0.50–0.733** 之间，全部在 0..1 格内 → 回收 **0.2**。
 - **朝向（v1 固定）**：放下时按 8 格内最近玩家 yaw 分 **16 档（每 22.5°）**，标签 `airport_dir_0..15`；`y_rotation` 分档左闭右开（右端 −0.01），跨 ±180 拆两段。仰角固定 15°，不读玩家 pitch。
