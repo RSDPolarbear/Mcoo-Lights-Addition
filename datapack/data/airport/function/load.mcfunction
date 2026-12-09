@@ -38,3 +38,6 @@ scoreboard objectives add airport.signal dummy
 scoreboard players set #vs airport.signal 0
 scoreboard players set #vt airport.signal 0
 scoreboard players set #c4 airport.signal 4
+
+# 客户端面板动作通道（HiOre 面板 → /trigger airport.ui set N → tick 轮询）
+scoreboard objectives add airport.ui trigger

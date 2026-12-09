@@ -34,6 +34,7 @@ CONVERT_NOW = os.path.join(FUNC, "convert_now.mcfunction")
 CONVERT_SEARCH = os.path.join(FUNC, "convert_search.mcfunction")
 BEAM_ONE = os.path.join(FUNC, "search_beam_one.mcfunction")
 ROTATE_AT = os.path.join(FUNC, "search_rotate_at.mcfunction")
+ROTATE_REV_AT = os.path.join(FUNC, "search_rotate_rev_at.mcfunction")
 PITCH_AT = os.path.join(FUNC, "search_pitch_at.mcfunction")
 APPLY_POSE = os.path.join(FUNC, "search_apply_pose.mcfunction")
 PICKUP_AT = os.path.join(FUNC, "search_pickup_at.mcfunction")
@@ -295,6 +296,26 @@ def rotate_lines():
     return out
 
 
+def rotate_rev_lines():
+    """面向客户端面板的"反向转向"：水平 −22.5°（16 档循环），俯仰不变。"""
+    out = ["# 探照灯反向转向（面板按钮）：@s（灯罩）当前 airport_dir_* → 上一档，俯仰不变",
+           "# 三步：记 target → 落变换（search_apply_pose）→ 换 dir 标签",
+           "# 由 tools/gen_searchlight.py 生成，勿手改",
+           "# 26.25.0 摆的老灯没有 pitch 标签：按「上仰 15°」补一个",
+           "execute unless entity @s[tag=airport_pitch_0] unless entity @s[tag=airport_pitch_1] "
+           "unless entity @s[tag=airport_pitch_2] as @e[tag=airport_search_rot,distance=..0.2] "
+           "run tag @s add airport_pitch_0"]
+    for old in range(DIR_COUNT):
+        new = (old + DIR_COUNT - 1) % DIR_COUNT
+        out.append(f"execute if entity @s[tag=airport_dir_{old}] "
+                   f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_d{new}")
+    for p, _name, _deg in PITCHES:
+        out.append(f"execute if entity @s[tag=airport_pitch_{p}] "
+                   f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_p{p}")
+    out.append("function airport:search_apply_pose")
+    return out
+
+
 def pitch_lines():
     """后盖箱右键：俯仰循环 上仰 15° → 持平 → 下压 15°，水平朝向不变。"""
     out = ["# 探照灯俯仰：@s（灯罩）当前 airport_pitch_* → 下一档，水平朝向不变",
@@ -476,6 +497,7 @@ def write():
     write_text(CONVERT_SEARCH, convert_lines())
     write_text(BEAM_ONE, beam_lines())
     write_text(ROTATE_AT, rotate_lines())
+    write_text(ROTATE_REV_AT, rotate_rev_lines())
     write_text(PITCH_AT, pitch_lines())
     write_text(APPLY_POSE, apply_pose_lines())
     write_text(PICKUP_AT, pickup_at_lines())

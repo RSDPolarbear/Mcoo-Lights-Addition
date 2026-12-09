@@ -82,6 +82,8 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
   client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）
+  ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别、反射打开屏幕
+  ui/SearchlightPanelScreen.java   HiOre 控制面板（开/关、转向±、俯仰三档、状态标签）
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
   mixin/DisplayEntityRenderStateMixin.java  给展示实体渲染状态挂光束参数
@@ -90,10 +92,17 @@ src/main/java/dev/mcoo/lights/
   mixin/DisplayCullingMixin.java            扩大灯罩剔除盒（世界坐标）
   mixin/RenderTypeInvoker.java              @Invoker 打开包私有 RenderType.create
   mixin/RenderPipelinesInvoker.java         @Invoker 打开包私有 RenderPipelines.register（管线必须登记才有 program）
+  mixin/SearchlightPanelMixin.java          MultiPlayerGameMode.interact → 右键探照灯开面板（潜行放行）
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json
   assets/mcoo_lights/shaders/core/searchlight_beam.{vsh,fsh}   自建无雾 shader（等价原版 position_color）
 docs/PAPI-OVERRIDE.md              PAPI 识别与判定契约（与数据包对齐）
 docs/SEARCHLIGHT-BEAM.md           探照灯光束契约（识别字段 / 开关 / 方向 / 长度 / 管线）
+docs/SEARCHLIGHT-PANEL.md          探照灯 HiOre 控制面板契约（入口 / 动作 id / trigger 协议 / 复用）
 ```
+
+**可选依赖 HiOre**（Java 25，LGPL-3.0）：`client/build.gradle` 用 `compileOnly` 引它（默认取客户端
+mods 目录的 `hiore-*.jar`，可用 `-Phiore_jar=<path>` 覆盖）；`fabric.mod.json` 用 `suggests` 声明。
+没装 HiOre 时模组照常工作（面板入口跳过）。屏幕类只能**反射**实例化——本模组编译到 class 65，
+HiOre 是 class 69，直接 `new` 会在类加载阶段出问题；新加 UI 代码照此办理。

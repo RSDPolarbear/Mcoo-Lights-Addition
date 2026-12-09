@@ -11,7 +11,8 @@
     "DisplaySubmitMixin",
     "DisplayCullingMixin",
     "RenderTypeInvoker",
-    "RenderPipelinesInvoker"
+    "RenderPipelinesInvoker",
+    "SearchlightPanelMixin"
   ],
   "injectors": {
     "defaultRequire": 1

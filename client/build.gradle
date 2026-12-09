@@ -14,6 +14,17 @@ dependencies {
     minecraft "com.mojang:minecraft:${project.minecraft_version}"
 
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+    // HiOre：服主的统一 UI 库（客户端模组，LGPL-3.0）。面板是可选功能：
+    // 编译期用它的 jar，运行期没有 hiore 时面板入口自动跳过（见 SearchlightUi）。
+    // 路径可用 -Phiore_jar=<path> 覆盖；默认找客户端 mods 目录里的 hiore-*.jar。
+    def hioreJar = file(findProperty('hiore_jar') ?:
+            'E:/Minecraft/PCL/.minecraft/versions/26.2-Fabric 0.19.3/mods/hiore-26.46.57+26.2.jar')
+    if (hioreJar.exists()) {
+        compileOnly files(hioreJar)
+    } else {
+        logger.warn("[mcoo_lights] 找不到 HiOre jar，灯光面板将不会编译进来：${hioreJar}")
+    }
 }
 
 processResources {

@@ -13,7 +13,7 @@
 
 - **日期**：2026-12-09
 - **版本**：`26.26.0`（唯一事实源 `VERSION`；未发布）
-- **阶段**：**26.26.0 探照灯俯仰三档（上仰/持平/下压）实机可用**（D47）；v3 客户端锥形光束 + 自建无雾 `position_color` 管线已实机确认（D45/D46）
+- **阶段**：**26.26.0 探照灯俯仰三档 + HiOre 客户端控制面板实机可用**（D47/D48）；v3 客户端锥形光束 + 自建无雾 `position_color` 管线已实机确认（D45/D46）
 - **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送过 `origin/main`；最新 tag **`v26.24.2`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色，D40）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
@@ -71,7 +71,7 @@
 - [x] **探照灯 v2 交互**（2026-12-09）：底座箱右键开关（brightness 15/2 + `airport_search_off`）、灯头箱右键 +22.5° 转向（三步防级联）、潜行+右键回收（`predicate airport:is_sneaking`）；实测开关/16 档循环（转 16 次回原档）/两个箱子精确删除。
 - [x] **探照灯 v3 客户端光束（首版）**：`client/` 新增 30 格长光束（每 10 tick 扫描灯罩、每 2 tick 撒 dust/end_rod，关灯跳过），启动/Mixin 已验证，画面待实机。
 - [x] **探照灯 v3 锥形光束（D45，checkpoint `93edc83`）**：改为 `submitCustomGeometry` + 3 层锥面 + `DisplayCullingMixin`（剔除盒用世界坐标）；`entityTranslucent` 实机可用。
-- [x] **探照灯俯仰三档（D47，26.26.0，2026-12-09）**：后盖下方加第 3 个交互箱，右键循环 上仰 15° / 持平 / 下压 15°；姿态 16×3=48 套，转向/俯仰走 `search_apply_pose` 集中落变换，`search_pickup_at` 按姿态精确删箱；老灯转向前自动补 `airport_pitch_0`（没有俯仰箱，需重放）。实机：俯仰循环/旋转保留俯仰/回收/老灯兼容 + 画面。证据 `docs/evidence/2026-12-09-searchlight-pitch.md`。\n- [x] **探照灯自建无雾管线（D46，2026-12-09）**：自带 `core/searchlight_beam` shader + `MATRICES_PROJECTION` + `POSITION_COLOR`；客户端 init `@Invoker("register")` 登记管线；**26.2 reverse-Z** → 深度必须 `GREATER_THAN_OR_EQUAL`；实机确认整条 30 格纯白光束，失败自动回退 `entityTranslucent`。证据 `docs/evidence/2026-12-09-searchlight-custom-pipeline.md`。
+- [x] **探照灯 HiOre 控制面板（D48，26.26.0，2026-12-09）**：客户端 `MultiPlayerGameMode.interact` 混入 → 右键探照灯开 HiOre 面板（开关/转向±/俯仰三档 + 状态标签）；按钮走 `/trigger airport.ui`，数据包 tick 轮询分发，免 OP；HiOre 可选（class 69 → 反射实例化）；实机右键开面板、按钮改灯、Esc/关闭正常。证据 `docs/evidence/2026-12-09-searchlight-panel.md`。\n- [x] **探照灯俯仰三档（D47，26.26.0，2026-12-09）**：后盖下方加第 3 个交互箱，右键循环 上仰 15° / 持平 / 下压 15°；姿态 16×3=48 套，转向/俯仰走 `search_apply_pose` 集中落变换，`search_pickup_at` 按姿态精确删箱；老灯转向前自动补 `airport_pitch_0`（没有俯仰箱，需重放）。实机：俯仰循环/旋转保留俯仰/回收/老灯兼容 + 画面。证据 `docs/evidence/2026-12-09-searchlight-pitch.md`。\n- [x] **探照灯自建无雾管线（D46，2026-12-09）**：自带 `core/searchlight_beam` shader + `MATRICES_PROJECTION` + `POSITION_COLOR`；客户端 init `@Invoker("register")` 登记管线；**26.2 reverse-Z** → 深度必须 `GREATER_THAN_OR_EQUAL`；实机确认整条 30 格纯白光束，失败自动回退 `entityTranslucent`。证据 `docs/evidence/2026-12-09-searchlight-custom-pipeline.md`。
 - [ ] **客户端光束多人/性能验证**（可选）：多盏灯同时开、远处观感、客户端帧率
 - [ ] **26.24.2 实机确认**（用户开 F3+B 看箱子是否贴住灯体）
 - [ ] **26.22.0 实机全量验收**（21/22 自动化已过，待人眼；见 T6）
@@ -254,5 +254,5 @@
 | 2026-12-09 | `docs/evidence/2026-12-09-rename-signals.md` | 26.23.4 改名：新名转换 + 回收返还新名纸 + 旧名兼容 |
 | 2026-12-09 | `docs/evidence/2026-12-09-crossing-lamp.md` | 26.24.0 道口信号灯：几何/四朝向/左右 ±48 检测/47·49 边界/交替闪相位/tick 集成/回收删除/天花板地面/警铃空服坑 |
 | 2026-12-09 | `docs/evidence/2026-12-09-interaction-box.md` | 26.24.1 点击箱收紧：三种旧尺寸实测、interaction 命中盒以实体位置为中心、新尺寸表、实机 Pos/尺寸/4 例回收、take_signal 半径修正 |
-| 2026-12-09 | `docs/evidence/2026-12-09-searchlight-pitch.md` | 26.26.0 探照灯俯仰三档：48 姿态、后盖箱、`search_apply_pose` 集中落变换、回收/老灯兼容实机数据、下压截图 |\n| 2026-12-09 | `docs/evidence/2026-12-09-searchlight-custom-pipeline.md` | 探照灯自建无雾 `position_color` 管线实机可用：自带 shader + `MATRICES_PROJECTION` + 客户端 init 登记；根因 **26.2 reverse-Z**（`GREATER_THAN_OR_EQUAL`）；A/B 对照与截图 |
+| 2026-12-09 | `docs/evidence/2026-12-09-searchlight-panel.md` | 26.26.0 探照灯 HiOre 控制面板：mixin 入口、trigger 协议、动作 id、可选依赖/反射、实机按钮验证 + 截图 |\n| 2026-12-09 | `docs/evidence/2026-12-09-searchlight-pitch.md` | 26.26.0 探照灯俯仰三档：48 姿态、后盖箱、`search_apply_pose` 集中落变换、回收/老灯兼容实机数据、下压截图 |\n| 2026-12-09 | `docs/evidence/2026-12-09-searchlight-custom-pipeline.md` | 探照灯自建无雾 `position_color` 管线实机可用：自带 shader + `MATRICES_PROJECTION` + 客户端 init 登记；根因 **26.2 reverse-Z**（`GREATER_THAN_OR_EQUAL`）；A/B 对照与截图 |
 | — | `docs/evidence/README.md` | 证据目录约定与命名规则 |

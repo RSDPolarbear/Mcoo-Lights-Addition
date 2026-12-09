@@ -11,6 +11,10 @@ execute as @e[type=minecraft:glow_item_frame,nbt={Facing:4b,Item:{id:"minecraft:
 execute as @e[type=minecraft:item_frame,nbt={Facing:5b,Item:{id:"minecraft:paper"}}] at @s run function airport:convert_frame_wall
 execute as @e[type=minecraft:glow_item_frame,nbt={Facing:5b,Item:{id:"minecraft:paper"}}] at @s run function airport:convert_frame_wall
 
+# 客户端面板动作：保证所有玩家都能 /trigger，然后轮询（每 tick；分数 0 时不跑）
+scoreboard players enable @a airport.ui
+execute as @a[scores={airport.ui=1..}] at @s run function airport:ui_apply
+
 
 # PAPI 每 5 tick 更新一次
 scoreboard players add #pt airport.papi 1
