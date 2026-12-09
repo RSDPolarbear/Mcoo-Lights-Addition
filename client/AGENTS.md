@@ -81,10 +81,13 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 ```text
 src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志
-  client/SearchlightBeam.java      探照灯 30 格客户端光束（每 10 tick 扫描 / 每 2 tick 撒点）
+  client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / entityTranslucent）
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
-  mixin/MinecraftTickMixin.java    Minecraft#tick TAIL → 驱动探照灯光束
+  mixin/DisplayEntityRenderStateMixin.java  给展示实体渲染状态挂光束参数
+  mixin/DisplayRendererExtractMixin.java    提取灯罩 → BeamState
+  mixin/DisplaySubmitMixin.java             DisplayRenderer#submit → 提交锥形光束
+  mixin/DisplayCullingMixin.java            扩大灯罩剔除盒（世界坐标）
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json

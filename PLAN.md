@@ -12,8 +12,8 @@
 ## 1. 当前状态
 
 - **日期**：2026-12-09
-- **版本**：`26.24.2`（唯一事实源 `VERSION`）
-- **阶段**：**26.24.2 点击箱底面锚定修正已发布**（tag + Release）；等用户实机看 F3+B 确认
+- **版本**：`26.25.0`（唯一事实源 `VERSION`；未发布）
+- **阶段**：**26.25.0 探照灯 v3 客户端锥形光束已实机确认可用**（D45）；自建无雾管线实验未决（分支 `exp/searchlight-custom-pipeline`）
 - **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送过 `origin/main`；最新 tag **`v26.24.2`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色，D40）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py`（墙面灯生成/自检）；`26.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 

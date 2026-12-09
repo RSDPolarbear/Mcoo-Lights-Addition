@@ -450,6 +450,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | D42 | 探照灯 v2 交互（26.25.0） | 已确认 | 底座箱普通右键 = 开/关（灯罩 `brightness` 15/2 + `airport_search_off` 标签；关掉时停光束）；灯头箱普通右键 = 水平 **+22.5°**（16 档循环，`search_rotate_at` 分“记 target → 落变换 → 换 dir 标签”三步，避免标签级联）；**潜行 + 右键**任一箱 = 回收（`predicate airport:is_sneaking`），两个箱子按 y ±0.2499 精确配对删除。旧版本摆下的探照灯没有新标签/新箱子，需回收重放 |
 | D43 | 全灯统一潜行回收（26.25.0） | 已确认 | 用户要求：所有灯都改成“**潜行 + 右键**回收”，防止误触。`take_lamp_step` 里信号灯 / 普通灯 / 探照灯三条回收路径全部加 `predicate airport:is_sneaking`；探照灯普通右键保留开关/转向；旧版探照灯单箱也潜行可收。普通右键点普通灯不再有任何效果 |
 | D44 | 探照灯客户端光束 v3（26.25.0） | 已确认（首版） | `client/` 新增 30 格客户端长光束：每 10 tick 扫描 96 格内的灯罩（`yellow_concrete` + `scale ≈ (0.3125, 0.3125, 0.0625)`），按 `transformation.left_rotation` 方向每 2 tick 撒 9 个 dust + 2 个 end_rod；`brightness` 为 2（关灯）时跳过。数据包 11.2 格服务端粒子保留（没装模组也能看到）。只读同步数据、不发网络包；契约见 `client/docs/SEARCHLIGHT-BEAM.md` |
+| D45 | 探照灯改为客户端锥形光束（26.25.0） | 已确认 | 数据包不再撒粒子（`tick.mcfunction` 移除 `#sb` 节拍，`search_beam*.mcfunction` 保留未调用）；光束由 `client/SearchlightCone` 在展示实体 `submit` 阶段绘制：`RenderTypes.entityTranslucent(textures/particle/flash.png)`（UV 取中心、纯白、`OverlayTexture.NO_OVERLAY`）、3 层锥面（半径 1.00/0.78/0.55，灯口 alpha 0.10/0.12/0.14，圆周 0）、顶点在灯罩内 −0.5 格；`DisplayCullingMixin` 把剔除盒扩成整条光束（世界坐标），保证灯在身后时光仍在。未装模组玩家只看灯体。**未决**：自建无雾管线（更透）实验停在“只有灯内可见”，见分支 `exp/searchlight-custom-pipeline` 与 `docs/evidence/2026-12-09-searchlight-custom-pipeline-wip.md` |
 
 ---
 
