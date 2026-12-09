@@ -626,14 +626,17 @@ def check_crossing():
           "包围盒 1.0×0.375×0.2925；4 个 1.0×1.0 交互箱")
 
 
-# (width, height, 箱底 y, 生成器模块)；Minecraft 实体 bbox 以位置为**底面中心**，所以 interaction 的 y = 箱底
+# (width, height, 箱底 y, 生成器模块, 是否只要求纵向包住)；
+# Minecraft 实体 bbox 以位置为**底面中心**，所以 interaction 的 y = 箱底。
+# 13/24 是 1.0 宽的横板、而 width 同时作用于 x/z，用户要求"长边减半"→ 0.5 宽，
+# 横向不再包住整块灯板（两端灯罩外侧要靠中心区域点击），只校验纵向包住。
 WALL_INTERACT = {
-    "airport_signal_interact": (1.0, 0.395, 0.3025, proto),      # 13 机动车
-    "airport_ped_interact": (0.395, 0.7075, 0.14625, pedestrian),  # 19 行人
-    "airport_warn_interact": (0.395, 0.395, 0.3025, warn),       # 20 黄闪
-    "airport_block_interact": (0.395, 0.7075, 0.14625, block),   # 21 A型
-    "airport_entry_interact": (0.395, 1.0, 0.0, entry),          # 22 B型
-    "airport_cross_interact": (1.0, 0.395, 0.3025, cross),       # 24 道口
+    "airport_signal_interact": (0.5, 0.395, 0.3025, proto, (1,)),       # 13 机动车
+    "airport_ped_interact": (0.395, 0.7075, 0.14625, pedestrian, (0, 1, 2)),  # 19 行人
+    "airport_warn_interact": (0.395, 0.395, 0.3025, warn, (0, 1, 2)),       # 20 黄闪
+    "airport_block_interact": (0.395, 0.7075, 0.14625, block, (0, 1, 2)),   # 21 A型
+    "airport_entry_interact": (0.395, 0.875, 0.0625, entry, (0, 2)),           # 22 B型（不撑满一格高，只保灯罩区）
+    "airport_cross_interact": (0.5, 0.395, 0.3025, cross, (1,)),        # 24 道口
 }
 
 
@@ -651,7 +654,7 @@ def check_interaction_boxes():
         tag = next((t for t in WALL_INTERACT if f'"{t}"' in line), None)
         if not tag:
             continue
-        want_w, want_h, want_bottom, mod = WALL_INTERACT[tag]
+        want_w, want_h, want_bottom, mod, cov_axes = WALL_INTERACT[tag]
         if "Facing:" not in line:
             errors.append(f"{tag} (line {lineno}): 缺 Facing，无法按朝向定位")
             continue
@@ -672,7 +675,8 @@ def check_interaction_boxes():
         lo, hi = mod.bbox(facing)
         bmin = (pos[0] - gw / 2, pos[1], pos[2] - gw / 2)
         bmax = (pos[0] + gw / 2, pos[1] + gh, pos[2] + gw / 2)
-        for i in range(3):
+        axes = cov_axes
+        for i in axes:
             if bmin[i] > lo[i] + TOL or bmax[i] < hi[i] - TOL:
                 errors.append(f"{tag} Facing {facing}: 点击箱盖不住灯体 axis{i} "
                               f"box[{bmin[i]:.3f},{bmax[i]:.3f}] bbox[{lo[i]:.3f},{hi[i]:.3f}]")
