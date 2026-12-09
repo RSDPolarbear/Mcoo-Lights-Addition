@@ -81,10 +81,13 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 ```text
 src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志
+  client/SearchlightBeam.java      探照灯 30 格客户端光束（每 10 tick 扫描 / 每 2 tick 撒点）
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
+  mixin/MinecraftTickMixin.java    Minecraft#tick TAIL → 驱动探照灯光束
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json
-docs/PAPI-OVERRIDE.md              识别与判定契约（与数据包对齐）
+docs/PAPI-OVERRIDE.md              PAPI 识别与判定契约（与数据包对齐）
+docs/SEARCHLIGHT-BEAM.md           探照灯光束契约（识别字段 / 开关 / 方向 / 长度）
 ```
