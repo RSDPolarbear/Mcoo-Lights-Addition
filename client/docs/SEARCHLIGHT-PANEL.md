@@ -30,8 +30,9 @@
 ## 3. 面板内容
 
 `SearchlightPanelScreen` **不用 SceneBuilder DSL**，而是低层 widget API：
-`new SceneModel(SizeToken.MODAL_W_MD, SizeToken.SCROLL_HEIGHT, OreTokens.DARK, Space.XS, Space.XXS, factories)`
-（320×160，公开构造器）+ `HiOreHost.mount(screen, model)`。六行，没有单独的标题/状态行。
+`new SceneModel(SizeToken.MODAL_W_MD, SizeToken.TAB_WIDTH_LG, OreTokens.DARK, Space.XXS, Space.XXS, factories)`
+（320×160，公开构造器）+ `HiOreHost.mount(screen, model)`。八行（含两行注释），没有单独的标题/状态行；
+面板高度没变，靠 padding 从 XS(4) 收到 XXS(2) 腾出注释行。
 
 | 控件 | 动作 id（`/trigger airport.ui set N`） |
 | :--- | :--- |
@@ -39,7 +40,9 @@
 | **旋转行**：`OreBox(ROW)` 内两个 `OreButton`，各 `style().width(150f)` | 左「逆时针旋转」= 3（−22.5°），右「顺时针旋转」= 2（+22.5°） |
 | **俯仰行**：`OreBox(ROW)` 内 左标签「俯仰：-45°」+ 右 `OreSlider` | **10..16** = 直接设到第 0..6 档（−45° / −30° / −15° / 0° / +15° / +30° / +45°） |
 | **射程行**：左「射程：50 格」+ 右滑条（10..100 格，无极） | **按灯**存客户端（`SearchlightCone.setConfig` → `BeamConfigStore`），不发 trigger |
+| **射程注释行**：`默认射程 50 格，此调整仅客户端可见。` | 无动作（`TypeRole.LABEL` 小字，行高 10） |
 | **张角行**：左「张角：45°」+ 右滑条（15/30/45/60° 四档，外锥全角） | 同上，只影响本机看到的光束 |
+| **张角注释行**：`默认张角 45°，此调整仅客户端可见。` | 无动作（同上） |
 | **完成**（`ButtonVariant.PRIMARY`，绿色） | 直接 `onClose()`（不走 trigger） |
 
 射程/张角按**灯的方块位置**存在客户端 `config/mcoo_lights_beam.txt`（每行 `x y z 射程 张角`），重开游戏会读回；默认 50 格 / 45°。改滑条只改本机渲染，不同步给其他玩家。

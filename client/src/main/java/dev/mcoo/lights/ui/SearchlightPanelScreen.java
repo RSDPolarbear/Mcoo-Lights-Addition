@@ -56,13 +56,15 @@ public final class SearchlightPanelScreen extends Screen {
     private static final float RANGE_MIN = 10f;
     private static final float RANGE_MAX = 100f;
 
-    /** 面板内容宽 = MODAL_W_MD(320) - 左右 padding(XS=4) × 2。 */
-    private static final float CONTENT_W = 312f;
+    /** 面板内容宽 = MODAL_W_MD(320) - 左右 padding(XXS=2) × 2。 */
+    private static final float CONTENT_W = 316f;
     private static final float ROW_H = 20f;
     private static final float ROTATE_BTN_W = 150f;
     private static final float TILT_LABEL_W = 92f;
     private static final float RANGE_LABEL_W = 104f;
     private static final float CONE_LABEL_W = 88f;
+    /** 注释行：LABEL 字号 8 / 行高 10，紧跟在射程/张角滑条下方。 */
+    private static final float NOTE_H = 10f;
 
     private final int boxEntityId;
     private net.minecraft.core.BlockPos lampPos;
@@ -92,11 +94,13 @@ public final class SearchlightPanelScreen extends Screen {
         widgets.add(this::rotateRow);
         widgets.add(this::tiltRow);
         widgets.add(this::rangeRow);
+        widgets.add(context -> noteRow(context, "默认射程 50 格，此调整仅客户端可见。"));
         widgets.add(this::coneRow);
+        widgets.add(context -> noteRow(context, "默认张角 45°，此调整仅客户端可见。"));
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
         HiOreHost.mount(this, new SceneModel(
                 SizeToken.MODAL_W_MD, SizeToken.TAB_WIDTH_LG, OreTokens.DARK,
-                Space.XS, Space.XXS, widgets));
+                Space.XXS, Space.XXS, widgets));
     }
 
     /** 交互箱在灯的方块内，`blockPosition()` 与同格灯罩一致，所以用它当"这盏灯"的坐标。 */
@@ -238,6 +242,19 @@ public final class SearchlightPanelScreen extends Screen {
                 .direction(dev.hiore.layout.LayoutStyle.Direction.ROW)
                 .alignItems(dev.hiore.layout.LayoutStyle.Align.CENTER)
                 .gap(4f);
+        return row;
+    }
+
+    /** 滑条下方的小字注释行（LABEL = 次要色小字，比正文矮一行）。 */
+    private static OreBox noteRow(ComponentContext context, String text) {
+        OreBox row = new OreBox(context);
+        row.style().width(CONTENT_W).height(NOTE_H)
+                .direction(dev.hiore.layout.LayoutStyle.Direction.ROW)
+                .alignItems(dev.hiore.layout.LayoutStyle.Align.CENTER);
+        OreLabel label = new OreLabel(context, new LiteralText(text), TypeRole.LABEL,
+                LabelOverflow.CLIP, (int) CONTENT_W);
+        label.style().width(CONTENT_W);
+        row.addChild(label);
         return row;
     }
 
