@@ -434,6 +434,15 @@ p(k)  = start + dir·(1.4·k)     k = 1..8
 **校验**：`python tools/gen_searchlight.py --check` 会打印 16 个朝向的包围盒、灯面单位向量与光束起点，
 并断言全部贴地、在 0..1 格内、高度 < 0.95。
 
+**交互与原地转向（v2）**
+
+- 两个 `interaction`：底座箱 `~0.5 ~ ~0.5`（0.5 × 0.25，开关）、灯头箱 `~0.5 ~0.25 ~0.5`（0.5 × 0.5，转向）；
+  命中盒都以位置为底面中心（D39）。潜行 + 右键任一箱 = 回收。
+- 转向 `search_rotate_at` 必须**分三步**：① 按当前 `airport_dir_i` 给三个转动件打 `airport_target_{i+1}`；
+  ② 按 target 逐档 `data merge` 三件的 `transformation`；③ 先删全部 `airport_dir_*`、再按 target 落新档、最后清 target。
+  如果按“删旧档→加新档”边判断边改，后面的分支会立刻命中新标签，16 个分支级联转一圈、看起来“没转”。
+- 开关用 `airport_search_off` 标签（无标签 = 开），灯罩 `brightness` 15/2，光束函数按 `tag=!airport_search_off` 过滤。
+
 ## 5. 载体方块与档位
 
 - 载体必须是**世界内不可见**且**不自发光**的原版方块；自发光会被算进展示实体亮度，导致底座发亮。

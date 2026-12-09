@@ -29,6 +29,7 @@ FUNC = os.path.join(ROOT, "datapack", "data", "airport", "function")
 CONVERT_NOW = os.path.join(FUNC, "convert_now.mcfunction")
 CONVERT_SEARCH = os.path.join(FUNC, "convert_search.mcfunction")
 BEAM_ONE = os.path.join(FUNC, "search_beam_one.mcfunction")
+ROTATE_AT = os.path.join(FUNC, "search_rotate_at.mcfunction")
 
 START = "# ---- 探照灯（25 号）——tools/gen_searchlight.py 生成，勿手改 ----"
 END = "# ---- 探照灯结束 ----"
@@ -43,10 +44,12 @@ PIVOT = (0.5, 0.45, 0.5)
 PIECES = [
     ("base", "minecraft:gray_concrete", (0.5, 0.0625, 0.5), (0.5, 0.03125, 0.5), False, "body", ()),
     ("column", "minecraft:black_concrete", (0.1875, 0.25, 0.1875), (0.5, 0.1875, 0.5), False, "body", ()),
-    ("drum", "minecraft:iron_block", (0.375, 0.375, 0.5), (0.5, 0.45, 0.5), True, "body", ()),
-    ("rear", "minecraft:iron_block", (0.25, 0.25, 0.0625), (0.5, 0.45, 0.78125), True, "body", ()),
+    ("drum", "minecraft:iron_block", (0.375, 0.375, 0.5), (0.5, 0.45, 0.5), True, "body",
+     ("airport_search_box", "airport_search_rot")),
+    ("rear", "minecraft:iron_block", (0.25, 0.25, 0.0625), (0.5, 0.45, 0.78125), True, "body",
+     ("airport_search_rear", "airport_search_rot")),
     ("lens", "minecraft:yellow_concrete", (0.3125, 0.3125, 0.0625), (0.5, 0.45, 0.21875), True, "lens",
-     ("airport_search_head",)),
+     ("airport_search_head", "airport_search_rot")),
 ]
 
 LENS_LOCAL = (0.0, 0.0, -0.3125)   # 灯罩前表面中心（相对枢轴）
@@ -166,9 +169,14 @@ def summon(index, piece, predicate, src=None):
 
 
 def interaction(index, predicate):
-    return (f'execute if entity @s[{predicate}] align xyz run summon minecraft:interaction '
-            f'~0.5 ~ ~0.5 {{width:0.5f,height:0.75f,response:1b,'
-            f'Tags:["airport_lamp","airport_search_interact","airport_dir_{index}"]}}')
+    """底座箱（开关）+ 灯头箱（转向）；命中盒以位置为底面中心，y 给箱底。"""
+    power = (f'execute if entity @s[{predicate}] align xyz run summon minecraft:interaction '
+             f'~0.5 ~ ~0.5 {{width:0.5f,height:0.25f,response:1b,'
+             f'Tags:["airport_lamp","airport_search_interact","airport_search_power","airport_dir_{index}"]}}')
+    aim = (f'execute if entity @s[{predicate}] align xyz run summon minecraft:interaction '
+           f'~0.5 ~0.25 ~0.5 {{width:0.5f,height:0.5f,response:1b,'
+           f'Tags:["airport_lamp","airport_search_interact","airport_search_aim","airport_dir_{index}"]}}')
+    return [power, aim]
 
 
 def region_lines():
@@ -183,8 +191,44 @@ def region_lines():
                     out.append(summon(i, piece, f"{pred},tag=airport_src_{src}", src))
             else:
                 out.append(summon(i, piece, pred))
-        out.append(interaction(i, pred))
+        out.extend(interaction(i, pred))
     out.append(END)
+    return out
+
+
+def transform_body(index, piece):
+    """`data merge entity` 用的完整 transformation（四字段缺一会被重置）。"""
+    t, q = placement(index, piece)
+    return (f'{{transformation:{{translation:{vf(t)},left_rotation:{vf(q)},'
+            f'right_rotation:[0f,0f,0f,1f],scale:{vf(piece[2])}}}}}')
+
+
+def rotate_lines():
+    """灯头箱右键：水平 +22.5°（16 档循环）。执行位置 = 灯罩，同格 0.2 内改三个转动件。
+
+    分三步，避免标签级联：先记目标档（target，不动 dir）→ 按 target 落变换 →
+    清旧 dir、按 target 落新 dir、清 target。如果边判断边改 dir_*，
+    后面的分支会立刻命中新标签，一路级联转回原档（26.25.0 踩过）。
+    """
+    out = ["# 探照灯转向：@s（灯罩）当前 airport_dir_* → 下一档",
+           "# 三步：记 target → 落变换 → 换 dir 标签（避免标签级联）",
+           "# 由 tools/gen_searchlight.py 生成，勿手改"]
+    for old in range(DIR_COUNT):
+        new = (old + 1) % DIR_COUNT
+        out.append(f"execute if entity @s[tag=airport_dir_{old}] "
+                   f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_{new}")
+    for target in range(DIR_COUNT):
+        for idx, tag in ((2, "airport_search_box"), (3, "airport_search_rear"), (4, "airport_search_head")):
+            out.append(f"execute if entity @s[tag=airport_target_{target}] "
+                       f"as @e[tag={tag},distance=..0.2,limit=1] "
+                       f"run data merge entity @s {transform_body(target, PIECES[idx])}")
+    for old in range(DIR_COUNT):
+        out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_dir_{old}")
+    for target in range(DIR_COUNT):
+        out.append(f"execute if entity @s[tag=airport_target_{target}] "
+                   f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_dir_{target}")
+    for target in range(DIR_COUNT):
+        out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_target_{target}")
     return out
 
 
@@ -314,9 +358,11 @@ def write():
     write_text(CONVERT_NOW, lines)
     write_text(CONVERT_SEARCH, convert_lines())
     write_text(BEAM_ONE, beam_lines())
+    write_text(ROTATE_AT, rotate_lines())
     print(f"已写入：探照灯区域 {len(region_lines())} 行；"
           f"convert_search.mcfunction {len(convert_lines())} 行；"
-          f"search_beam_one.mcfunction {len(beam_lines())} 行；全局交互箱已跳过探照灯")
+          f"search_beam_one.mcfunction {len(beam_lines())} 行；"
+          f"search_rotate_at.mcfunction {len(rotate_lines())} 行；全局交互箱已跳过探照灯")
 
 
 def main():
