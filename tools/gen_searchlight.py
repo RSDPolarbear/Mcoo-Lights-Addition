@@ -356,15 +356,22 @@ def set_tilt_lines(pitch_index):
 
 
 def pickup_at_lines():
-    """回收：执行位置 = 灯罩（方块角）。新灯只有底座箱；老灯（≤26.26.0）还有灯头/后盖箱，一并清掉。"""
-    out = ["# 探照灯回收：执行位置 = 灯罩（方块角），按固定偏移删本灯的交互箱",
-           "# 新灯只有底座箱（0.5,0,0.5）；26.26.0 及更早的老灯另有灯头箱（0.5,0.25,0.5）和后盖俯仰箱（姿态相关）",
+    """回收：执行位置 = 灯罩（方块角）。只删本灯的交互箱，**不按大半径**——相邻灯只隔 1 格。"""
+    out = ["# 探照灯回收：执行位置 = 灯罩（方块角）",
+           "# 底座箱固定偏移；老灯（≤26.26.0）另有灯头箱（0.5,0.25,0.5）和后盖俯仰箱（按姿态偏移，80 套）",
+           "# 俯仰箱必须按姿态精确删：相邻灯的俯仰箱最近只有 ~0.5 格，用 1.1 半径会连带删掉邻居的箱（2026-12-10 修）",
            "# 由 tools/gen_searchlight.py 生成，勿手改",
+           "function airport:search_migrate_pitch",
            "execute positioned ~0.5 ~ ~0.5 run kill "
            "@e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]",
            "execute positioned ~0.5 ~0.25 ~0.5 run kill "
-           "@e[type=minecraft:interaction,tag=airport_search_aim,distance=..0.05]",
-           "kill @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..1.1]"]
+           "@e[type=minecraft:interaction,tag=airport_search_aim,distance=..0.05]"]
+    for d in range(DIR_COUNT):
+        for p, _name, _deg in PITCHES:
+            bx, by, bz = pitch_box_offset(d, p)
+            out.append(f"execute if entity @s[tag=airport_dir_{d},tag=airport_tilt_{p}] "
+                       f"positioned ~{fnum(bx)} ~{fnum(by)} ~{fnum(bz)} run kill "
+                       f"@e[type=minecraft:interaction,tag=airport_search_pitch,distance=..0.05]")
     return out
 
 
