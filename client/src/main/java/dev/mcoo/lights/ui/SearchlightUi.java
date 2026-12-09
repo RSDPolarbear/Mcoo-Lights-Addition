@@ -14,10 +14,45 @@ import net.minecraft.world.entity.Interaction;
  * 避免没装 HiOre 的玩家在类加载阶段就炸。</p>
  */
 public final class SearchlightUi {
-    private static final boolean HIORE = FabricLoader.getInstance().isModLoaded("hiore");
+    /**
+     * 面板用低层 OreBox/OreButton 拼"一行两个按钮"，需要 HiOre >= 26.52.57；
+     * 更旧的版本直接不打开面板，右键回退到数据包原生交互（避免 NoClassDefFoundError）。
+     */
+    private static final int[] MIN_HIORE = {26, 52, 57};
+    private static final boolean HIORE = detectHiOre();
     private static final float EPS = 1.0e-3f;
 
     private SearchlightUi() {
+    }
+
+    private static boolean detectHiOre() {
+        if (!FabricLoader.getInstance().isModLoaded("hiore")) {
+            return false;
+        }
+        String raw = FabricLoader.getInstance().getModContainer("hiore")
+                .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                .orElse("");
+        int[] version = parseVersion(raw);
+        for (int i = 0; i < 3; i++) {
+            if (version[i] != MIN_HIORE[i]) {
+                return version[i] > MIN_HIORE[i];
+            }
+        }
+        return true;
+    }
+
+    private static int[] parseVersion(String raw) {
+        int[] out = {0, 0, 0};
+        String numeric = raw.split("[+-]")[0];
+        String[] parts = numeric.split("\\.");
+        for (int i = 0; i < 3 && i < parts.length; i++) {
+            try {
+                out[i] = Integer.parseInt(parts[i].trim());
+            } catch (NumberFormatException ignored) {
+                out[i] = 0;
+            }
+        }
+        return out;
     }
 
     public static boolean available() {

@@ -8,7 +8,7 @@
 
 | 项 | 说明 |
 | :--- | :--- |
-| HiOre | 服主的统一 UI 库（客户端模组，LGPL-3.0），`mod id = hiore`，本模组在 `fabric.mod.json` 里 `suggests` |
+| HiOre | 服主的统一 UI 库（客户端模组，LGPL-3.0），`mod id = hiore`，本模组在 `fabric.mod.json` 里 `suggests: >=26.52.57`（面板用到 `OreBox`/低层 widget API） |
 | 编译 | `client/build.gradle` 用 `compileOnly files(<hiore.jar>)`；默认找客户端 mods 目录的 `hiore-*.jar`，可用 `-Phiore_jar=<path>` 覆盖 |
 | 运行 | 没装 HiOre 时面板入口自动跳过（`FabricLoader.isModLoaded("hiore")`），右键回到数据包原生交互 |
 | class 版本 | HiOre 是 Java 25（class 69），本模组编译到 21（Mixin 上限），所以屏幕类只反射实例化 |
@@ -26,14 +26,15 @@
 
 ## 3. 面板内容
 
-`SearchlightPanelScreen` 用 HiOre `SceneBuilder.create(SceneSize.MEDIUM)`：
+`SearchlightPanelScreen` **不用 SceneBuilder DSL**，而是低层 widget API：
+`new SceneModel(SizeToken.MODAL_W_MD, SizeToken.MODAL_W_SM, OreTokens.DARK, Space.XS, Space.XXS, factories)`
+（320×220，公开构造器）+ `HiOreHost.mount(screen, model)`。
 
 | 控件 | 动作 id（`/trigger airport.ui set N`） |
 | :--- | :--- |
 | 顶部状态标签 | 读旁边灯罩：`left_rotation` 的俯仰角 → `当前俯仰：下压 15°` |
-| **电源行**：左"电源"标签 + 右侧**拨动开关**（HiOre `toggle`） | 1（初始位置读灯罩 `brightness`：绿色 = 开、灰色 = 关） |
-| 逆时针旋转 | 3（水平 −22.5°） |
-| 顺时针旋转 | 2（水平 +22.5°） |
+| **电源行**：`OreBox(ROW)` 内 左"电源"标签 + 右 `OreToggle` | 1（初始 `setOn(brightness)`：绿 = 开、灰 = 关） |
+| **旋转行**：`OreBox(ROW)` 内两个 `OreButton`，各 `style().width(150f)` | 左「逆时针旋转」= 3（−22.5°），右「顺时针旋转」= 2（+22.5°） |
 | 俯仰：上仰 15° | 4 |
 | 俯仰：持平 | 5 |
 | 俯仰：下压 15° | 6 |
@@ -41,14 +42,12 @@
 
 按钮点击后**面板保持打开**（方便连点）；顶部标签只在打开时读一次，关掉重开会重读。
 
-> **布局注意（2026-12-09 查作者 wiki + 实测）**：`SceneBuilder` 的 `button` 只有在它是**场景直接子项**
-> 时才撑满宽度；放进 `row()` / `group()` / `box(w,h,content)`（26.52.57+ 的新容器）里宽度都会塌成
-> ~0（26.46.57 和 26.52.60 都实测过）。作者 demo 模组里"一行多个按钮"是用**低层 widget API** 写的：
-> `OreBox`/`OreLayoutGroup` 当行容器 + `OreButton.style().width(...)` 显式定宽（见
-> `hiore-official-example/.../HiOreComponentShowcaseScreen.java` 的 `buildFooter()`/`addButton()`）。
-> 所以面板的旋转按钮暂时竖排；要并排得用 `SceneModel` 的公开构造器（Token 尺寸 +
-> `List<IWidgetFactory>`）自己拼一行，或等 HiOre 给 DSL 的 button 加宽度参数。
-> 相关 wiki：<https://github.com/GeminiAlpha-1/HiOre/wiki/Components>、`.../wiki/FAQ`。
+> **为什么不用 DSL**（2026-12-09 查作者 wiki + demo 实测）：`SceneBuilder` 的 `button` 只有在它是
+> **场景直接子项**时才撑满宽度，放进 `row()`/`group()`/`box(w,h,content)` 都会塌成 ~0 宽
+> （26.46.57 / 26.52.60 都试过）。作者自己的 demo 模组（`HiOreComponentShowcaseScreen.buildFooter()`
+> / `addButton()`）也是用低层 `OreBox` + `OreButton.style().width(...)` 拼行的，本面板照此实现。
+> 这条路径需要 **HiOre ≥ 26.52.57**（`OreBox` 在 26.52.57 才加入）；`SearchlightUi` 会检查版本，
+> 更旧的版本不打开面板、右键回退数据包原生交互。
 
 ## 4. 动作协议（数据包侧）
 
