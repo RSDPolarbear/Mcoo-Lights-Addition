@@ -82,6 +82,7 @@
 - [ ] **夜间/雨天自动亮灯**（`deferred`）—— 用户明确"先不做、保持常亮，以后再说"。可行性已实测：光照谓词 + `weather_check` 组合谓词可覆盖夜晚/遮挡/雨/雷雨；**普通下雨不降服务端光照**、雷雨降 4 档。方案与实测数据见 `docs/evidence/6066-16-08-light-weather-probe.md`。
 - [ ] **跑道端灯全方块化**（T5）
 - [x] **66.66.0 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v66.66.0（两个 zip 已上传）
+- [x] **26.26.0 GitHub Release（2026-12-10）**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.26.0（数据包 zip SHA-1 `9a15487c` + 可选客户端 jar `mcoo-lights-client-26.12.9+mc26.2.jar`）
 - [x] **66.63.4 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v66.63.4（只附数据包 zip，SHA-1 `c6bf4d6a`）
 - [x] **66.64.1 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v66.64.1（只附数据包 zip，SHA-1 `6c161615`）
 - [ ] **PAPI 模组侧更新**（T4：契约已交接给 Mcoo-Flight-Simulator，等对方改 `PapiDisplayMixin`）
