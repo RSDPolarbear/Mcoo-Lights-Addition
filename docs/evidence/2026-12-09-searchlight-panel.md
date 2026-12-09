@@ -13,8 +13,9 @@
       潜行 → 放行（数据包回收）
       普通 → 尺寸是探照灯箱 + HiOre 已装 → 打开 SearchlightPanelScreen，取消交互包
   → HiOre 面板（SceneBuilder / SceneSize.MEDIUM）
-      按钮：开/关、转向 +22.5°、转向 −22.5°、俯仰 上仰/持平/下压、关闭
-      顶部标签显示"当前：开 · 下压 15°"（读旁边灯罩的 brightness + left_rotation）
+      电源拨动开关（toggle，初始位置读灯罩 brightness）、转向 +22.5°、转向 −22.5°、
+      俯仰 上仰/持平/下压、完成（绿色 PRIMARY）
+      顶部标签显示"当前俯仰：下压 15°"（读旁边灯罩的 left_rotation）
   → 按钮发 /trigger airport.ui set <id>
   → 数据包 tick 轮询 → ui_apply 按 id 调
       ui_toggle / ui_rotate / ui_rotate_rev / ui_pitch_up|level|down
@@ -32,15 +33,16 @@
 | 不需要 OP | 用 trigger 计分板（`airport.ui`），`tick` 里每 tick `scoreboard players enable @a airport.ui`；按钮发 `/trigger` 即可 |
 | 交互箱识别 | 客户端读不到实体 Tag，只能按同步的碰撞盒尺寸认：0.5×0.25（底座）、0.5×0.5（灯头）、0.375×0.25（后盖）——与其它灯的箱子尺寸不冲突 |
 | 数据包只加通道 | 原 `search_toggle/rotate/pitch` 不动；新增 `ui_*` 包装 + `search_rotate_rev*`（反向转向，生成器出） |
-| 关闭逻辑 | HiOre 的按钮保持面板打开（方便连点）；Esc / "关闭" 退出 |
+| 关闭逻辑 | HiOre 的按钮保持面板打开（方便连点）；"完成"（绿色）/ Esc 退出 |
 
 ## 实机验证（测试服 25566，客户端 26.26.0）
 
 - 右键探照灯交互箱：客户端日志 `右键交互箱 … 是探照灯箱=true hiore=true` → `[hiore] scene mounted on SearchlightPanelScreen`，面板出现（截图 `docs/evidence/2026-12-09-searchlight-panel.png`）。
 - 点 **"水平转向 +22.5°"**：灯罩 `airport_dir_1 → airport_dir_2`。
+- 拨 **电源开关**：灯罩 `brightness` 15 → 2（开关由绿变灰），再拨回亮。
 - 点 **"俯仰：下压 15°"**：`airport_pitch_0 → airport_pitch_2`，面板保持打开。
-- 顶部状态行：`当前：开 · 下压 15°`（读灯罩状态）。
-- **"关闭"** 与 Esc 都能退出；退出后视角/操作正常。
+- 顶部状态行：`当前俯仰：上仰 15°`（读灯罩状态）。
+- **"完成"**（绿色容器）与 Esc 都能退出；退出后视角/操作正常。
 - 潜行 + 右键仍是数据包回收（mixin 放行）。
 
 ## 复现
