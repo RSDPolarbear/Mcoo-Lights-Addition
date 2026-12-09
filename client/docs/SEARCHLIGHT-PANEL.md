@@ -38,7 +38,9 @@
 
 **网格**：左列标签固定 `LABEL_W = 88`，右侧所有控件（开关/按钮/滑条）从同一 x 开始、
 到同一右边距结束（`CONTROL_W = 304 - 88 - 4 = 212`）；转向两个按钮各 `(212-4)/2 = 104` 宽并排。
-电源开关用 `justifyContent(SPACE_BETWEEN)` 右对齐，和滑条右端对齐。
+电源开关用 `justifyContent(SPACE_BETWEEN)` 右对齐；**开关控件宽必须显式设成 28**
+（`SizeToken.TAB_HEIGHT_LG.value()`）——HiOre 的 `OreToggle.renderBackground` 按 28 居中绘制
+（`x = bounds.x + (width - 28) / 2`），控件比 28 宽会导致开关整体内缩、右边缘对不齐滑条。
 
 | 控件 | 动作 id（`/trigger airport.ui set N`） |
 | :--- | :--- |

@@ -77,6 +77,12 @@ public final class SearchlightPanelScreen extends Screen {
     private static final float ROTATE_BTN_W = (CONTROL_W - 4f) / 2f;
     /** 注释行：LABEL 字号 8 / 行高 10，紧跟在射程/张角滑条下方。 */
     private static final float NOTE_H = 10f;
+    /**
+     * 开关宽度：HiOre 的 {@code OreToggle} 绘制时按 {@code TAB_HEIGHT_LG}(28) 居中
+     * （{@code x = bounds.x + (width - 28) / 2}），控件本身比 28 宽会让开关整体内缩、
+     * 右边缘对不齐滑条；显式设成 28 才能让它的右边缘落在行右边缘。
+     */
+    private static final float TOGGLE_W = SizeToken.TAB_HEIGHT_LG.value();
 
     private final int boxEntityId;
     private net.minecraft.core.BlockPos lampPos;
@@ -148,6 +154,7 @@ public final class SearchlightPanelScreen extends Screen {
         OreToggle toggle = new OreToggle(context);
         toggle.setOn(this.lampOn);
         toggle.setOnChanged(on -> trigger(ACTION_TOGGLE));
+        toggle.style().width(TOGGLE_W);
         row.addChild(label(context, "电源", LABEL_W));
         row.addChild(toggle);
         return row;
