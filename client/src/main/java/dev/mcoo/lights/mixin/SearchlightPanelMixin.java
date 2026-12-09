@@ -34,12 +34,6 @@ public abstract class SearchlightPanelMixin {
         if (!(player instanceof LocalPlayer localPlayer) || localPlayer.isShiftKeyDown()) {
             return;
         }
-        if (entity instanceof net.minecraft.world.entity.Interaction) {
-            dev.mcoo.lights.McooLightsClient.LOGGER.info(
-                    "右键交互箱 id={} 尺寸={}x{} 探照灯={} hiore={}",
-                    entity.getId(), entity.getBbWidth(), entity.getBbHeight(),
-                    SearchlightUi.isSearchlightBox(entity), SearchlightUi.available());
-        }
         if (!SearchlightUi.available() || !SearchlightUi.isSearchlightBox(entity)) {
             return;
         }
