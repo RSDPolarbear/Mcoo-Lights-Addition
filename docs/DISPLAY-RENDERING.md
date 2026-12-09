@@ -438,16 +438,31 @@ p(k)  = start + dir·(1.4·k)     k = 1..8
 
 - 两个 `interaction`：底座箱 `~0.5 ~ ~0.5`（0.5 × 0.25，开关）、灯头箱 `~0.5 ~0.25 ~0.5`（0.5 × 0.5，转向）；
   命中盒都以位置为底面中心（D39）。潜行 + 右键任一箱 = 回收。
-- 转向 `search_rotate_at` 必须**分三步**：① 按当前 `airport_dir_i` 给三个转动件打 `airport_target_{i+1}`；
+- 转向 `search_rotate_at` 必须**分三步**：① 按当前 `airport_dir_i` 给三个转动件打 `airport_target_d{i+1}`；
   ② 按 target 逐档 `data merge` 三件的 `transformation`；③ 先删全部 `airport_dir_*`、再按 target 落新档、最后清 target。
   如果按“删旧档→加新档”边判断边改，后面的分支会立刻命中新标签，16 个分支级联转一圈、看起来“没转”。
+  26.26.0 起第 ② 步统一交给 `search_apply_pose`（见下）。
 - 开关用 `airport_search_off` 标签（无标签 = 开），灯罩 `brightness` 15/2，光束函数按 `tag=!airport_search_off` 过滤。
+
+**俯仰三档（26.26.0，D47）**
+
+- 姿态 = **16 水平 × 3 俯仰 = 48 套**：`q = qy(180° − i·22.5°) ⊗ qx(pitch)`，俯仰 `+15° / 0° / −15°`（上仰/持平/下压）。
+  放置默认上仰 15°；灯罩标签同时带 `airport_dir_*` 与 `airport_pitch_*`。
+- 第 3 个 `interaction`：**后盖下方**（0.375 × 0.25，`airport_search_pitch`），位置随姿态变（后盖会转），
+  由 `search_apply_pose` 用 `tp` 挪；普通右键循环俯仰。
+- 落变换集中在 `search_apply_pose.mcfunction`（48 分支）：三件 `data merge` + 俯仰箱 `tp` + 换 dir/pitch 标签。
+  `search_rotate_at` / `search_pitch_at` 只写 target 映射（16+3 行），**不要各写一份 48 套变换**。
+- 回收：`search_pickup_at`（在灯罩/方块角执行）按「底座/灯头固定偏移 + 当前姿态的俯仰箱偏移」精确删 3 个箱子，
+  不用大半径——相邻灯只隔 1 格。
+- 老灯（26.25.0 摆的）没有 `airport_pitch_*`：转向/俯仰函数开头会先补 `airport_pitch_0`（几何本来就是 +15°，等价），
+  转向照常可用；但**没有俯仰箱**，要回收重放才有下压档。
 
 **客户端光束（v3 / D45+D46，`client/`）**
 
 数据包只提供灯罩实体（`yellow_concrete` + `scale ≈ (0.3125, 0.3125, 0.0625)` + `brightness`），
 光束完全由客户端模组画：`SearchlightCone` 从灯罩 `transformation` 取起点（`translation + R·(S/2)`）与方向
-（局部 −Z），从灯口内 −0.5 格向 30 格处张开 3 层锥面（半径 1.00/0.78/0.55，灯口 alpha 0.10/0.12/0.14，圆周 0）。
+（局部 −Z，**已含俯仰**），从灯口内 −0.5 格向 30 格处张开 3 层锥面（半径 1.00/0.78/0.55，灯口 alpha 0.10/0.12/0.14，圆周 0）。
+所以 26.26.0 加俯仰**客户端零改动**，光束自动低头。
 
 - 渲染：**自建无雾 `position_color` 管线**（自带 shader + `MATRICES_PROJECTION` + `POSITION_COLOR` + QUADS +
   `TRANSLUCENT`），纯白无光照，比 `entityTranslucent` 不发灰；

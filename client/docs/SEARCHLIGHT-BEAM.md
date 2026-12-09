@@ -12,7 +12,7 @@
 | :--- | :--- | :--- |
 | `block_state` | `minecraft:yellow_concrete` | 识别 |
 | `transformation.scale` | ≈ `(0.3125, 0.3125, 0.0625)`（容差 0.01） | 识别（与其它黄灯罩区分） |
-| `transformation.left_rotation` | 仰角 15° × 水平 16 档的合成四元数 | 光束方向：局部 **−Z** 为灯面法线 |
+| `transformation.left_rotation` | 俯仰（上仰 15° / 持平 / 下压 15°）× 水平 16 档的合成四元数 | 光束方向：局部 **−Z** 为灯面法线（26.26.0 起含俯仰） |
 | `transformation.translation` | 方块角到灯罩的偏移 | 光束起点 |
 | `brightness` | 开 = 15 / 关 = 2 | 开/关状态（服务端 `data merge` 后客户端同步） |
 
@@ -67,6 +67,7 @@
 | 开/关亮度档 | `ON_BLOCK_LIGHT` |
 | 光束长度 / 张角 / 浓度 | `BEAM_LENGTH` / `END_RADIUS` / `LAYERS` |
 | 灯面方向语义（局部 −Z） | 不改；若改朝向约定必须同步 |
+| 俯仰档（26.26.0，上仰/持平/下压） | **不用同步**：俯仰只是灯罩 `left_rotation` 变了，光束方向/剔除盒都从 `transformation` 现算 |
 
 ## 5. 已决实验（2026-12-09）
 

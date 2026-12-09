@@ -4,9 +4,10 @@
 # 信号灯：交互箱带 airport_signal_interact，潜行时走精确回收（不碰同格的其它灯）
 execute if entity @e[type=minecraft:interaction,tag=airport_signal_interact,distance=..0.2] if predicate airport:is_sneaking run function airport:take_signal
 
-# 探照灯：底座箱 = 开/关，灯头箱 = 转向（普通右键都不回收）
+# 探照灯：底座箱 = 开/关，灯头箱 = 转向，后盖箱 = 俯仰（普通右键都不回收）
 execute if entity @e[type=minecraft:interaction,tag=airport_search_power,distance=..0.2] unless predicate airport:is_sneaking run function airport:search_toggle
 execute if entity @e[type=minecraft:interaction,tag=airport_search_aim,distance=..0.2] unless predicate airport:is_sneaking run function airport:search_rotate
+execute if entity @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..0.2] unless predicate airport:is_sneaking run function airport:search_pitch
 
 # 探照灯：潜行 + 右键任一箱 = 回收（先删同灯两个箱子，再交回普通灯路径）
 execute if entity @e[type=minecraft:interaction,tag=airport_search_interact,distance=..0.2] if predicate airport:is_sneaking run function airport:search_pickup

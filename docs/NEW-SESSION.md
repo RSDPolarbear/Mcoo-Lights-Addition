@@ -2,7 +2,7 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2026-12-09 晚（**26.25.0 探照灯 v3 客户端锥形光束可用；自建无雾 position_color 管线已实机确认**）
+> **最后更新**：2026-12-09 深夜（**26.26.0：探照灯俯仰三档（上仰/持平/下压）实机可用；自建无雾 position_color 管线已实机确认**）
 
 ---
 
@@ -10,7 +10,7 @@
 
 - **项目**：MC Java **26.2** 纯原版灯光包（**数据包**；资源包自 26.22.0 冻结，只服务旧存档）；纸用铁砧改名 → 放进展示框 → 变成**展示实体灯**；**潜行 + 右键**回收纸 + 原框（普通右键不回收）。不注册任何 registry。
 - **规模**：**24 种灯**，全部原版方块、**数据包零资源包引用**；namespace 固定 `airport`；`pack_format` 107（资源包 88 冻结）。
-- **当前版本**：**26.25.0**（`VERSION` 唯一事实源；未发布，dist 已出）。
+- **当前版本**：**26.26.0**（`VERSION` 唯一事实源；未发布，dist 已出）。
 - **13 号机动车信号灯**：1.0 × 0.375，三色横排，**20s 两轴交替**（Z 绿 7s+黄闪 3s / X 红 10s，反之）。
 - **19 号人行横道灯**：0.375 × 0.6875，上红下绿，**与同朝向机动车灯同相**（车绿人绿、车红行人红），共用 20s 时钟。
 - **20 号黄闪警示灯**：0.375 × 0.375，黑外壳 + 单黄灯头，**1 秒一闪**（0.5s 亮 / 0.5s 灭），全场同相；墙面四朝向。
@@ -19,30 +19,30 @@
 - **信号系材质区分（D31，26.22.0）**：铁路 21/22 外壳 `netherite_block`（深黑金属），公路 13/19/20 保持 `black_concrete`；旧灯回收重放才换材质。
 - **信号机读探测铁轨（D33/D34/D35，26.23.0 / 26.23.1 / 26.23.3）**：21/22 周围一格内有 `detector_rail` 时优先读 `powered`；压轨红并重置 **120 tick（6s）** 倒计时；离轨后区间机红到归零，**进站机前 3s 红、后 3s 黄、归零绿**（倒计时期间再压轨重计）；没有才回退 48 格矿车扫描。
 - **24 号道口信号灯（D37，26.24.0）**：0.375 高横向大板（1.0 × 0.375，`netherite_block` 外壳 + 左右红色灯罩 0.25，灯距 0.375）；**灯面朝机动车、只检测左右**（±48 格 × 前后 ±4 × 上下 ±2）；有车 → 双红交替闪（1s 周期，每侧 0.5s）+ 每秒 2 次 `block.note_block.chime`（pitch 0.5，最低音）警铃；没车 → 两灯暗（brightness 2）；**不用探测铁轨**。
-- **25 号探照灯（D41/D42/D44/D45/D46，26.25.0 v3）**：**地面**灯，5 件全原版方块（灰底座/黑立柱/**铁块**灯箱+后盖/黄灯罩），16 档水平朝向（每 22.5°）+ 固定 **15° 仰角**；**交互**：底座箱右键开/关（brightness 15/2 + `airport_search_off`），灯头箱右键 +22.5° 转向（`search_rotate_at` 三步防级联），**潜行+右键回收**。**光束改为纯客户端**：`client/SearchlightCone` 在展示实体 `submit` 阶段画 3 层锥面（顶点在灯罩内 −0.5、alpha 0.10/0.12/0.14、圆周 0、30 格）；**自建无雾 `position_color` 管线**（自带 `mcoo_lights:core/searchlight_beam` shader + `MATRICES_PROJECTION`，启动时 `@Invoker("register")` 登记），纯白不发灰，失败回退 `entityTranslucent`；`DisplayCullingMixin` 扩大剔除盒保证灯在身后光仍在；**数据包粒子已删**（没装模组只看灯体）。生成器 `tools/gen_searchlight.py`。
+- **25 号探照灯（D41/D42/D44/D45/D46/D47，26.26.0 v3）**：**地面**灯，5 件全原版方块（灰底座/黑立柱/**铁块**灯箱+后盖/黄灯罩），16 档水平朝向（每 22.5°）× **3 档俯仰（上仰 15°/持平/下压 15°）**；**交互（3 个箱子）**：底座箱右键开/关（brightness 15/2 + `airport_search_off`），灯头箱右键 +22.5° 转向（`search_rotate_at`），**后盖下方小箱右键循环俯仰**（`search_pitch_at`），**潜行+右键回收**。姿态共 48 套，转向/俯仰都走「记 target → `search_apply_pose` 落变换 → 换标签」；26.25.0 老灯转向前自动补 `airport_pitch_0`，但**没有俯仰箱**（回收重放才有）。**光束改为纯客户端**：`client/SearchlightCone` 在展示实体 `submit` 阶段画 3 层锥面（顶点在灯罩内 −0.5、alpha 0.10/0.12/0.14、圆周 0、30 格），方向取灯罩 `left_rotation` 的局部 −Z → **俯仰改了光束自动跟随，客户端零改动**；**自建无雾 `position_color` 管线**（自带 shader + `MATRICES_PROJECTION`，启动时 `@Invoker("register")` 登记），纯白不发灰，失败回退 `entityTranslucent`；`DisplayCullingMixin` 扩大剔除盒保证灯在身后光仍在；**数据包粒子已删**（没装模组只看灯体）。生成器 `tools/gen_searchlight.py`（唯一事实源）。
 - **墙面灯点击箱（D38→D39，26.24.1 / 26.24.2）**：26.24.1 从整格 1.0×1.0 收紧成贴合箱；26.24.2 发现 **`interaction` 的 bbox 以位置为底面中心**（不是箱心），所以把 y 改成**箱底**、整箱下移半个箱高，并贴灯体收紧：13 = 0.5×0.395（长边减半，底 0.3025）、19 = 0.395×0.7075（0.14625）、20 = 0.395×0.395（0.3025）、21 = 0.395×0.7075（0.14625）、22 = 0.395×0.875（底 0.0625，不撑满一格高）、24 = 0.5×0.395（长边减半，底 0.3025）。普通机场灯 0.5×0.5 贴地本来就以 0 为底，不动；PAPI 不动。`check_transforms` 会校验「尺寸 / 位置=箱底 / 完整包住灯体」。
 - **四显示自动闭塞不做（26.24.0 讨论结论）**：四显示=绿/绿黄/黄/红，绿黄是两个灯同亮；游戏里矿车不读灯，多一档预告没有收益，D37 记「不做」。
 - **公路灯光一期收口**：13 机动车 / 19 行人 / 20 黄闪，共 **3 种**（D28）。铁路体系：21 区间 + 22 进站已落地，23 号蓝白调车不做。
 - **资源包冻结（D32，26.22.0）**：从 26.22.0 起资源包停止更新；`build.py` 只出数据包、Release 只附数据包，资源包留作旧存档 26.8.0 前旧灯兼容。
 - **客户端模组（D40，2026-12-09 并入）**：仓库新增 `client/` 子项目（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端，不依赖 Fabric API/HiOre）。第一个功能是 PAPI 灯头**每帧按本地玩家着色**（从 MFS 26.4.0 复制规则，MFS 未改动）；服务端不装，没装模组的玩家走数据包兜底。`gradle build` 通过；启动/Mixin/画面（冻结法）已验证，**多人各自颜色待验**。
-- **仓库**：`main` 干净（26.25.0 已本地提交、**未推送**）；最新 tag 仍是 **`v26.24.2`** + GitHub Release（只附数据包）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
-- **测试服**：25566 运行中，数据包已同步到 26.25.0；21 号 `(470/474/478/482, 100, 340)`（470 前方矿车 → 红），22 号 `(500/504/508/512, 100, 340)`（500 预告段矿车 → 黄、508 本区段矿车 → 红，504/512 绿），黄闪灯 `(440/444/448/452, 100, 340)`；用户自建的城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`，道口/铁路灯另有 `353,-60,381`（21）与 `401,-60,381`（22）。PAPI 在城市 `27.66,-60,33.5~37.5`（灯面朝东）与出生点 `-1.5,100,-2.66`（朝北）。
-- **下一步**：26.25.0 已收尾（探照灯 v3 + 自建无雾管线实机确认），等用户看观感（白色/透明度）后发布；多人 PAPI 各自颜色仍未验。
+- **仓库**：`main` 干净（26.26.0 已本地提交、**未推送**）；最新 tag 仍是 **`v26.24.2`** + GitHub Release（只附数据包）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
+- **测试服**：25566 运行中，数据包已同步到 26.26.0；21 号 `(470/474/478/482, 100, 340)`（470 前方矿车 → 红），22 号 `(500/504/508/512, 100, 340)`（500 预告段矿车 → 黄、508 本区段矿车 → 红，504/512 绿），黄闪灯 `(440/444/448/452, 100, 340)`；用户自建的城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`，道口/铁路灯另有 `353,-60,381`（21）与 `401,-60,381`（22）。PAPI 在城市 `27.66,-60,33.5~37.5`（灯面朝东）与出生点 `-1.5,100,-2.66`（朝北）。探照灯测试灯：`(530,101,341)` 新灯（dir_0 朝南、默认上仰，可试俯仰箱）、`(542,101,341)` 老灯（26.25.0 摆的，只有开关/转向箱，要试俯仰得回收重放）。
+- **下一步**：26.26.0 待用户实机点一遍（开关 / 转向 / **俯仰三档** / 潜行回收），观感（白色/透明度、下压角度）定稿后发布；旧探照灯要回收重放才有俯仰箱；多人 PAPI 各自颜色仍未验。
 
 ## 1. 现在在哪
 
 | 项 | 值 |
 | :--- | :--- |
-| 版本 / 分支 | `26.25.0` / `main`（**已本地提交、未推送**；最新 tag 仍是 `v26.24.2`） |
+| 版本 / 分支 | `26.26.0` / `main`（**已本地提交、未推送**；最新 tag 仍是 `v26.24.2`） |
 | 工作区 | 干净（自建无雾管线已合回 `main`，分支 `exp/searchlight-custom-pipeline` 可删） |
-| 产物 | `dist/Mcoo-Lights-addition-26.25.0-datapack.zip`（只出数据包；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-26.25.0+mc26.2.jar`（可选，未发布） |
+| 产物 | `dist/Mcoo-Lights-addition-26.26.0-datapack.zip`（只出数据包；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-26.26.0+mc26.2.jar`（可选，未发布） |
 | 灯具 | 1–25 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / 道口信号灯 4 / **探照灯 6** |
-| 已完成 | T1 全绿（自动化 + 人眼，20 种灯）、公路灯一期收口、21 区间 + 22 进站、26.22.1 检测盒收紧、26.23.0/26.23.1 探测铁轨 + 离轨计时、26.23.4 改名并发布、26.24.0 道口信号灯、26.24.1/26.24.2 点击箱收紧 + 底面锚定（已发布）、26.25.0 探照灯 v3：客户端锥形光束 + **自建无雾 position_color 管线实机确认**、数据包粒子移除、测试服同步 |
-| 未做 | 夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、探照灯光束观感最终定稿（alpha/粗细） |
+| 已完成 | T1 全绿（自动化 + 人眼，20 种灯）、公路灯一期收口、21 区间 + 22 进站、26.22.1 检测盒收紧、26.23.0/26.23.1 探测铁轨 + 离轨计时、26.23.4 改名并发布、26.24.0 道口信号灯、26.24.1/26.24.2 点击箱收紧 + 底面锚定（已发布）、26.25.0 探照灯 v3：客户端锥形光束 + **自建无雾 position_color 管线实机确认**、数据包粒子移除、测试服同步；26.26.0 探照灯俯仰三档（后盖箱右键循环，48 姿态）实机、测试服同步 |
+| 未做 | 夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、探照灯观感最终定稿（alpha/粗细、下压角） |
 
 ## 2. 下一步（优先级）
 
-1. **26.25.0 探照灯 v2 实机**：形状/开关/转向/潜行回收待用户点一遍；旧版本摆下的探照灯（v1）没有新箱子与转动标签，**必须回收重放**。
+1. **26.26.0 探照灯实机点一遍**：开关 / 转向 / **俯仰三档（后盖箱）** / 潜行回收；旧探照灯（26.25.0 摆的）没有俯仰箱，**要回收重放**才有下压档（转向仍可用）。证据见 `docs/evidence/2026-12-09-searchlight-pitch.md`。
 2. **探照灯 v3 客户端光束（已实机确认，D45/D46）**：`client/SearchlightCone` 用**自建无雾 `position_color` 管线**画 3 层锥面；纯白、有 alpha 渐变；`DisplayCullingMixin` 修复"灯在身后光消失"；数据包粒子已删。管线/着色器/登记三处都要动（`SearchlightCone` + `mcoo_lights:core/searchlight_beam` shader + `RenderPipelinesInvoker`），**26.2 深度是 reverse-Z**，见 `docs/evidence/2026-12-09-searchlight-custom-pipeline.md`。**待用户定观感**：alpha 0.10/0.12/0.14、远端半径 4.20、长度 30 是否合适。
 3. **客户端模组**：启动/Mixin + 画面均已验（冻结法证明客户端每帧覆盖，见 `docs/evidence/2026-12-09-client-papi-mixin.md`）；**多人各自颜色未验**（需第二个玩家）。MFS 需用 **26.5.0+**（26.4.0 旧 jar 仍带 PAPI 覆盖，会重复注入）。
 4. **发布流程**：`python tools/build.py` → 核对 `VERSION` / `pack.mcmeta` / dist 文件名 / `docs/DEPLOY.md` SHA-1 → （改了 `client/` 时另跑 Gradle 构建）→ commit → 推 `main` → 打 tag → GitHub Release **数据包 zip 必需、客户端 jar 可选**（gh 未装，用 `git credential fill` 拿 token 走 REST API，见 `PLAN.md` 2026-12-09 记录）。
@@ -62,7 +62,7 @@
 | 改点击箱 / 交互箱 | `tools/proto_signal_block.py` 的 `interaction_center` / 各 `gen_*.py` 的 `interaction()` + `check_transforms.py check_interaction_boxes`（REQUIREMENTS D38/D39：**y 给箱底**，不是箱心） |
 | 改道口灯 / 警铃 | `crossing_update` / `crossing_state` / `crossing_blink` + DISPLAY-RENDERING §4.12 |
 | 新增灯型 | AGENTS 铁律三/四/八 + `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py` / `gen_extra_lamps.py` / `gen_searchlight.py` 模板 + REQUIREMENTS §3/§7 + DISPLAY-RENDERING §2 |
-| 改探照灯（25 号） | `tools/gen_searchlight.py` + `convert_search` / `search_rotate*` / `search_toggle*` / 回收；**光束**看 `client/src/main/java/dev/mcoo/lights/client/SearchlightCone.java` + `assets/mcoo_lights/shaders/core/searchlight_beam.*` + `RenderPipelinesInvoker` / `RenderTypeInvoker` + `DisplayCullingMixin` + `docs/evidence/2026-12-09-client-searchlight-cone.md`、`-custom-pipeline.md`；DISPLAY-RENDERING §4.13 |
+| 改探照灯（25 号） | `tools/gen_searchlight.py` + `convert_search` / `search_rotate*` / **`search_pitch*` / `search_apply_pose` / `search_pickup_at`** / `search_toggle*` / 回收；**光束**看 `client/src/main/java/dev/mcoo/lights/client/SearchlightCone.java` + `assets/mcoo_lights/shaders/core/searchlight_beam.*` + `RenderPipelinesInvoker` / `RenderTypeInvoker` + `DisplayCullingMixin` + `docs/evidence/2026-12-09-client-searchlight-cone.md`、`-custom-pipeline.md`、`-searchlight-pitch.md`；DISPLAY-RENDERING §4.13 |
 | 改客户端模组 / PAPI 覆盖 | `client/AGENTS.md` + `client/docs/PAPI-OVERRIDE.md` + `docs/PAPI-MOD-CONTRACT.md` + `client/src/main/java/dev/mcoo/lights/mixin/PapiDisplayMixin.java` |
 | 发布 | `docs/DEPLOY.md` + `tools/build.py`；版本四处一致 |
 | 查历史 | `PLAN.md` §5/§6 + `docs/evidence/` 对应文件；**不要全读** |
@@ -152,6 +152,7 @@ python rcon.py "list"        # 玩家/RCON 探活
 31. **全灯回收统一为「潜行 + 右键」**（26.25.0 起，D43）：`take_lamp_step` 里信号/普通/探照灯三条路径都加了 `predicate airport:is_sneaking`；普通右键点普通灯**什么都不做**（探照灯普通右键是开关/转向）。改回收逻辑时别把 predicate 漏掉。
 32. **26.2 的深度是 reverse-Z**：`DepthStencilState.DEFAULT` = `GREATER_THAN_OR_EQUAL` + 写深度。自建管线里写 `LESS_THAN_OR_EQUAL` 会让整个几何被深度测试丢掉（探照灯"只有灯内可见"的真正原因，2026-12-09 踩了 4 轮）。
 33. **自建 `RenderPipeline` 必须登记**：`ShaderManager` 只给 `RenderPipelines.getStaticPipelines()`（即 `PIPELINES_BY_LOCATION`）里的管线 `precompilePipeline`；运行时 `build()` 不 `register()` 的管线没有 program，`submitCustomGeometry` 照常提交但屏幕空白。在客户端 init 用 `@Invoker("register")` 登记，且要早于首次资源重载。同理 `RenderType.create` 是包私有，用 `@Invoker` 打开。
+34. **探照灯姿态要按「档位 × 俯仰」成对处理**（26.26.0，D47）：`airport_dir_*` 和 `airport_pitch_*` 是两个独立标签，落变换集中在 `search_apply_pose`（48 分支），`search_rotate_at` / `search_pitch_at` 只写 target；**别在旋转/俯仰函数里各写一份变换表**，否则两份会漂移。俯仰箱位置随姿态变（后盖会转），必须在 `search_apply_pose` 里 `tp`；回收用 `search_pickup_at` 按姿态偏移精确删，别用大半径（相邻灯 1 格）。老灯没有 `airport_pitch_*`，转向前先补 `airport_pitch_0`。
 
 ## 7. 近期改动（26.13 → 26.24）
 
@@ -177,7 +178,8 @@ python rcon.py "list"        # 玩家/RCON 探活
 | 26.24.0 | 新增 24 号道口信号灯：横向双红大板（1.0×0.375）、只检测左右 ±48 格、有车交替闪 + 每秒 2 次警铃；四显示不做（D37） |
 | 26.24.1 | 墙面灯点击箱收紧：整格 1.0×1.0 → 贴合箱 + 灯体深度中心（D38）；普通灯/PAPI 不动 |
 | 26.24.2 | 点击箱改底面锚定：实体 bbox 以位置为底面中心，整箱下移半个箱高并贴灯体收紧（D39） |
-| 26.25.0 | 新增 25 号探照灯 v1：地面 16 档朝向 + 15° 仰角，5 件全原版方块，服务端 dust 粒子光束（11.2 格）；开关/转向/客户端光束留 v2（D41）。后续 v2 交互 + v3 客户端锥形光束 + 自建无雾 position_color 管线（D42–D46） |
+| 26.25.0 | 新增 25 号探照灯 v1：地面 16 档朝向 + 15° 仰角，5 件全原版方块，服务端 dust 粒子光束（11.2 格）；后续 v2 交互（开关/转向/潜行回收）+ v3 客户端锥形光束 + 自建无雾 position_color 管线（D41–D46） |
+| 26.26.0 | 探照灯俯仰三档：后盖箱右键循环 上仰 15° / 持平 / 下压 15°；姿态 16×3=48 套，`search_apply_pose` 集中落变换，老灯自动补 `airport_pitch_0`；客户端光束跟随灯罩方向（D47） |
 
 ## 8. 新会话开场提示（可直接粘）
 

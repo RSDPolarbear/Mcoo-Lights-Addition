@@ -1,6 +1,7 @@
 # 探照灯（25 号）：地面框；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向
 # 由 tools/gen_searchlight.py 生成，勿手改
 # 默认档 0（南）：8 格内没有玩家时也能出灯，不会吞掉框和纸
+# 俯仰默认上仰 15°；放置后在后盖箱右键循环上仰/持平/下压
 tag @s add airport_kind_search
 tag @s remove airport_dir_0
 tag @s remove airport_dir_1
