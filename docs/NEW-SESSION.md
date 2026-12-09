@@ -24,7 +24,7 @@
 - **公路灯光一期收口**：13 机动车 / 19 行人 / 20 黄闪，共 **3 种**（D28）。铁路体系：21 区间 + 22 进站已落地，23 号蓝白调车不做。
 - **资源包冻结（D32，26.22.0）**：从 26.22.0 起资源包停止更新；`build.py` 只出数据包、Release 只附数据包，资源包留作旧存档 26.8.0 前旧灯兼容。
 - **仓库**：`main` 干净，**已推送 `origin/main`**；最新 tag **`v26.24.2`** + GitHub Release（只附数据包）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.24.2 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
-- **测试服**：25566 运行中，数据包已同步；21 号 `(470/474/478/482, 100, 340)`（470 前方矿车 → 红），22 号 `(500/504/508/512, 100, 340)`（500 预告段矿车 → 黄、508 本区段矿车 → 红，504/512 绿），黄闪灯 `(440/444/448/452, 100, 340)`；道口灯验收在 `520–543, 100, 340`（临时，跑完已清理）。
+- **测试服**：25566 运行中，数据包已同步；21 号 `(470/474/478/482, 100, 340)`（470 前方矿车 → 红），22 号 `(500/504/508/512, 100, 340)`（500 预告段矿车 → 黄、508 本区段矿车 → 红，504/512 绿），黄闪灯 `(440/444/448/452, 100, 340)`；用户自建的城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`，道口/铁路灯另有 `353,-60,381`（21）与 `401,-60,381`（22）。这些灯的 interaction 已全部**原地升级**成 26.24.2 的贴体箱。
 - **下一步**：26.24.2 已发布（tag + Release，BUG 修复：点击箱底面锚定 + 13/24 长边减半 + 22 不撑满一格高）；等用户实机看 F3+B 确认，之后等下一个方向。
 
 ## 1. 现在在哪
@@ -35,14 +35,14 @@
 | 工作区 | 干净 |
 | 产物 | `dist/Mcoo-Lights-addition-26.24.2-datapack.zip`（只出数据包；资源包冻结在 26.22.0） |
 | 灯具 | 1–24 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / **道口信号灯 4** |
-| 已完成 | T1 全绿（自动化 + 人眼，20 种灯）、公路灯一期收口、21 区间 + 22 进站、26.22.1 检测盒收紧、26.23.0/26.23.1 探测铁轨 + 离轨计时、26.23.4 改名并发布、**26.24.0 道口信号灯（自动化全绿 + 用户确认模型/判定 + 在线回收已验）+ 26.24.1 点击箱收紧** |
+| 已完成 | T1 全绿（自动化 + 人眼，20 种灯）、公路灯一期收口、21 区间 + 22 进站、26.22.1 检测盒收紧、26.23.0/26.23.1 探测铁轨 + 离轨计时、26.23.4 改名并发布、26.24.0 道口信号灯（自动化全绿 + 用户确认 + 在线回收已验）、26.24.1/26.24.2 点击箱收紧 + 底面锚定（已发布） |
 | 未做 | 夜间/雨天自动亮灯（deferred）、PAPI 模组侧（已完成，除非改几何）、四显示自动闭塞（D37 不做） |
 
 ## 2. 下一步（优先级）
 
-1. **26.24.0 道口信号灯 + 26.24.1 点击箱收紧：已发布并验收完毕**（tag `v26.24.1` + Release）——用户确认模型/判定/点击手感/警铃 chime 0.5，线上回收已验。
-2. **发布**：26.24.1 已发布（tag `v26.24.1` + Release，只附数据包）；下一次发布记得先 `python tools/build.py`，再打 tag。
-3. **其他灯型**：等用户给新方向；沿用「件表 → `gen_*.py` → `--write` → `check_transforms.py` / `build.py` → 测试服 → 文档 + `F+1`」。
+1. **26.24.2 已发布**（tag + Release）：点击箱底面锚定修复、13/24 长边减半、22 不撑满一格高；用户还没给最终 F3+B 确认。
+2. **发布流程**：`python tools/build.py` → 核对 `VERSION` / `pack.mcmeta` / dist 文件名 / `docs/DEPLOY.md` SHA-1 → commit → 推 `main` → 打 tag → GitHub Release **只附数据包 zip**（gh 未装，用 `git credential fill` 拿 token 走 REST API，见 `PLAN.md` 2026-12-09 记录）。
+3. **其他灯型/行为**：等用户给新方向；沿用「件表 → `gen_*.py` → `--write` → `check_transforms.py` / `build.py` → 测试服 → 文档 + `F+1`」。
 4. **不做**：四显示自动闭塞（D37）、23 号蓝白调车、夜间/雨天自动亮灯（deferred）。
 
 ## 3. 按任务选读（不要通读）
@@ -55,7 +55,9 @@
 | 改A型区段信号机 / 矿车检测 | `block_signal_update` / `block_signal_state` + `data/airport/tags/entity_type/trains.json` + DISPLAY-RENDERING §4.10 |
 | 改B型区段信号机 / 两段式 | `entry_signal_update` / `entry_signal_state` + DISPLAY-RENDERING §4.11（本区段 0..48、预告段 48..96） |
 | 改回收 | `take_lamp_*.mcfunction` + REQUIREMENTS §3.4/§3.9/§3.10/§3.11/§3.12；`build.py` 会校验回收标签 |
-| 新增灯型 | AGENTS 铁律三/四/八 + `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_extra_lamps.py` 模板 + REQUIREMENTS §3/§7 + DISPLAY-RENDERING §2 |
+| 改点击箱 / 交互箱 | `tools/proto_signal_block.py` 的 `interaction_center` / 各 `gen_*.py` 的 `interaction()` + `check_transforms.py check_interaction_boxes`（REQUIREMENTS D38/D39：**y 给箱底**，不是箱心） |
+| 改道口灯 / 警铃 | `crossing_update` / `crossing_state` / `crossing_blink` + DISPLAY-RENDERING §4.12 |
+| 新增灯型 | AGENTS 铁律三/四/八 + `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py` / `gen_extra_lamps.py` 模板 + REQUIREMENTS §3/§7 + DISPLAY-RENDERING §2 |
 | 发布 | `docs/DEPLOY.md` + `tools/build.py`；版本四处一致 |
 | 查历史 | `PLAN.md` §5/§6 + `docs/evidence/` 对应文件；**不要全读** |
 
@@ -126,6 +128,9 @@ python rcon.py "list"        # 玩家/RCON 探活
 22. **`playsound ... @a` 在 0 人时会报 `No player was found`**：函数里响铃/提示音先用 `if entity @a[distance=..N]` 挡一层（26.24.0 道口警铃就这么写）。
 23. **道口灯检测盒是"左右 ±48、前后 ±4、上下 ±2"**（`dx/dy/dz` 尺寸写法 `96/4/8` 或 `8/4/96`），方向由外壳的 `airport_cross_axis_x/z` 决定；不是 21/22 那套"灯背面 48 格"。
 24. **空服验收靠手动 `function airport:tick`**：0 人时 tick 暂停；道口灯的检测/闪烁都在 5 tick 节拍里，验收脚本先 `scoreboard players set #pt airport.papi 5` 再 `function airport:tick`。
+25. **`interaction` 的命中盒以实体位置为“底面中心”**（y 要给**箱底**）：按箱心写会整箱高半个箱高，F3+B 里能看到箱子飘在灯上方（26.24.1 的坑，26.24.2 已修）。改尺寸后跑 `check_transforms.py`，它按“位置 = 箱底”校验。
+26. **`execute ... store result score` 条件不成立时不会归零**：探测体积/实体时必须每次先 `scoreboard players set #x obj 0`，否则会得到“覆盖范围越扫越大”的假象（2026-12-09 排查点击箱时踩过）。
+27. **已摆放的灯不会自动换点击箱**：`interaction` 是放置时生成的实体；改箱尺寸/位置后旧灯要回收重放，或在测试服用脚本原地升级（重启/换版本都不行）。
 
 ## 7. 近期改动（26.13 → 26.22）
 
