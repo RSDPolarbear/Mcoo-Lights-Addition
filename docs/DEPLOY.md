@@ -86,7 +86,7 @@
    client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar
    ```
 
-   客户端版本独立维护（`client/VERSION`，当前 `26.12.14`），不跟随数据包 `VERSION`，不用手改。
+   客户端版本独立维护（`client/VERSION`，当前 `26.12.15`），不跟随数据包 `VERSION`，不用手改。
 
 2. 把 jar 放进玩家客户端 `mods/`。要求：**Minecraft 26.2 + Fabric Loader ≥ 0.19.2 + Java 25**；**不需要 Fabric API**。
 3. **不能与 Mcoo Flight Simulator（26.4.0 及之前）同时安装**：MFS 自带同名 PAPI 覆盖，两个模组会重复改写同一个 `blockRenderState()`。等 MFS 移除该功能后再单独使用本模组。
@@ -98,7 +98,7 @@
 |---|---|---|
 | 数据包 | `pack_format 107`，min/max `[107,1]` | 随版本更新 |
 | 资源包 | `pack_format 88`，min/max `[88,0]` | **冻结在 26.22.0**，不再更新 |
-| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `26.12.14`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
+| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `26.12.15`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
 
 服务器和客户端都要和测试时**同一个 Minecraft 版本**（26.2）。数据包版本不匹配时会提示格式不符（可强制加载，但函数可能报错）。
 

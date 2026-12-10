@@ -31,13 +31,15 @@
 
 `SearchlightPanelScreen` **不用 SceneBuilder DSL**，而是低层 widget API：
 `SceneModel` + `HiOreHost.mount(screen, model)`。八行（含两行注释），没有单独的标题/状态行。
+离散档位（俯仰 7 档、张角 4 档）用 `OreSegmentedControl`；射程是无极滑条。
 
 **尺寸**：`320×184`。HiOre 公开构造器只接受 `SizeToken`（高度只有 160/200 这种值），这里用
 **包私有 float 构造器**反射精确指定（`SceneModel(float w, float h, OreTheme, Space padding, Space gap, List)`，
 `setAccessible(true)`），失败时回退公开 token `320×200`。padding = `Space.SM`(8)、行距 = `Space.XS`(4)。
 
-**网格**：左列标签固定 `LABEL_W = 88`，右侧所有控件（开关/按钮/滑条）从同一 x 开始、
+**网格**：左列标签固定 `LABEL_W = 88`，右侧所有控件（开关/按钮/滑条/分段按钮）从同一 x 开始、
 到同一右边距结束（`CONTROL_W = 304 - 88 - 4 = 212`）；转向两个按钮各 `(212-4)/2 = 104` 宽并排。
+俯仰 7 档分段按钮每段约 30 宽、张角 4 档每段约 53 宽（`OreSegmentedControl` 内部按标签数平分）。
 电源开关用 `justifyContent(SPACE_BETWEEN)` 右对齐；**开关控件宽必须显式设成 28**
 （`SizeToken.TAB_HEIGHT_LG.value()`）——HiOre 的 `OreToggle.renderBackground` 按 28 居中绘制
 （`x = bounds.x + (width - 28) / 2`），控件比 28 宽会导致开关整体内缩、右边缘对不齐滑条。
@@ -49,21 +51,22 @@
 | :--- | :--- |
 | **电源行**：`OreBox(ROW)` 内 左"电源"标签 + 右 `OreToggle`（右对齐） | 1（初始 `setOn(brightness)`：绿 = 开、灰 = 关） |
 | **转向行**：左"转向"标签 + 两个 `OreButton`，各 `style().width(104f)` | 左「逆时针旋转」= 3（−22.5°），右「顺时针旋转」= 2（+22.5°） |
-| **俯仰行**：左标签「俯仰：-45°」（宽 88）+ 右 `OreSlider`（宽 212） | **10..16** = 直接设到第 0..6 档（−45° / −30° / −15° / 0° / +15° / +30° / +45°） |
-| **射程行**：左「射程：100 格」+ 右滑条（10..200 格，无极） | **按灯**存客户端（`SearchlightCone.setConfig` → `BeamConfigStore`），不发 trigger |
+| **俯仰行**：左「俯仰」标签 + 右 **7 档 `OreSegmentedControl`**（-45° / -30° / -15° / 0° / +15° / +30° / +45°） | **10..16** = 直接设到第 0..6 档；**分段控件无 onChanged，屏幕 `tick()` 轮询选中项**，变化才发 trigger |
+| **射程行**：左「射程：100 格」+ 右 `OreSlider`（10..200 格，**无极**） | **按灯**存客户端（`SearchlightCone.setConfig` → `BeamConfigStore`），不发 trigger |
 | **射程注释行**：`默认射程 100 格，此调整仅客户端可见。` | 无动作（`TypeRole.LABEL` 小字，行高 10） |
-| **张角行**：左「张角：45°」+ 右滑条（15/30/45/60° 四档，外锥全角） | 同上，只影响本机看到的光束 |
+| **张角行**：左「张角」标签 + 右 **4 档 `OreSegmentedControl`**（15° / 30° / 45° / 60°，外锥全角） | **按灯**存客户端（同 `setConfig`），不发 trigger；只影响本机看到的光束 |
 | **张角注释行**：`默认张角 45°，此调整仅客户端可见。` | 无动作（同上） |
 | **完成**（`ButtonVariant.PRIMARY`，绿色，满内容宽 304） | 直接 `onClose()`（不走 trigger） |
 
-射程/张角按**灯的方块位置**存在客户端 `config/mcoo_lights_beam.txt`（每行 `x y z 射程 张角`），重开游戏会读回；默认 100 格 / 45°，射程可调 10..200。改滑条只改本机渲染，不同步给其他玩家。
+射程/张角按**灯的方块位置**存在客户端 `config/mcoo_lights_beam.txt`（每行 `x y z 射程 张角`），重开游戏会读回；默认 100 格 / 45°，射程可调 10..200。改滑条/分段按钮只改本机渲染，不同步给其他玩家。
 **光束精度（16/24/32/48/64/128 段）不在这块面板**，在 L 键「客户端渲染 → 探照灯」里（见 `CLIENT-SETTINGS-PANEL.md`）。
 **面板打开时**会调用 `BeamConfigStore.validateAt` 校验"当前这盏灯"：同格没有灯罩就立即删残留条目
 （避免同坐标重放新灯继承旧值）；回收后的条目另外由客户端每 3 秒的 tick 扫描清理（详见
 `SEARCHLIGHT-BEAM.md` §2.1）。
-俯仰滑条是 `SliderMode.CONTINUOUS` + 回调里**四舍五入到 7 档**（`round(v*6)`），档位没变就不发命令；
-拖动时同步 `slider.setValue(档位/6)` 和左侧的角度文字（`俯仰：-30°`）。
-初始档位读旁边灯罩的 `left_rotation`（`round(pitch/15)+3`，夹到 0..6）。
+俯仰/张角用 `OreSegmentedControl`（HiOre 没有 onChanged 回调）：`tick()` 每 tick 轮询 `selected()`，
+档位没变就不发命令；俯仰发 `/trigger airport.ui set 10..16`，张角只写本机 `SearchlightCone.setConfig`。
+初始档位：俯仰读旁边灯罩的 `left_rotation`（`round(pitch/15)+3`，夹到 0..6）；张角读该灯当前
+客户端光束配置（`nearestConeIndex`）。**射程仍是无极滑条**（10..200），不属于“多段固定数值”。
 
 > **为什么不用 DSL**（2026-12-09 查作者 wiki + demo 实测）：`SceneBuilder` 的 `button` 只有在它是
 > **场景直接子项**时才撑满宽度，放进 `row()`/`group()`/`box(w,h,content)` 都会塌成 ~0 宽

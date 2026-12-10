@@ -105,7 +105,7 @@ padding = `Space.SM`(8)、行距 = `Space.XS`(4)。
 
 ## 5. 验证
 
-实机（测试服 25566，客户端 26.12.14 + HiOre 26.52.60）见
+实机（测试服 25566，客户端 26.12.15 + HiOre 26.52.60）见
 `../../docs/evidence/2026-12-10-client-render-panel.md`（L 开面板、开关 A/B、改键/持久化/右键面板保留）与
 `../../docs/evidence/2026-12-10-client-beam-segments-range.md`（光束精度 16/32/128 切换、默认射程 100、
 滑块最大 200、128 段 × 200 格耗时）。

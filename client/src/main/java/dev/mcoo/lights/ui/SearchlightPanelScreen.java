@@ -8,11 +8,14 @@ import dev.hiore.components.LiteralText;
 import dev.hiore.components.OreBox;
 import dev.hiore.components.OreButton;
 import dev.hiore.components.OreLabel;
+import dev.hiore.components.OreSegmentedControl;
 import dev.hiore.components.OreSlider;
 import dev.hiore.components.OreToggle;
 import dev.hiore.components.OreWidget;
+import dev.hiore.components.Orientation;
 import dev.hiore.components.SliderMode;
 import dev.hiore.components.IWidgetFactory;
+import dev.hiore.components.platform.IText;
 import dev.hiore.components.scene.SceneModel;
 import dev.hiore.theme.ButtonVariant;
 import dev.hiore.theme.OreTheme;
@@ -45,9 +48,10 @@ import java.util.List;
  * 这个 trigger 计分板，按玩家身边最近的探照灯交互箱执行动作并清零。这样非 OP 玩家也能用，
  * 服务端不需要装模组。</p>
  *
- * <p><b>布局</b>：左列标签固定 {@link #LABEL_W}，右侧控件（开关/按钮/滑条）从同一 x 开始、到同一右边距结束；
+ * <p><b>布局</b>：左列标签固定 {@link #LABEL_W}，右侧控件（开关/按钮/滑条/分段选择）从同一 x 开始、到同一右边距结束；
  * 面板尺寸 {@code 320×184}（HiOre 公开构造器只有 SizeToken 高度，这里用包私有 float 构造器精确指定，
- * 失败时回退 320×200）。</p>
+ * 失败时回退 320×200）。<b>俯仰 7 档、张角 4 档、射程无极</b>：离散档位用 {@link OreSegmentedControl}
+ * （无 onChanged 回调，屏幕 tick 轮询），射程保留滑条。</p>
  */
 public final class SearchlightPanelScreen extends Screen {
     private static final int ACTION_TOGGLE = 1;
@@ -90,9 +94,9 @@ public final class SearchlightPanelScreen extends Screen {
     private int tiltIndex = 3;
     private int coneIndex = 0;
     private int rangeBlocks = 100;
-    private OreLabel statusLabel;
+    private OreSegmentedControl tiltControl;
+    private OreSegmentedControl coneControl;
     private OreLabel rangeLabel;
-    private OreLabel coneLabel;
 
     public SearchlightPanelScreen(int boxEntityId) {
         super(Component.literal("探照灯控制"));
@@ -117,6 +121,29 @@ public final class SearchlightPanelScreen extends Screen {
         widgets.add(context -> noteRow(context, "默认张角 45°，此调整仅客户端可见。"));
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
         HiOreHost.mount(this, sceneModel(widgets));
+    }
+
+    /**
+     * `OreSegmentedControl` 没有 onChanged 回调：每 tick 轮询选中项，变化才发 trigger / 改配置。
+     * 俯仰走 {@code /trigger airport.ui set 10..16}；张角只改本机光束配置（不发给服务器）。
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.tiltControl != null) {
+            int index = this.tiltControl.selected();
+            if (index != this.tiltIndex) {
+                this.tiltIndex = index;
+                trigger(ACTION_TILT_BASE + index);
+            }
+        }
+        if (this.coneControl != null) {
+            int index = this.coneControl.selected();
+            if (index != this.coneIndex) {
+                this.coneIndex = index;
+                SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[index]);
+            }
+        }
     }
 
     /**
@@ -171,28 +198,20 @@ public final class SearchlightPanelScreen extends Screen {
         return row;
     }
 
-    /** 「俯仰：+30°」标签 + 滑条（7 档：-45°..+45°），角度跟着滑条实时变。 */
+    /** 「俯仰」标签 + 7 档分段按钮（-45°..+45°，每 15° 一档），选中即发 trigger。 */
     private OreBox tiltRow(ComponentContext context) {
         OreBox row = row(context);
-        OreLabel value = label(context, tiltLabel(), LABEL_W);
-        this.statusLabel = value;
-        OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
-        slider.setValue(this.tiltIndex / (float) (TILT_DEGREES.length - 1));
-        slider.setOnChanged(v -> {
-            int index = Math.round(v * (TILT_DEGREES.length - 1));
-            if (index == this.tiltIndex) {
-                return;
-            }
-            this.tiltIndex = index;
-            slider.setValue(index / (float) (TILT_DEGREES.length - 1));
-            if (this.statusLabel != null) {
-                this.statusLabel.setText(new LiteralText(tiltLabel()));
-            }
-            trigger(ACTION_TILT_BASE + index);
-        });
-        slider.style().width(CONTROL_W);
-        row.addChild(value);
-        row.addChild(slider);
+        row.addChild(label(context, "俯仰", LABEL_W));
+        List<IText> labels = new ArrayList<>();
+        for (float degree : TILT_DEGREES) {
+            labels.add(new LiteralText(degreeLabel(degree)));
+        }
+        OreSegmentedControl control = new OreSegmentedControl(context, Orientation.HORIZONTAL, labels);
+        control.style().width(CONTROL_W).height(ROW_H);
+        this.tiltIndex = Math.max(0, Math.min(TILT_DEGREES.length - 1, this.tiltIndex));
+        control.select(this.tiltIndex);
+        this.tiltControl = control;
+        row.addChild(control);
         return row;
     }
 
@@ -225,29 +244,20 @@ public final class SearchlightPanelScreen extends Screen {
         return row;
     }
 
-    /** 「张角：15°」标签 + 滑条（4 档：15/30/45/60°，外锥全角）。 */
+    /** 「张角」标签 + 4 档分段按钮（15/30/45/60°，外锥全角），选中即改本机配置。 */
     private OreBox coneRow(ComponentContext context) {
         OreBox row = row(context);
-        OreLabel value = label(context, coneLabel(), LABEL_W);
+        row.addChild(label(context, "张角", LABEL_W));
         this.coneIndex = nearestConeIndex(SearchlightCone.configFor(this.lampPos).angleDeg());
-        this.coneLabel = value;
-        OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
-        slider.setValue(this.coneIndex / (float) (CONE_ANGLES.length - 1));
-        slider.setOnChanged(v -> {
-            int index = Math.round(v * (CONE_ANGLES.length - 1));
-            if (index == this.coneIndex) {
-                return;
-            }
-            this.coneIndex = index;
-            slider.setValue(index / (float) (CONE_ANGLES.length - 1));
-            if (this.coneLabel != null) {
-                this.coneLabel.setText(new LiteralText(coneLabel()));
-            }
-            SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[index]);
-        });
-        slider.style().width(CONTROL_W);
-        row.addChild(value);
-        row.addChild(slider);
+        List<IText> labels = new ArrayList<>();
+        for (float degree : CONE_ANGLES) {
+            labels.add(new LiteralText((int) degree + "°"));
+        }
+        OreSegmentedControl control = new OreSegmentedControl(context, Orientation.HORIZONTAL, labels);
+        control.style().width(CONTROL_W).height(ROW_H);
+        control.select(this.coneIndex);
+        this.coneControl = control;
+        row.addChild(control);
         return row;
     }
 
@@ -255,8 +265,10 @@ public final class SearchlightPanelScreen extends Screen {
         return "射程：" + this.rangeBlocks + " 格";
     }
 
-    private String coneLabel() {
-        return "张角：" + (int) CONE_ANGLES[this.coneIndex] + "°";
+    /** 分段按钮的显示文本：整数 + 度符号，正数带 +（0° 不带）。 */
+    private static String degreeLabel(float degree) {
+        int value = (int) degree;
+        return (value > 0 ? "+" : "") + value + "°";
     }
 
     private static int nearestConeIndex(float angle) {
@@ -308,12 +320,7 @@ public final class SearchlightPanelScreen extends Screen {
         return button;
     }
 
-    private String tiltLabel() {
-        int degree = (int) TILT_DEGREES[this.tiltIndex];
-        return "俯仰：" + (degree > 0 ? "+" : "") + degree + "°";
-    }
-
-    /** 从被点的交互箱找**同一格**的灯罩，读亮度/俯仰，给拨动开关和滑条用。
+    /** 从被点的交互箱找**同一格**的灯罩，读亮度/俯仰，给拨动开关和分段按钮用。
      *
      * <p>箱子召在灯的方块角（~0.5 + 高度偏移），灯罩 display 的位置也在同一个方块角，
      * 所以用 blockPosition 相等来认本灯的灯罩；不能只按包围盒半径找——相邻灯只隔 1 格，
