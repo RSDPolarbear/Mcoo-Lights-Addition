@@ -50,8 +50,12 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 ### 铁律二：只读客户端拿得到的数据
 
 - 可以读：`block_state`、`transformation`（scale/translation/left_rotation）、`brightness`、`view_range`、
-  实体位置/朝向/类型。
-- **不能读**：实体 `Tags`、自定义 NBT 字段、计分板、storage（都不同步到客户端）。
+  实体位置/朝向/类型、**实体 `CustomName`**（26.12.18 起：探照灯张角/射程的共享总线就是写在
+  与灯同格的 0 尺寸 `interaction` 的 `CustomName` 上；它是原版本来就同步的实体元数据，
+  且 0 尺寸没有碰撞盒 → 原版不渲染、Jade 指不到）。
+- **不能读**：实体 `Tags`、任意自定义 NBT 字段、计分板、storage（都不同步到客户端）。
+- 也不要指望服务端"发文件/发自定义包"：纯客户端模组收不到，原版数据包也发不出来；
+  跨玩家同步只能借上面这些**已经同步**的字段。
 - 识别条件必须能用"方块 + scale"这类稳定特征表达，且与数据包契约文档一致。
 
 ### 铁律三：契约变更两边同步
@@ -68,11 +72,13 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.17+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `26.12.18+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
-`mcoo_lights:panel` 注册）+ 设置/关于页签（齿轮/info 图标，关于页无完成按钮），单灯交互面板不动）。
+`mcoo_lights:panel` 注册）+ 设置/关于页签（齿轮/info 图标，关于页无完成按钮），单灯交互面板不动，
+**26.12.18 = 探照灯张角/射程改服务端共享**（读 0 尺寸交互箱 `CustomName` 总线；删除本地
+`config/mcoo_lights_beam.txt` 读写与残留清理；面板改值走 trigger + 10 tick 防抖）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -87,14 +93,14 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
   client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口；光束精度段数（16..128，默认 32）的运行时读取点
-  client/BeamConfigStore.java      探照灯每灯射程/张角存储（config/mcoo_lights_beam.txt，射程 10..200 默认 100）+ 残留清理（面板校验 / 3 秒扫描 / 连续 2 次缺失才删 / 落盘）
+  client/BeamConfigStore.java      探照灯每灯射程/张角：**读服务端共享总线**（0 尺寸交互箱 `CustomName`，每 20 tick 扫玩家 208 格内 interaction，射程 10..200 默认 100）+ 内存缓存；面板打开 `refreshAt` 即时读、改值 `setLocal` 乐观写
   client/BeamOcclusion.java        探照灯**光柱方块遮挡 + 玻璃透光/染色**：每 4 tick 对 208 格内每盏灯沿锥面 N 个方向（光束精度，默认 32）做 CPU 射线（ClientLevel.clip，COLLIDER）；玻璃/玻璃板（排除遮光玻璃）穿过并记染色，缓存 pos→Sector[N]（长度 + 玻璃交界面 + 每段颜色），只算已加载区块
   client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
   client/RenderSettings.java       客户端渲染设置（L 键面板）：PAPI灯 / 探照灯 / 光束精度六档，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
   ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别、反射打开屏幕
   ui/PanelTheme.java               两个面板共用主题：OreTokens.DARK.derive() + ACCENT_LIP 淡黄 0xFFFFE08A（选中段下唇 / PRIMARY 按钮下唇）
-  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰 7 档分段按钮 / 张角 4 档分段按钮+注释 / 射程 10..200（默认 100）滑条+注释 / 完成；320×184 网格对齐）
+  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰 7 档分段按钮 / 张角 4 档分段按钮+注释 / 射程 10..200（默认 100）滑条+注释 / 完成；320×184 网格对齐）；张角/射程走 `/trigger airport.fov` + `airport.range`（先 fov 后 range，停手 10 tick 才发，全服共享）
   ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化；返回 boolean 给按键层决定是否放行
   ui/ClientRenderPanelScreen.java  客户端渲染面板（320×250：标题行 汉堡 + 模组名；下一行 OreTabs「⚙ 设置/ⓘ 关于」；设置页 = 客户端渲染两个并排 OreToggle / 探照灯光束精度六档 / 完成；关于页 = 版本/简介/GPL-3.0/致谢/作者/Copyright，无完成按钮；FitPolicy.CONTAIN）
   ui/PanelIcons.java               页签图标：IconRegistry 注册 8×8 `mcoo_lights:gear` / `mcoo_lights:info`（HiOre 内置没有齿轮/info）

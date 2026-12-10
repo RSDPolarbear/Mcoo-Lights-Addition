@@ -52,10 +52,10 @@
 | **电源行**：`OreBox(ROW)` 内 左"电源"标签 + 右 `OreToggle`（右对齐） | 1（初始 `setOn(brightness)`：绿 = 开、灰 = 关） |
 | **转向行**：左"转向"标签 + 两个 `OreButton`，各 `style().width(104f)` | 左「逆时针旋转」= 3（−22.5°），右「顺时针旋转」= 2（+22.5°） |
 | **俯仰行**：左「俯仰」标签 + 右 **7 档 `OreSegmentedControl`**（-45° / -30° / -15° / 0° / +15° / +30° / +45°） | **10..16** = 直接设到第 0..6 档；**分段控件无 onChanged，屏幕 `tick()` 轮询选中项**，变化才发 trigger |
-| **张角行**：左「张角」标签 + 右 **4 档 `OreSegmentedControl`**（15° / 30° / 45° / 60°，外锥全角） | **按灯**存客户端（同 `setConfig`），不发 trigger；只影响本机看到的光束 |
-| **张角注释行**：`默认张角 45°，此调整仅客户端可见。` | 无动作（同上） |
-| **射程行**：左「射程：100 格」+ 右 `OreSlider`（10..200 格，**无极**） | **按灯**存客户端（`SearchlightCone.setConfig` → `BeamConfigStore`），不发 trigger |
-| **射程注释行**：`默认射程 100 格，此调整仅客户端可见。` | 无动作（`TypeRole.LABEL` 小字，行高 10） |
+| **张角行**：左「张角」标签 + 右 **4 档 `OreSegmentedControl`**（15° / 30° / 45° / 60°，外锥全角） | **全服共享**：`/trigger airport.fov set 15\|30\|45\|60`（面板先写本机乐观值，停手 10 tick 才发，见 §3.1） |
+| **张角注释行**：`默认张角 45°，此调整全服共享。` | 无动作（同上） |
+| **射程行**：左「射程：100 格」+ 右 `OreSlider`（10..200 格，**无极**） | **全服共享**：`/trigger airport.range set <10..200>`（与 fov 成对，**fov 先发**） |
+| **射程注释行**：`默认射程 100 格，此调整全服共享。` | 无动作（`TypeRole.LABEL` 小字，行高 10） |
 | **完成**（`ButtonVariant.PRIMARY`，绿色，满内容宽 304） | 直接 `onClose()`（不走 trigger） |
 
 **行顺序（26.12.16 起）**：电源 → 转向 → **俯仰 → 张角（+注释）→ 射程（+注释）** → 完成；张角与射程的位置已对调。
@@ -63,15 +63,30 @@
 `ColorRole.ACCENT_LIP` 覆盖成淡黄 `0xFFFFE08A`。HiOre 的 `OreSegmentedControl` 选中段下方 2px 条、
 以及 PRIMARY 按钮（"完成"）的下唇都读这个角色，所以会一起变淡黄；其余主色/文字不变。
 
-射程/张角按**灯的方块位置**存在客户端 `config/mcoo_lights_beam.txt`（每行 `x y z 射程 张角`），重开游戏会读回；默认 100 格 / 45°，射程可调 10..200。改滑条/分段按钮只改本机渲染，不同步给其他玩家。
+### 3.1 张角/射程：全服共享（26.12.18 起，D61）
+
+射程/张角**不再存客户端文件**，而是"服务端权威、客户端只读"：数据包把 `mcoo_beam <射程> <张角>`
+写进与灯同格的 **0 尺寸交互箱**（`airport_search_bus`）的 `CustomName`，所有客户端读同一份
+（详细机制、为什么不用底座箱、宏/组件的坑见 `SEARCHLIGHT-BEAM.md` §2.1 与
+`../../docs/evidence/2026-12-11-searchlight-beam-sync.md`）。
+
+面板这一侧的约定：
+
+- **协议**：一次改动发**两条** trigger，**先 `airport.fov` 再 `airport.range`**。数据包只按
+  `airport.range=10..` 轮询，fov 单独到达时不会被消费——两条命令万一跨 tick 也不会丢角度。
+- **防抖**：滑条/分段按钮变化时先 `BeamConfigStore.setLocal` 乐观写（本机光柱立刻变），
+  停手 **10 tick** 才发 trigger；直接关面板（完成/Esc）时 `removed()` 里补发。
+- **读**：面板打开时 `BeamConfigStore.refreshAt(level, lampPos)` 立刻读一次同格箱子，
+  显示的是全服最新值（别人刚改过也能看到）。
+- **默认**：没有总线的灯（新灯/老灯）显示 100 格 / 45°，第一次改值时才创建总线。
+- **回收**：数据包回收时连带删总线，新灯自动回到默认值（不再有同坐标继承旧值的问题）。
+- 旧版本的 `config/mcoo_lights_beam.txt` 不再读取，可以手动删。
+
 **光束精度（16/24/32/48/64/128 段）不在这块面板**，在 L 键「客户端渲染 → 探照灯」里（见 `CLIENT-SETTINGS-PANEL.md`）。
-**面板打开时**会调用 `BeamConfigStore.validateAt` 校验"当前这盏灯"：同格没有灯罩就立即删残留条目
-（避免同坐标重放新灯继承旧值）；回收后的条目另外由客户端每 3 秒的 tick 扫描清理（详见
-`SEARCHLIGHT-BEAM.md` §2.1）。
 俯仰/张角用 `OreSegmentedControl`（HiOre 没有 onChanged 回调）：`tick()` 每 tick 轮询 `selected()`，
-档位没变就不发命令；俯仰发 `/trigger airport.ui set 10..16`，张角只写本机 `SearchlightCone.setConfig`。
-初始档位：俯仰读旁边灯罩的 `left_rotation`（`round(pitch/15)+3`，夹到 0..6）；张角读该灯当前
-客户端光束配置（`nearestConeIndex`）。**射程仍是无极滑条**（10..200），不属于“多段固定数值”。
+档位没变就不发命令；俯仰发 `/trigger airport.ui set 10..16`，张角走上面对协议。
+初始档位：俯仰读旁边灯罩的 `left_rotation`（`round(pitch/15)+3`，夹到 0..6）；张角/射程读该灯的共享值
+（面板打开时即时刷新）。**射程仍是无极滑条**（10..200），不属于"多段固定数值"。
 
 > **为什么不用 DSL**（2026-12-09 查作者 wiki + demo 实测）：`SceneBuilder` 的 `button` 只有在它是
 > **场景直接子项**时才撑满宽度，放进 `row()`/`group()`/`box(w,h,content)` 都会塌成 ~0 宽
@@ -89,6 +104,17 @@
 - 动作函数取**玩家 4.5 格内最近的探照灯交互箱**，再调用 `search_*` / `search_set_tilt_*_lens`
   （与数据包原生交互共用一套姿态逻辑；`ui_set_tilt_*` 里必须 `at @s`，否则 0.2 半径选不到灯罩）。
 - 新增动作 = 加一个 id + 一个 `ui_*.mcfunction` + 面板加一个控件；改 id 段记得同步本文档。
+
+张角/射程走**另一条通道**（D61）：
+
+- 计分板 `airport.range` / `airport.fov`（都是 trigger），`load.mcfunction` 创建，`tick.mcfunction`
+  每 tick `enable @a`，并且只按 `@a[scores={airport.range=10..}]` 轮询 `ui_beam_apply`。
+- `ui_beam_apply` → 取玩家 4.5 格内最近的 `airport_search_power` 交互箱 → `search_beam_publish`
+  （`search_beam_bus_ensure` 保证同格有 0 尺寸 `airport_search_bus`；storage `airport:beam args`
+  装两个整数）→ 宏 `search_beam_name` 写 `CustomName = {text:"mcoo_beam <range> <fov>"}`。
+- 发布后分数清零；没找到箱子（玩家走远）也清零，避免卡在轮询里。
+- **改动这条链路时**：宏函数每一行都必须带 `$(变量)`（原版拒绝无变量的宏行）；`CustomName` 必须写文本组件
+  `{text:"..."}`，不能写字符串 `'{"text":...}'`（会被当字面文本）。
 
 ## 5. 给别的灯复用
 

@@ -45,7 +45,9 @@ import java.util.List;
  *
  * <p>按钮不直接改实体，而是发 {@code /trigger airport.ui set <id>}：数据包 {@code tick} 里轮询
  * 这个 trigger 计分板，按玩家身边最近的探照灯交互箱执行动作并清零。这样非 OP 玩家也能用，
- * 服务端不需要装模组。</p>
+ * 服务端不需要装模组。**张角/射程不同**：它们只影响客户端渲染，改成全服共享——面板发
+ * {@code /trigger airport.range} + {@code airport.fov}，数据包把两个数写进交互箱
+ * {@code CustomName}（{@code "mcoo_beam <射程> <张角>"}），所有客户端读同一份（D61）。</p>
  *
  * <p><b>布局</b>：左列标签固定 {@link #LABEL_W}，右侧控件（开关/按钮/滑条/分段选择）从同一 x 开始、到同一右边距结束；
  * 面板尺寸 {@code 320×184}（HiOre 公开构造器只有 SizeToken 高度，这里用包私有 float 构造器精确指定，
@@ -97,6 +99,11 @@ public final class SearchlightPanelScreen extends Screen {
     private OreSegmentedControl coneControl;
     private OreLabel rangeLabel;
 
+    /** 张角/射程共享值的防抖：改完停手这么多 tick 才发 trigger（拖滑条时不刷命令反馈）。 */
+    private static final int BEAM_DEBOUNCE_TICKS = 10;
+    private boolean beamDirty;
+    private int beamStableTicks;
+
     public SearchlightPanelScreen(int boxEntityId) {
         super(Component.literal("探照灯控制"));
         this.boxEntityId = boxEntityId;
@@ -105,12 +112,12 @@ public final class SearchlightPanelScreen extends Screen {
     @Override
     protected void init() {
         resolveLampPos();
-        // 面板打开时校验"当前这盏灯"：灯罩不在了就删掉残留条目，避免同坐标重放的新灯继承旧值。
+        // 面板打开时立刻读一次"这一格"的交互箱：拿到的是数据包写进去的全服共享值（D61）。
         if (this.lampPos != null && this.minecraft != null && this.minecraft.level != null) {
-            BeamConfigStore.validateAt(this.minecraft.level, this.lampPos);
+            BeamConfigStore.refreshAt(this.minecraft.level, this.lampPos);
         }
         readLampState();
-        // 射程/张角都从该灯的客户端配置读一次；行顺序 = 俯仰 → 张角 → 射程（26.12.16 对调张角/射程）。
+        // 射程/张角都从该灯的共享配置读一次；行顺序 = 俯仰 → 张角 → 射程（26.12.16 对调张角/射程）。
         BeamConfigStore.BeamConfig beamConfig = SearchlightCone.configFor(this.lampPos);
         this.rangeBlocks = Math.round(beamConfig.range());
         this.coneIndex = nearestConeIndex(beamConfig.angleDeg());
@@ -119,16 +126,17 @@ public final class SearchlightPanelScreen extends Screen {
         widgets.add(this::rotateRow);
         widgets.add(this::tiltRow);
         widgets.add(this::coneRow);
-        widgets.add(context -> noteRow(context, "默认张角 45°，此调整仅客户端可见。"));
+        widgets.add(context -> noteRow(context, "默认张角 45°，此调整全服共享。"));
         widgets.add(this::rangeRow);
-        widgets.add(context -> noteRow(context, "默认射程 100 格，此调整仅客户端可见。"));
+        widgets.add(context -> noteRow(context, "默认射程 100 格，此调整全服共享。"));
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
         HiOreHost.mount(this, sceneModel(widgets));
     }
 
     /**
-     * `OreSegmentedControl` 没有 onChanged 回调：每 tick 轮询选中项，变化才发 trigger / 改配置。
-     * 俯仰走 {@code /trigger airport.ui set 10..16}；张角只改本机光束配置（不发给服务器）。
+     * `OreSegmentedControl` 没有 onChanged 回调：每 tick 轮询选中项，变化才处理。
+     * 俯仰走 {@code /trigger airport.ui set 10..16}；张角/射程走共享通道
+     * （{@link #applyBeamConfig()} 先乐观写本机，停手后 {@code /trigger airport.range|airport.fov}）。
      */
     @Override
     public void tick() {
@@ -144,9 +152,17 @@ public final class SearchlightPanelScreen extends Screen {
             int index = this.coneControl.selected();
             if (index != this.coneIndex) {
                 this.coneIndex = index;
-                SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[index]);
+                applyBeamConfig();
             }
         }
+        flushBeamIfIdle();
+    }
+
+    /** 关面板（完成 / Esc）时把还没发出去的共享值补发一次，避免"改完直接关"丢掉改动。 */
+    @Override
+    public void removed() {
+        flushBeam();
+        super.removed();
     }
 
     /**
@@ -236,7 +252,7 @@ public final class SearchlightPanelScreen extends Screen {
             if (this.rangeLabel != null) {
                 this.rangeLabel.setText(new LiteralText(rangeLabel()));
             }
-            SearchlightCone.setConfig(this.lampPos, blocks, CONE_ANGLES[this.coneIndex]);
+            applyBeamConfig();
         });
         slider.style().width(CONTROL_W);
         row.addChild(value);
@@ -244,7 +260,7 @@ public final class SearchlightPanelScreen extends Screen {
         return row;
     }
 
-    /** 「张角」标签 + 4 档分段按钮（15/30/45/60°，外锥全角），选中即改本机配置。 */
+    /** 「张角」标签 + 4 档分段按钮（15/30/45/60°，外锥全角），选中即写全服共享值。 */
     private OreBox coneRow(ComponentContext context) {
         OreBox row = row(context);
         row.addChild(label(context, "张角", LABEL_W));
@@ -372,6 +388,46 @@ public final class SearchlightPanelScreen extends Screen {
         } catch (Throwable throwable) {
             // 面板显示不能因为读状态失败而崩
         }
+    }
+
+    /**
+     * 面板内部改张角/射程：先乐观写本机缓存（光柱立刻按新参数画），再排队把共享值发给服务端。
+     * 真正的权威值是数据包写进交互箱 {@code CustomName} 的那份，所有客户端都读它（D61）。
+     */
+    private void applyBeamConfig() {
+        SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[this.coneIndex]);
+        this.beamDirty = true;
+        this.beamStableTicks = 0;
+    }
+
+    /** 改完停手 {@value #BEAM_DEBOUNCE_TICKS} tick 才发：滑条拖动期间只写本机，不发命令。 */
+    private void flushBeamIfIdle() {
+        if (!this.beamDirty) {
+            return;
+        }
+        if (++this.beamStableTicks < BEAM_DEBOUNCE_TICKS) {
+            return;
+        }
+        flushBeam();
+    }
+
+    /** 把当前张角/射程发给服务端（两个分数一起发，数据包合成一条 {@code mcoo_beam} 共享值）。
+     *
+     * <p><b>顺序不能反</b>：先 fov 再 range。数据包只按 {@code airport.range} 触发，fov 单独到达时
+     * 不会被消费；两条命令万一跨 tick（极少数情况）也只会晚一拍，不会把张角丢掉。</p>
+     */
+    private void flushBeam() {
+        if (!this.beamDirty) {
+            return;
+        }
+        this.beamDirty = false;
+        this.beamStableTicks = 0;
+        if (this.minecraft == null || this.minecraft.player == null) {
+            return;
+        }
+        int angle = (int) CONE_ANGLES[this.coneIndex];
+        this.minecraft.player.connection.sendCommand("trigger airport.fov set " + angle);
+        this.minecraft.player.connection.sendCommand("trigger airport.range set " + this.rangeBlocks);
     }
 
     private void trigger(int action) {

@@ -80,19 +80,17 @@ public final class SearchlightCone {
     }
     private static final float BEAM_START = -0.50f;
 
-    /** 某盏灯的射程/张角；没配过就是默认值（每灯存储见 {@link BeamConfigStore}）。 */
+    /** 某盏灯的射程/张角；服务端还没给值就是默认值（共享总线缓存见 {@link BeamConfigStore}）。 */
     public static BeamConfigStore.BeamConfig configFor(BlockPos lampPos) {
         return BeamConfigStore.get(lampPos);
     }
 
-    /** 面板调参：射程 10..200 格（无极）、张角 5..80°（面板给 15/30/45/60 四档），按灯存。 */
+    /**
+     * 面板调参后的乐观写入（射程 10..200 格、张角 5..80°）：本机光柱立刻按新值画，
+     * 权威值仍由数据包写进交互箱 {@code CustomName}（见 {@link BeamConfigStore}、D61）。
+     */
     public static void setConfig(BlockPos lampPos, float range, float angleDeg) {
-        BeamConfigStore.set(lampPos, range, angleDeg);
-    }
-
-    /** 客户端启动时读回上次的每灯配置（格式：每行 "x y z range angle"）。 */
-    public static void loadConfigs() {
-        BeamConfigStore.load();
+        BeamConfigStore.setLocal(lampPos, range, angleDeg);
     }
 
     /** 轴向长度 {@code axialLength} 处的锥面半径 = tan(半角) ×（长度 + 顶点后缩量）。 */

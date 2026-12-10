@@ -41,3 +41,7 @@ scoreboard players set #c4 airport.signal 4
 
 # 客户端面板动作通道（HiOre 面板 → /trigger airport.ui set N → tick 轮询）
 scoreboard objectives add airport.ui trigger
+
+# 探照灯张角/射程共享通道（D61）：面板 → /trigger airport.range|airport.fov → 写进交互箱 CustomName
+scoreboard objectives add airport.range trigger
+scoreboard objectives add airport.fov trigger

@@ -1,45 +1,37 @@
 package dev.mcoo.lights.client;
 
 import dev.mcoo.lights.McooLightsClient;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
-import net.minecraft.world.entity.Display;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Interaction;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * 探照灯「每盏灯的射程 / 张角」客户端存储 + 残留条目清理。
+ * 探照灯「每盏灯的射程 / 张角」客户端缓存 —— 数据来自**服务端共享总线**（D61）。
  *
- * <p>配置按**灯的方块坐标**存 {@code config/mcoo_lights_beam.txt}（每行 {@code x y z 射程 张角}）。
- * 回收灯时数据包只删实体、不会通知客户端，所以条目会一直堆积，同坐标放新灯会继承旧值。
- * 这里用「客户端看得见的灯罩」反查每个条目还有没有主：</p>
+ * <p>数据包把张角/射程写进**底座交互箱的 {@code CustomName}**（{@code "mcoo_beam <射程> <张角>"}，
+ * 见 {@code search_beam_name.mcfunction}），这是原版协议本来就会同步的实体元数据，所以**所有玩家
+ * 看到同一份值**；纯原版客户端看不到任何东西（interaction 没有渲染器，名字也不会画出来）。</p>
  *
- * <ul>
- *   <li><b>面板打开时</b>：校验当前这盏灯，灯罩不在就立即删条目（{@link #validateAt}）；</li>
- *   <li><b>每 3 秒</b>：只扫玩家 64 格内、区块已加载的条目，用灯罩是否还在判断；
- *       连续 {@value #MISS_THRESHOLD} 次找不到才删（区块刚加载 / 实体还没同步时给一次机会）。
- *       远处和未加载区块的条目一律保留，<b>绝不为了校验加载区块</b>；</li>
- *   <li>删除后立即 {@link #save()} 落盘，保留现有 {@link #load()}。</li>
- * </ul>
+ * <p>这里只做缓存：渲染每帧按灯的方块坐标查 {@link #get(BlockPos)}（{@code ConcurrentHashMap}，
+ * 渲染线程并发读），缓存由客户端 tick 每 {@value #SCAN_INTERVAL_TICKS} tick 扫一次玩家
+ * {@value #SCAN_RADIUS} 格内的 interaction 刷新（射程/张角改动很少，1 秒延迟足够；本地改值时面板会
+ * 先 {@link #setLocal} 写成乐观值，观感即时）。</p>
  *
- * <p>客户端读不到实体 Tag（见 client/AGENTS.md 铁律二），所以"这里还有没有灯罩"用的是
- * {@link SearchlightCone#extract} 的识别条件：黄混凝土 + scale ≈ (0.3125, 0.3125, 0.0625)，
- * 且 {@code blockPosition()} 与条目坐标相等——同一格还有底座/立柱等其它展示实体，不能只看类型。</p>
+ * <p>回收灯时数据包把交互箱一起删掉，同一格重放的新灯箱子没有名字 → 扫描到"无名箱"就把旧条目清掉，
+ * 新灯自动回到默认 100 格 / 45°（不再有旧版本地文件那种残留继承问题）。</p>
  */
 public final class BeamConfigStore {
-    /** 默认射程（格）与张角（外锥全角）。没单独配置过的灯用这套默认值。 */
+    /** 默认射程（格）与张角（外锥全角）。灯上还没有共享值（新灯/旧数据包）时用这套。 */
     public static final float DEFAULT_RANGE = 100.0f;
     public static final float DEFAULT_ANGLE = 45.0f;
     public static final float MIN_RANGE = 10.0f;
@@ -47,21 +39,18 @@ public final class BeamConfigStore {
     public static final float MIN_ANGLE = 5.0f;
     public static final float MAX_ANGLE = 80.0f;
 
+    /** 共享总线的字符串前缀，与数据包 {@code search_beam_name.mcfunction} 一致。 */
+    public static final String BUS_PREFIX = "mcoo_beam";
     private static final BeamConfig DEFAULTS = new BeamConfig(DEFAULT_RANGE, DEFAULT_ANGLE);
-    private static final String FILE_NAME = "mcoo_lights_beam.txt";
-    /** 3 秒（20 tps）扫一次。 */
-    private static final int SCAN_INTERVAL_TICKS = 60;
-    /** 只校验玩家周围 64 格内的条目；远处条目等玩家走近再验。 */
-    private static final double SCAN_RADIUS = 64.0;
-    /** 连续 2 次找不到灯罩才删（一次可能是区块刚加载、实体还没同步）。 */
-    private static final int MISS_THRESHOLD = 2;
-    /** 灯罩 display 在方块角，包围盒可能为 0；给 1 格余量再按 blockPosition 精确过滤。 */
-    private static final double LENS_SEARCH_INFLATE = 1.0;
+    /** 1 秒扫一次玩家周围的总线（光束遮挡是每 0.2s，这里改值频率低得多）。 */
+    private static final int SCAN_INTERVAL_TICKS = 20;
+    /** 扫描半径与遮挡一致（覆盖 200 格最大射程），超出范围的灯本来就看不到。 */
+    private static final double SCAN_RADIUS = MAX_RANGE + 8.0;
+    /** 面板打开时找"这一格"的箱子：箱子与灯罩同在灯的方块内，给 1 格余量再按 blockPosition 精确过滤。 */
+    private static final double BOX_SEARCH_INFLATE = 1.0;
 
-    /** 每盏灯（方块坐标）一份，只存客户端，不同步。渲染线程会并发读，用 ConcurrentHashMap。 */
+    /** 每盏灯（方块坐标）一份，渲染线程会并发读，用 ConcurrentHashMap。 */
     private static final Map<Long, BeamConfig> CONFIGS = new ConcurrentHashMap<>();
-    /** 每个条目当前"连续找不到灯罩"的次数；找到 / 离开范围 / 区块未加载时清零。 */
-    private static final Map<Long, Integer> MISSES = new ConcurrentHashMap<>();
 
     private static int tickCounter;
     private static ClientLevel lastLevel;
@@ -70,7 +59,7 @@ public final class BeamConfigStore {
     private BeamConfigStore() {
     }
 
-    /** 某盏灯的射程/张角；没配过（或 pos 为空）就是默认值。渲染每帧调用，必须便宜。 */
+    /** 某盏灯当前的射程/张角；服务端还没给值（或 pos 为空）就是默认值。渲染每帧调用，必须便宜。 */
     public static BeamConfig get(BlockPos lampPos) {
         if (lampPos == null) {
             return DEFAULTS;
@@ -78,53 +67,56 @@ public final class BeamConfigStore {
         return CONFIGS.getOrDefault(lampPos.asLong(), DEFAULTS);
     }
 
-    /** 面板调参：射程 10..200 格（无极）、张角 5..80°（面板给 15/30/45/60 四档），按灯存并立即落盘。 */
-    public static void set(BlockPos lampPos, float range, float angleDeg) {
+    /**
+     * 面板改值后的**乐观**缓存：让本机光柱立刻按新参数画，不必等下一轮扫描。
+     * 真正的权威值仍由数据包写进交互箱；扫描到箱子后会用服务端值覆盖这里。
+     */
+    public static void setLocal(BlockPos lampPos, float range, float angleDeg) {
         if (lampPos == null) {
             return;
         }
-        long key = lampPos.asLong();
-        CONFIGS.put(key, new BeamConfig(
-                Math.max(MIN_RANGE, Math.min(MAX_RANGE, range)),
-                Math.max(MIN_ANGLE, Math.min(MAX_ANGLE, angleDeg))));
-        MISSES.remove(key);
-        save();
+        CONFIGS.put(lampPos.asLong(), clamp(range, angleDeg));
     }
 
-    /** 面板打开时校验"当前这盏灯"：灯罩不在就删掉残留条目（否则同坐标重放的新灯会继承旧值）。 */
-    public static void validateAt(Level level, BlockPos lampPos) {
+    /** 面板打开时立刻读一次"这一格"的箱子（不等 1 秒扫描），保证面板显示的是最新共享值。 */
+    public static void refreshAt(Level level, BlockPos lampPos) {
         if (level == null || lampPos == null) {
             return;
         }
         long key = lampPos.asLong();
-        if (!CONFIGS.containsKey(key)) {
-            return;
+        BeamConfig payload = null;
+        boolean sawBox = false;
+        for (Interaction box : level.getEntitiesOfClass(Interaction.class,
+                new AABB(lampPos).inflate(BOX_SEARCH_INFLATE))) {
+            if (!lampPos.equals(box.blockPosition())) {
+                continue;
+            }
+            sawBox = true;
+            BeamConfig parsed = parse(box.getCustomName());
+            if (parsed != null) {
+                payload = parsed;
+            }
         }
-        // 面板只可能对着已加载区块里的灯打开；万一没加载，不在这里冒险删。
-        if (!level.isLoaded(lampPos)) {
-            return;
-        }
-        if (hasLens(level, lampPos)) {
-            MISSES.remove(key);
-            return;
-        }
-        if (CONFIGS.remove(key) != null) {
-            MISSES.remove(key);
-            save();
-            McooLightsClient.LOGGER.info("探照灯光束配置：删除 {} 的残留条目（面板打开时未找到灯罩）",
-                    lampPos.toShortString());
+        if (payload != null) {
+            CONFIGS.put(key, payload);
+        } else if (sawBox) {
+            // 箱子在但没有名字 = 新灯（回收重放/修复），旧条目作废，回到默认值。
+            CONFIGS.remove(key);
         }
     }
 
-    /** 客户端每 tick 调用（由 MinecraftTickMixin 注入），内部按 3 秒节流。 */
+    /** 客户端每 tick 调用（由 MinecraftTickMixin 注入），内部按 1 秒节流。 */
     public static void tick(Minecraft minecraft) {
+        if (!RenderSettings.isSearchlightEnabled()) {
+            return;
+        }
         try {
             tickInternal(minecraft);
         } catch (Throwable throwable) {
-            // 清理是后台兜底，绝不能因为一次异常把客户端 tick 打断；同样的错误只记一次。
+            // 缓存刷新是观感增强，绝不能因为一次异常把客户端 tick 打断；同样的错误只记一次。
             if (!tickFailureLogged) {
                 tickFailureLogged = true;
-                McooLightsClient.LOGGER.warn("探照灯光束配置清理 tick 失败（后续相同错误不再记录）", throwable);
+                McooLightsClient.LOGGER.warn("探照灯光束共享值扫描 tick 失败（后续相同错误不再记录）", throwable);
             }
         }
     }
@@ -138,16 +130,14 @@ public final class BeamConfigStore {
         if (level == null || player == null) {
             lastLevel = null;
             tickCounter = 0;
+            CONFIGS.clear();
             return;
         }
         if (level != lastLevel) {
-            // 换维度/换服务器：旧维度的缺失计数作废。
+            // 换维度/换服务器：别的维度的共享值作废。
             lastLevel = level;
-            MISSES.clear();
             tickCounter = 0;
-        }
-        if (CONFIGS.isEmpty()) {
-            return;
+            CONFIGS.clear();
         }
         if (++tickCounter < SCAN_INTERVAL_TICKS) {
             return;
@@ -157,125 +147,55 @@ public final class BeamConfigStore {
     }
 
     private static void scan(ClientLevel level, LocalPlayer player) {
-        BlockPos playerPos = player.blockPosition();
-        List<Long> stale = new ArrayList<>();
-        for (long key : CONFIGS.keySet()) {
-            BlockPos pos = BlockPos.of(key);
-            if (!isNear(playerPos, pos) || !level.isLoaded(pos)) {
-                // 远处/未加载：先保留，也不为校验去加载区块；计数清零避免跨范围累计。
-                MISSES.remove(key);
-                continue;
-            }
-            if (hasLens(level, pos)) {
-                MISSES.remove(key);
-                continue;
-            }
-            int misses = MISSES.merge(key, 1, Integer::sum);
-            if (misses >= MISS_THRESHOLD) {
-                stale.add(key);
-            }
-        }
-        if (stale.isEmpty()) {
+        List<Interaction> boxes = level.getEntitiesOfClass(Interaction.class,
+                new AABB(player.blockPosition()).inflate(SCAN_RADIUS));
+        if (boxes.isEmpty()) {
             return;
         }
-        boolean changed = false;
-        for (long key : stale) {
-            if (CONFIGS.remove(key) != null) {
-                MISSES.remove(key);
-                changed = true;
-                McooLightsClient.LOGGER.info("探照灯光束配置：清理残留条目 {}（连续 {} 次未找到灯罩）",
-                        BlockPos.of(key).toShortString(), MISS_THRESHOLD);
+        Map<Long, BeamConfig> found = new HashMap<>();
+        Map<Long, Boolean> seen = new HashMap<>();
+        for (Interaction box : boxes) {
+            long key = box.blockPosition().asLong();
+            seen.put(key, Boolean.TRUE);
+            BeamConfig parsed = parse(box.getCustomName());
+            if (parsed != null) {
+                found.put(key, parsed);
             }
         }
-        if (changed) {
-            save();
-        }
-    }
-
-    private static boolean isNear(BlockPos playerPos, BlockPos pos) {
-        double dx = pos.getX() - playerPos.getX();
-        double dy = pos.getY() - playerPos.getY();
-        double dz = pos.getZ() - playerPos.getZ();
-        return dx * dx + dy * dy + dz * dz <= SCAN_RADIUS * SCAN_RADIUS;
-    }
-
-    /** 该方块坐标上还有没有探照灯灯罩（客户端可见特征，见类注释）。 */
-    private static boolean hasLens(Level level, BlockPos lampPos) {
-        for (Display.BlockDisplay display : level.getEntitiesOfClass(Display.BlockDisplay.class,
-                new AABB(lampPos).inflate(LENS_SEARCH_INFLATE))) {
-            try {
-                if (!lampPos.equals(display.blockPosition())) {
-                    continue;
-                }
-                if (SearchlightCone.extract(display) != null) {
-                    return true;
-                }
-            } catch (Throwable throwable) {
-                // 单个实体读失败（同步中断等）不能影响其它条目。
+        for (Long key : seen.keySet()) {
+            BeamConfig payload = found.get(key);
+            if (payload != null) {
+                CONFIGS.put(key, payload);
+            } else {
+                CONFIGS.remove(key);
             }
         }
-        return false;
     }
 
-    private static Path configFile() {
-        return FabricLoader.getInstance().getConfigDir().resolve(FILE_NAME);
-    }
-
-    /** 客户端启动时读回上次的每灯配置（格式：每行 "x y z range angle"）。坏行跳过，不影响其它行。 */
-    public static synchronized void load() {
-        CONFIGS.clear();
-        MISSES.clear();
-        Path path = configFile();
-        if (!Files.isRegularFile(path)) {
-            return;
+    /** 解析总线字符串 {@code "mcoo_beam <射程> <张角>"}；不是本模组的名字 / 格式不对就返回 {@code null}。 */
+    static BeamConfig parse(Component name) {
+        if (name == null) {
+            return null;
+        }
+        String text = name.getString().trim();
+        if (!text.startsWith(BUS_PREFIX)) {
+            return null;
+        }
+        String[] parts = text.substring(BUS_PREFIX.length()).trim().split("\\s+");
+        if (parts.length != 2) {
+            return null;
         }
         try {
-            int loaded = 0;
-            for (String line : Files.readAllLines(path, StandardCharsets.UTF_8)) {
-                String[] parts = line.trim().split("\\s+");
-                if (parts.length != 5) {
-                    continue;
-                }
-                try {
-                    BlockPos pos = new BlockPos(Integer.parseInt(parts[0]), Integer.parseInt(parts[1]),
-                            Integer.parseInt(parts[2]));
-                    CONFIGS.put(pos.asLong(), new BeamConfig(Float.parseFloat(parts[3]),
-                            Float.parseFloat(parts[4])));
-                    loaded++;
-                } catch (NumberFormatException ignored) {
-                    // 坏行跳过
-                }
-            }
-            McooLightsClient.LOGGER.info("探照灯光束配置已读取 {} 盏", loaded);
-        } catch (Throwable throwable) {
-            McooLightsClient.LOGGER.warn("探照灯光束配置读取失败", throwable);
+            return clamp(Float.parseFloat(parts[0]), Float.parseFloat(parts[1]));
+        } catch (NumberFormatException exception) {
+            return null;
         }
     }
 
-    /** 落盘（按坐标排序，方便看文件和比对）。 */
-    private static synchronized void save() {
-        try {
-            List<BlockPos> positions = new ArrayList<>(CONFIGS.size());
-            for (long key : CONFIGS.keySet()) {
-                positions.add(BlockPos.of(key));
-            }
-            positions.sort(Comparator.<BlockPos>comparingInt(BlockPos::getX)
-                    .thenComparingInt(BlockPos::getY)
-                    .thenComparingInt(BlockPos::getZ));
-            StringBuilder out = new StringBuilder();
-            for (BlockPos pos : positions) {
-                BeamConfig config = CONFIGS.get(pos.asLong());
-                if (config == null) {
-                    continue;
-                }
-                out.append(pos.getX()).append(' ').append(pos.getY()).append(' ').append(pos.getZ())
-                        .append(' ').append(config.range()).append(' ').append(config.angleDeg())
-                        .append('\n');
-            }
-            Files.writeString(configFile(), out.toString(), StandardCharsets.UTF_8);
-        } catch (Throwable throwable) {
-            McooLightsClient.LOGGER.warn("探照灯光束配置保存失败", throwable);
-        }
+    private static BeamConfig clamp(float range, float angleDeg) {
+        return new BeamConfig(
+                Math.max(MIN_RANGE, Math.min(MAX_RANGE, range)),
+                Math.max(MIN_ANGLE, Math.min(MAX_ANGLE, angleDeg)));
     }
 
     /** 每盏灯的光束参数（射程格 / 外锥全角，度）。 */

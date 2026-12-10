@@ -17,6 +17,11 @@ execute as @e[type=minecraft:glow_item_frame,nbt={Facing:5b,Item:{id:"minecraft:
 scoreboard players enable @a airport.ui
 execute as @a[scores={airport.ui=1..}] at @s run function airport:ui_apply
 
+# 探照灯张角/射程共享（D61）：分数是"待发布的整数值"，写进交互箱 CustomName 后所有客户端读同一份
+scoreboard players enable @a airport.range
+scoreboard players enable @a airport.fov
+execute as @a[scores={airport.range=10..}] at @s run function airport:ui_beam_apply
+
 
 # PAPI 每 5 tick 更新一次
 scoreboard players add #pt airport.papi 1
