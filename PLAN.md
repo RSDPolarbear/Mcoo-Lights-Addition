@@ -34,6 +34,7 @@
 
 ### 待办
 
+- [ ] **探照灯光柱方块遮挡（CPU 射线裁剪，新会话主任务）**：调查确认"穿墙"不是深度失效（墙背后不画），而是 50 格锥面继续延伸满射程；方案：每盏灯每 4 tick 从灯口沿锥面 32 个扇区方向 `ClientLevel.clip(ClipContext.Block.COLLIDER, Fluid.NONE)` 取首个碰撞方块、按轴向长度裁剪锥面（三层共用、缓存 `pos→float[32]`、只算已加载区块、纯客户端、服务端零开销）。设计/验收/开灯关灯对比：`docs/evidence/2026-12-10-searchlight-beam-occlusion-probe.md`。
 - [x] **66.7.0 — 跑道端灯改原版方块**：`gray_concrete` 长条 0.75×0.65×0.1875 + 6 绿（0.1875²×0.0875）+ 1 红（0.65×0.1）灯罩，逐元素从原模型换算（`tools/gen_end_lamp.py`）；`light` 只剩 8（PAPI）。
 - [x] **66.8.0 — PAPI 改原版方块**：灯体 7 块 `gray_concrete` + 4 个 `white/red_concrete` 灯头（0.6×0.6×0.075，中心 y+1.5）；`papi_head_update` 的每 5 tick merge 同步改；`light`/`cave_air` 不再使用。
 - [x] **66.8.1 — 修 PAPI 灯头回归**：66.8.0 生成的 16 条灯头 summon 把 `airport_papi_i0..i3` 写进了谓词（框上没有这些标签），纸放 PAPI 只剩 7 块灯体。生成器谓词去掉索引标签后重生成，实测 7 体 + 4 头 + 1 交互箱；同时把三个生成器改成可反复 `--write`（不再堆注释/误删别段）。证据 `docs/evidence/6066-16-08-papi-heads-regression.md`。
@@ -264,3 +265,4 @@
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-config-cleanup.md` | 26.26.0 探照灯配置残留清理（D49）：面板打开校验 + 3 秒扫描 64 格内已加载条目 / 连续 2 次缺失才删 / 删除落盘；实机回收后 3.73s 行消失、同坐标重放回默认 50/45、远处假条目保留 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-iris-shaders.md` | 26.26.0 探照灯 Iris 光影兼容（D50）：根因自建管线不在 shaderpack program 映射（Missing program）、`IrisCompat` 切原版自发光半透明 + 跳过阴影 pass；实机光影开/关两套截图与日志 |
 | 2026-12-10 | `docs/evidence/2026-12-10-hiore-version-hard-fail.md` | 客户端 26.12.10 HiOre 版本硬性检查（D51）：旧版 26.46.57 无 OreBox → 启动抛错终止并提示更新；26.52.60 正常开面板；MFS 硬依赖 HiOre 的测试坑 |
+| 2026-12-10 | `docs/evidence/2026-12-10-searchlight-beam-occlusion-probe.md` | 探照灯光柱"穿墙"调查（D52，待实现）：深度测试已生效但锥面延伸满射程；CPU 32 射线裁剪方案、验收、开灯/关灯对比、测试现场 |
