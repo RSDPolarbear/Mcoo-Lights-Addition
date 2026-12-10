@@ -80,7 +80,7 @@
 | 改点击箱 / 交互箱 | `tools/proto_signal_block.py` 的 `interaction_center` / 各 `gen_*.py` 的 `interaction()` + `check_transforms.py check_interaction_boxes`（REQUIREMENTS D38/D39：**y 给箱底**，不是箱心） |
 | 改道口灯 / 警铃 | `crossing_update` / `crossing_state` / `crossing_blink` + DISPLAY-RENDERING §4.12 |
 | 新增灯型 | AGENTS 铁律三/四/八 + `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py` / `gen_extra_lamps.py` / `gen_searchlight.py` 模板 + REQUIREMENTS §3/§7 + DISPLAY-RENDERING §2 |
-| 改探照灯（25 号） | `tools/gen_searchlight.py` + `search_apply_pose` / `search_set_tilt_*_lens` / `search_pickup_at` / `search_migrate_pitch` / `search_toggle*`；**光束/射程张角**看 `client/src/main/java/dev/mcoo/lights/client/SearchlightCone.java` + `client/docs/SEARCHLIGHT-BEAM.md`；**每灯配置/残留清理**看 `client/.../client/BeamConfigStore.java` + `client/.../mixin/MinecraftTickMixin.java`；**光柱方块遮挡**看 `client/.../client/BeamOcclusion.java` + `client/docs/SEARCHLIGHT-BEAM.md` §2.3 + 证据 `docs/evidence/2026-12-10-searchlight-beam-occlusion.md`（方案/首测 probe）；**光影兼容**看 `client/.../client/IrisCompat.java` + SEARCHLIGHT-BEAM §2.2；**面板**看 `client/.../ui/Searchlight{PanelScreen,Ui}.java` + `SearchlightPanelMixin` + 数据包 `ui_*.mcfunction` + `client/docs/SEARCHLIGHT-PANEL.md`；DISPLAY-RENDERING §4.13 |
+| 改探照灯（25 号） | `tools/gen_searchlight.py` + `search_apply_pose`（分派）/ `search_apply_pose_floor` / `search_apply_pose_ceiling` / `search_set_tilt_*_lens` / `search_pickup_at` / `search_migrate_pitch` / `search_toggle*`；**吊装（天花板框）**看 `convert_frame_ceiling` / `convert_search_ceiling` / `airport_search_ceiling` 标签 + 证据 `docs/evidence/2026-12-10-searchlight-ceiling-mount.md`（D54）；**光束/射程张角**看 `client/src/main/java/dev/mcoo/lights/client/SearchlightCone.java` + `client/docs/SEARCHLIGHT-BEAM.md`；**每灯配置/残留清理**看 `client/.../client/BeamConfigStore.java` + `client/.../mixin/MinecraftTickMixin.java`；**光柱方块遮挡 / 玻璃透光染色**看 `client/.../client/BeamOcclusion.java` + `client/docs/SEARCHLIGHT-BEAM.md` §2.3 + 证据 `docs/evidence/2026-12-10-searchlight-beam-occlusion.md`、`...-glass-tint.md`；**光影兼容**看 `client/.../client/IrisCompat.java` + SEARCHLIGHT-BEAM §2.2；**面板**看 `client/.../ui/Searchlight{PanelScreen,Ui}.java` + `SearchlightPanelMixin` + 数据包 `ui_*.mcfunction` + `client/docs/SEARCHLIGHT-PANEL.md`；DISPLAY-RENDERING §4.13 |
 | 改客户端模组 / PAPI 覆盖 | `client/AGENTS.md` + `client/docs/PAPI-OVERRIDE.md` + `docs/PAPI-MOD-CONTRACT.md` + `client/src/main/java/dev/mcoo/lights/mixin/PapiDisplayMixin.java` |
 | 发布 | `docs/DEPLOY.md` + `tools/build.py`；版本四处一致 |
 | 查历史 | `PLAN.md` §5/§6 + `docs/evidence/` 对应文件；**不要全读** |
@@ -232,7 +232,8 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 ## 8. 新会话开场提示（可直接粘）
 
 > 先只读 `docs/NEW-SESSION.md` 的 §0–§3，再运行 `python tools/brief.py`；不要通读 PLAN/REQUIREMENTS/evidence，按 §3 的表在需要时再读。
-> 当前状态：数据包 **26.27.0 已构建未发布**（探照灯吊装 D54），客户端 **26.12.12**（光柱遮挡 + 玻璃透光/染色 D52/D53）。
+> 当前状态：数据包 **26.27.0 已构建、未发布**（探照灯吊装 D54；dist SHA-1 `8e0354cb`，已同步测试服），客户端 **26.12.12**（光柱方块遮挡 / 玻璃透光染色 D52/D53，jar 已装进测试实例）。`main` 干净、领先 `origin/main` 5 个提交（**未推送**）。
+> 现场：测试服 25566 在跑；探照灯测试灯 地面 `(579,-43,272)`、吊装 `(579,-39,272)`（上方小吊顶 `577..581,-38,270..274`）；旧玻璃墙已清。
 > 本次任务：按用户指示（默认 §2 任务 1 面板实时刷新）。发布需用户明确指示（网络/代理见 §6 #45）。
 
 ## 9. 工作偏好

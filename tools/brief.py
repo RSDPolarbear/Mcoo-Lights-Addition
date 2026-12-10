@@ -122,8 +122,13 @@ def main():
     except OSError:
         print("测试服: 25566 未监听（可能需要启动）")
 
-    print("下一步: 26.26.0 待发版；配置残留清理已完成（证据 docs/evidence/2026-12-10-searchlight-config-cleanup.md），"
-          "剩余 §2 任务 2 面板实时刷新 / 任务 4 发布（见 NEW-SESSION §2）")
+    tag = git("tag", "--list", f"v{version}")
+    if tag:
+        print(f"下一步（{version}）：已打 tag `{tag}`；任务清单见 NEW-SESSION §2"
+              "（当前可选：面板实时刷新 / trigger 日志去抖；客户端侧待验证项见 §1 未做）")
+    else:
+        print(f"下一步（{version}）：已构建、尚未打 tag/发布（发布需用户明确指示，见 DEPLOY §1 与 §6 #45）；"
+              "任务清单见 NEW-SESSION §2（当前可选：面板实时刷新 / trigger 日志去抖）")
     print("详细交接: docs/NEW-SESSION.md §0–§3；状态历史: PLAN.md §5/§6")
 
 
