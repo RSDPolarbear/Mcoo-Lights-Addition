@@ -11,11 +11,11 @@
 
 ## 1. 当前状态
 
-- **日期**：6066-16-09
-- **版本**：`66.66.0`（唯一事实源 `VERSION`；未发布）
-- **阶段**：**66.66.0 探照灯俯仰三档 + HiOre 客户端控制面板实机可用**（D47/D48）；v3 客户端锥形光束 + 自建无雾 `position_color` 管线已实机确认（D45/D46）
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送过 `origin/main`；最新 tag **`v66.64.6`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v66.64.6）
-- **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色，D40）+ `tools/proto_signal_block.py` / `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py`（墙面灯生成/自检）；`66.3.0` 单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
+- **日期**：2026-12-10
+- **版本**：`26.27.0`（唯一事实源 `VERSION`；已发布 `v26.27.0`）；客户端 **26.12.16**（独立版本，随同 Release）
+- **阶段**：26.27.0 已发布——数据包探照灯**吊装**（D54）；客户端 L 键面板（D55/D56）、单灯面板俯仰/张角分段（D57）、选中条淡黄 + 张角/射程对调（D58）
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送 `origin/main`；最新 tag **`v26.27.0`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.27.0）
+- **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色 / 探照灯光束与面板，D40 起）+ `tools/gen_*.py` 生成器/自检；旧单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
 
@@ -23,6 +23,7 @@
 
 ### 已完成
 
+- [x] **发布 v26.27.0 + 客户端 26.12.16（2026-12-10）**：数据包 26.27.0（吊装 D54；SHA-1 `8e0354cb`）+ 客户端 jar `26.12.16+mc26.2` 上传 GitHub Release；main/tag 已推送。发布记录 `docs/evidence/2026-12-10-release-26.27.0.md`。
 - [x] **选中条淡黄 + 单灯面板张角/射程对调（客户端 26.12.16，D58，2026-12-10）**：新增 `ui/PanelTheme`（`ACCENT_LIP` → 淡黄 `0xFFFFE08A`，两个面板共用），HiOre 选中段下唇/PRIMARY 按钮下唇一起变淡黄；`SearchlightPanelScreen` 行顺序 俯仰→张角→射程（张角/射程对调）。实机：L 面板 32 段、单灯 -30°/45° 选中条淡黄；+15°→`airport_ptilt_p15`、60°→配置 `100.0 60.0`。证据 `docs/evidence/2026-12-10-panel-lip-row-swap.md`。
 - [x] **单灯面板俯仰/张角改分段按钮（客户端 26.12.15，D57，2026-12-10）**：`SearchlightPanelScreen` 的俯仰 7 档、张角 4 档从 `OreSlider` 换成 `OreSegmentedControl`（tick 轮询，变化才发 trigger / 写本机配置）；射程仍无极滑条；实机 +15°→`airport_ptilt_p15`、60°→配置 `100.0 60.0`、恢复 -30°/45°。证据 `docs/evidence/2026-12-10-searchlight-panel-segmented.md`。
 - [x] **光束精度 + 射程上限（客户端 26.12.14，D56，2026-12-10）**：L 面板「探照灯 → 光束精度」六档 16/24/32/48/64/128（渲染分段 = 遮挡射线数，改段清缓存）；默认射程 100、上限 200，遮挡范围 208；`segments` 存 `config/mcoo_lights_render.txt`；实机 16/32/128 切换、默认 100/最大 200、200 格 ×128 段耗时 0.82–1.07ms/4tick。证据 `docs/evidence/2026-12-10-client-beam-segments-range.md`。
