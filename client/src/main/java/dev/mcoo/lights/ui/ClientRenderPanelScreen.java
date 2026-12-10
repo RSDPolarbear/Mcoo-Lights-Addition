@@ -8,11 +8,14 @@ import dev.hiore.components.LiteralText;
 import dev.hiore.components.OreBox;
 import dev.hiore.components.OreButton;
 import dev.hiore.components.OreLabel;
+import dev.hiore.components.OreSegmentedControl;
 import dev.hiore.components.OreSurface;
 import dev.hiore.components.OreToggle;
 import dev.hiore.components.OreWidget;
+import dev.hiore.components.Orientation;
 import dev.hiore.components.SurfaceVariant;
 import dev.hiore.components.IWidgetFactory;
+import dev.hiore.components.platform.IText;
 import dev.hiore.components.scene.SceneModel;
 import dev.hiore.theme.ButtonVariant;
 import dev.hiore.theme.OreTheme;
@@ -34,14 +37,14 @@ import java.util.function.Consumer;
  * 客户端渲染面板（HiOre）——默认快捷键 {@code L} 打开。
  *
  * <p>和 25 号探照灯的右键面板是**两个独立入口**：右键面板只管“点中的那盏灯”，
- * 本面板管**本机全局渲染开关**，以后新的客户端菜单也加在这里。当前只有一节
- * 「客户端渲染」，下面两个并排的拨动开关：</p>
+ * 本面板管**本机全局渲染设置**，以后新的客户端菜单也加在这里。当前两节：</p>
  * <ul>
- *   <li><b>PAPI灯</b>：关 = 不按本地玩家逐帧改灯头颜色（回到数据包“最近玩家”兜底，也就是没装模组的效果）；</li>
- *   <li><b>探照灯</b>：关 = 不画锥形光束、不算方块遮挡、不扩展剔除盒（只有灯体，没装模组的效果）。</li>
+ *   <li><b>客户端渲染</b>：两个并排拨动开关——PAPI灯（关 = 不按本地玩家逐帧改灯头颜色，回到数据包
+ *       “最近玩家”兜底）、探照灯（关 = 不画锥形光束、不算方块遮挡、不扩展剔除盒）；</li>
+ *   <li><b>探照灯</b>：光束精度六档（16/24/32/48/64/128 段），同时决定遮挡射线数和锥面分段数。</li>
  * </ul>
  *
- * <p>开关值立即写 {@link RenderSettings} 并落盘（{@code config/mcoo_lights_render.txt}），
+ * <p>设置值立即写 {@link RenderSettings} 并落盘（{@code config/mcoo_lights_render.txt}），
  * 下一帧生效；面板本身不暂停世界（服务器上不影响别人）。</p>
  *
  * <p>实现约束照旧（见 client/AGENTS.md）：HiOre 是 Java 25（class 69），本模组编译到 21，
@@ -50,9 +53,9 @@ import java.util.function.Consumer;
  * {@code row()} 放按钮（宽度会塌成 0）。</p>
  */
 public final class ClientRenderPanelScreen extends Screen {
-    /** 面板尺寸：左右/上下留白 SM(8)，行距 XS(4)。 */
+    /** 面板尺寸：左右/上下留白 SM(8)，行距 XS(4)。两节（客户端渲染 + 探照灯）。 */
     private static final float PANEL_W = 320f;
-    private static final float PANEL_H = 142f;
+    private static final float PANEL_H = 224f;
     private static final float PADDING = 8f;
     /** 内容宽 = 320 - 左右 padding × 2。 */
     private static final float CONTENT_W = PANEL_W - 2 * PADDING;
@@ -61,7 +64,7 @@ public final class ClientRenderPanelScreen extends Screen {
     private static final float HEADING_H = 16f;
     private static final float NOTE_H = 10f;
     private static final float ROW_H = 20f;
-    /** 卡片（OreSurface）内边距 = HiOre Space.MD(12)；卡片高 = 上下内边距 + 一行开关。 */
+    /** 卡片（OreSurface）内边距 = HiOre Space.MD(12)；卡片高 = 上下内边距 + 一行控件。 */
     private static final float CARD_PADDING = 12f;
     private static final float CARD_H = 2 * CARD_PADDING + ROW_H;
     /** 开关宽固定 28（HiOre 的 OreToggle 按 TAB_HEIGHT_LG 居中绘制，见 SEARCHLIGHT-PANEL.md）。 */
@@ -69,6 +72,13 @@ public final class ClientRenderPanelScreen extends Screen {
     private static final float CELL_GAP = 8f;
     /** 两个并排单元格各占一半（卡片内容宽 304-24=280）。 */
     private static final float CELL_W = (CONTENT_W - 2 * CARD_PADDING - CELL_GAP) / 2f;
+    /** 光束精度行：左标签宽 88，右侧 6 段控件占满剩余宽度（280-88-4=188，每段约 31）。 */
+    private static final float SEGMENT_LABEL_W = 88f;
+    private static final float SEGMENT_CONTROL_W = CONTENT_W - 2 * CARD_PADDING - SEGMENT_LABEL_W - 4f;
+
+    private OreSegmentedControl segmentControl;
+    private int segmentIndex;
+    private OreLabel segmentNote;
 
     public ClientRenderPanelScreen() {
         super(Component.literal("灯光设置"));
@@ -81,8 +91,32 @@ public final class ClientRenderPanelScreen extends Screen {
         widgets.add(this::headingRow);
         widgets.add(this::toggleCard);
         widgets.add(context -> noteRow(context, "关 = 未启用模组的效果（仅影响本机）"));
+        widgets.add(this::beamHeadingRow);
+        widgets.add(this::segmentCard);
+        widgets.add(this::segmentNoteRow);
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
         HiOreHost.mount(this, sceneModel(widgets));
+    }
+
+    /**
+     * HiOre 的 {@link OreSegmentedControl} 没有 onChanged 回调，这里每 tick 轮询一次选中项
+     * （点中即生效，最迟下一 tick 应用）；只在值变化时写盘/清缓存，不会每 tick 重复触发。
+     */
+    @Override
+    public void tick() {
+        super.tick();
+        if (this.segmentControl == null) {
+            return;
+        }
+        int selected = this.segmentControl.selected();
+        if (selected == this.segmentIndex) {
+            return;
+        }
+        this.segmentIndex = selected;
+        RenderSettings.setSegments(RenderSettings.SEGMENT_OPTIONS[selected]);
+        if (this.segmentNote != null) {
+            this.segmentNote.setText(new LiteralText(segmentNoteText()));
+        }
     }
 
     /** 面板标题行：「灯光设置」。 */
@@ -97,6 +131,60 @@ public final class ClientRenderPanelScreen extends Screen {
         OreBox row = row(context, CONTENT_W, HEADING_H);
         row.addChild(label(context, "客户端渲染", TypeRole.HEADING, CONTENT_W));
         return row;
+    }
+
+    /** 分区标题行：「探照灯」。 */
+    private OreBox beamHeadingRow(ComponentContext context) {
+        OreBox row = row(context, CONTENT_W, HEADING_H);
+        row.addChild(label(context, "探照灯", TypeRole.HEADING, CONTENT_W));
+        return row;
+    }
+
+    /** 卡片里一行：左「光束精度」+ 右侧六档分段控件（16/24/32/48/64/128）。 */
+    private OreSurface segmentCard(ComponentContext context) {
+        OreSurface card = new OreSurface(context, SurfaceVariant.CARD);
+        card.style().width(CONTENT_W).height(CARD_H);
+        OreBox row = row(context, CONTENT_W - 2 * CARD_PADDING, ROW_H);
+        row.addChild(label(context, "光束精度", TypeRole.BODY, SEGMENT_LABEL_W));
+        List<IText> labels = new ArrayList<>();
+        for (int option : RenderSettings.SEGMENT_OPTIONS) {
+            labels.add(new LiteralText(Integer.toString(option)));
+        }
+        OreSegmentedControl control = new OreSegmentedControl(context, Orientation.HORIZONTAL, labels);
+        control.style().width(SEGMENT_CONTROL_W).height(ROW_H);
+        this.segmentIndex = segmentIndexOf(RenderSettings.segments());
+        control.select(this.segmentIndex);
+        this.segmentControl = control;
+        row.addChild(control);
+        card.addChild(row);
+        return card;
+    }
+
+    /** 光束精度下方的动态小字：当前段数 + 含义。 */
+    private OreBox segmentNoteRow(ComponentContext context) {
+        OreBox row = new OreBox(context);
+        row.style().width(CONTENT_W).height(NOTE_H)
+                .direction(dev.hiore.layout.LayoutStyle.Direction.ROW)
+                .alignItems(dev.hiore.layout.LayoutStyle.Align.CENTER);
+        OreLabel label = label(context, segmentNoteText(), TypeRole.LABEL, CONTENT_W);
+        this.segmentNote = label;
+        row.addChild(label);
+        return row;
+    }
+
+    private static String segmentNoteText() {
+        int segments = RenderSettings.segments();
+        return segments + " 段 = " + segments + " 条遮挡射线；越高越细，越吃 CPU";
+    }
+
+    private static int segmentIndexOf(int value) {
+        int[] options = RenderSettings.SEGMENT_OPTIONS;
+        for (int i = 0; i < options.length; i++) {
+            if (options[i] == value) {
+                return i;
+            }
+        }
+        return 2;
     }
 
     /** 卡片里一行两个拨动开关：PAPI灯 | 探照灯（开关在各自格子的右侧，两格并排）。 */

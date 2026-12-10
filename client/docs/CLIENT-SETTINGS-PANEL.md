@@ -1,8 +1,8 @@
 # 客户端渲染面板（L 键，HiOre）
 
-> 本文是 `client/` 里“L 键打开的客户端渲染面板”的实现契约：入口、按键、面板内容、开关语义、
+> 本文是 `client/` 里“L 键打开的客户端渲染面板”的实现契约：入口、按键、面板内容、开关/精度语义、
 > 持久化与复用方式。与 25 号探照灯的右键面板（`SEARCHLIGHT-PANEL.md`）是**两个独立入口**：
-> 右键面板管“点中的那盏灯”，本面板管**本机全局渲染开关**。
+> 右键面板管“点中的那盏灯”，本面板管**本机全局渲染设置**。
 
 ## 1. 入口与按键
 
@@ -41,27 +41,43 @@
 │ PAPI灯            [开关]   探照灯          [开关] │  ← OreSurface(CARD)，两个半格并排
 └──────────────────────────────────────────────────┘
 关 = 未启用模组的效果（仅影响本机）   ← 小字注释（TypeRole.LABEL）
-[ 完成 ]                              ← PRIMARY，满内容宽，onClose()
+探照灯                        ← 分区标题（TypeRole.HEADING）
+┌──────────────────────────────────────────────────┐
+│ 光束精度    [16][24][32][48][64][128]            │  ← OreSegmentedControl，六档
+└──────────────────────────────────────────────────┘
+32 段 = 32 条遮挡射线；越高越细，越吃 CPU   ← 动态小字注释
+[ 完成 ]                      ← PRIMARY，满内容宽，onClose()
 ```
 
-**尺寸**：`320×142`。HiOre 公开构造器只接受 `SizeToken` 高度，这里照 `SearchlightPanelScreen`
+**尺寸**：`320×224`。HiOre 公开构造器只接受 `SizeToken` 高度，这里照 `SearchlightPanelScreen`
 的写法反射包私有 `SceneModel(float,float,OreTheme,Space,Space,List)`，失败回退 `320×200`。
 padding = `Space.SM`(8)、行距 = `Space.XS`(4)。
 
 **网格**：内容宽 `304`；卡片内边距 = `OreSurface` 固定的 `Space.MD`(12)，卡片内容宽 `280`；
-两个半格各 `(280-8)/2 = 136`，格内左标签 + 右开关（`justifyContent(SPACE_BETWEEN)`）。
+开关卡片里两个半格各 `(280-8)/2 = 136`，格内左标签 + 右开关（`justifyContent(SPACE_BETWEEN)`）。
 开关宽显式 `28`（`SizeToken.TAB_HEIGHT_LG`）——`OreToggle` 按 28 居中绘制，控件更宽会内缩。
+光束精度行：左标签 `88` + 右侧分段控件 `188`（六段各约 31，`OreSegmentedControl` 自带 `select(int)`）。
 
-**加新菜单**：在 `init()` 的 widgets 列表里加“分区标题行 + 卡片行”（`headingRow` / `toggleCard`
-就是模板），再按需加 `PANEL_H`（每行高度 + `Space.XS`）。不要用 `SceneBuilder` 的 `row()` 放按钮
-（宽度会塌成 0，见 `SEARCHLIGHT-PANEL.md` §3）。
+**加新菜单**：在 `init()` 的 widgets 列表里加“分区标题行 + 卡片行”（`headingRow` / `toggleCard` /
+`beamHeadingRow` / `segmentCard` 就是模板），再按需加 `PANEL_H`（每行高度 + `Space.XS`）。不要用
+`SceneBuilder` 的 `row()` 放按钮（宽度会塌成 0，见 `SEARCHLIGHT-PANEL.md` §3）。
 
 ## 3. 开关语义（关 = 没装模组的效果）
 
 | 开关 | 开（默认） | 关 |
 | :--- | :--- | :--- |
 | **PAPI灯** | `PapiDisplayMixin` 每帧按本地玩家视线改灯头 `white/red_concrete`（多人各自正确） | mixin 直接返回，灯头保持服务端同步的红/白 = 数据包“最近玩家”兜底，也就是没装模组的玩家看到的效果 |
-| **探照灯** | 画 3 层锥形光束 + 32 扇区方块遮挡/玻璃透光染色 + 扩展剔除盒 | `SearchlightCone.submit` 不画、`cullingBox` 不扩、`BeamOcclusion.tick` 不算；只剩灯体（没装模组的样子）。右键面板与每灯射程/张角配置保留，重新打开开关后按原配置显示 |
+| **探照灯** | 画 3 层锥形光束 + N 扇区方块遮挡/玻璃透光染色 + 扩展剔除盒（N = 光束精度） | `SearchlightCone.submit` 不画、`cullingBox` 不扩、`BeamOcclusion.tick` 不算；只剩灯体（没装模组的样子）。右键面板与每灯射程/张角配置保留，重新打开开关后按原配置显示 |
+
+### 光束精度（探照灯，26.12.14）
+
+| 项 | 说明 |
+| :--- | :--- |
+| 六档 | **16 / 24 / 32 / 48 / 64 / 128 段**（默认 32）；同时是**锥面圆周分段数**与**遮挡射线数**，两者必须一致 |
+| 含义 | 段数越高，墙边/建筑边缘的截断越细；代价是每盏灯每 4 tick 的 `ClientLevel.clip` 射线数和锥面三角形数线性增加 |
+| 实现 | `RenderSettings.segments()`；`SearchlightCone.radials()` / `emitCone` 与 `BeamOcclusion.cast` 都读它；`setSegments()` 会 `BeamOcclusion.reset()` 清缓存，下一轮（≤0.2s）按新段数重算 |
+| UI | `OreSegmentedControl`（HiOre 没有 onChanged 回调）→ 屏幕 `tick()` 每 tick 轮询 `selected()`，变化才写盘/清缓存 |
+| 默认 | 32（约 11.25°/段；45° 锥、200 格射程时远端弦长约 16 格，柔光下够用；128 段约 4 格） |
 
 实现门控点：
 
@@ -75,18 +91,21 @@ padding = `Space.SM`(8)、行距 = `Space.XS`(4)。
 - 格式：每行 `key=value`，`false` 才关；`#` 开头是注释：
 
   ```text
-  # mcoo_lights 客户端渲染开关（L 键面板）：false = 与未安装模组的效果一致
+  # mcoo_lights 客户端渲染设置（L 键面板）：false = 与未安装模组的效果一致
   papi=true
   searchlight=true
+  segments=32
   ```
 
-- 启动时 `RenderSettings.load()` 读回（缺文件/坏行/缺项一律默认 `true`），日志打印
-  `客户端渲染开关已读取：PAPI=… 探照灯=…`；拨动开关立即写文件，下一帧生效。
-- 纯客户端，不同步给服务器/其他玩家；删掉文件等于恢复全开。
+- 启动时 `RenderSettings.load()` 读回（缺文件/坏行/缺项一律默认：全开 / 32 段；`segments` 只接受六档），
+  日志打印 `客户端渲染设置已读取：PAPI=… 探照灯=… 光束精度=… 段`；开关/精度变化立即写文件，下一帧生效。
+- 纯客户端，不同步给服务器/其他玩家；删掉文件等于恢复全开 + 32 段。
+- **探照灯射程/张角不在这里**：它们在右键面板里按**每盏灯**存 `config/mcoo_lights_beam.txt`
+  （默认射程 100、上限 200，见 `SEARCHLIGHT-PANEL.md`）。
 
 ## 5. 验证
 
-实机（测试服 25566，客户端 26.12.13 + HiOre 26.52.60）见
-`../../docs/evidence/2026-12-10-client-render-panel.md`：L 开面板、两个开关独立、PAPI 冻结对照
-（服务端全红时客户端仍 2 白 2 红 → 关掉后全红）、探照灯同机位有/无光柱、改键界面出现
-`Mcoo Lights / 打开客户端渲染面板 = L`、`options.txt` 落键、重启后面板读回关闭状态、右键探照灯面板保留。
+实机（测试服 25566，客户端 26.12.14 + HiOre 26.52.60）见
+`../../docs/evidence/2026-12-10-client-render-panel.md`（L 开面板、开关 A/B、改键/持久化/右键面板保留）与
+`../../docs/evidence/2026-12-10-client-beam-segments-range.md`（光束精度 16/32/128 切换、默认射程 100、
+滑块最大 200、128 段 × 200 格耗时）。

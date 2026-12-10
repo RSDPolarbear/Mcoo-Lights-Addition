@@ -51,7 +51,8 @@ import org.joml.Vector3fc;
  *
  * <p>几何：每层是一个"灯口顶点 → 射程处圆周"的锥面，顶点 alpha 高、圆周 alpha 0，
  * 多层嵌套出"中心亮、边缘淡"的体积感；用 QUADS 的退化四边形提交三角形。
- * 圆周 32 段的每一段各自有可画长度（由 {@link BeamOcclusion} 做方块遮挡裁剪，见该类），
+ * 圆周每段的长度各自可裁剪（由 {@link BeamOcclusion} 做方块遮挡裁剪，见该类），
+ * 段数由 L 键面板「探照灯 → 光束精度」决定（{@link RenderSettings#SEGMENT_OPTIONS}，默认 32）：
  * 没有遮挡数据时每段都走满射程；穿过玻璃的扇区还会按玻璃交界面切成几段、后段乘上玻璃的染色。</p>
  *
  * <p>识别只用客户端同步数据：灯罩 = 黄混凝土 + scale ≈ (0.3125, 0.3125, 0.0625)，
@@ -70,10 +71,13 @@ public final class SearchlightCone {
     public static final int ON_BLOCK_LIGHT = 10;
 
     /**
-     * 锥面圆周分段数（32 段 = 每 11.25°）。{@link BeamOcclusion} 的射线采样与这里共用同一组
-     * {@link #radials}，保证方块遮挡的裁剪点正好落在画出来的锥面上。
+     * 锥面圆周分段数 = 遮挡射线数。**运行时可变**（L 键面板「探照灯 → 光束精度」，六档
+     * {@link RenderSettings#SEGMENT_OPTIONS}，默认 32）：渲染和射线都读这个值，必须一致，
+     * 否则裁剪点对不上画出来的扇区。
      */
-    static final int SEGMENTS = 32;
+    public static int segments() {
+        return RenderSettings.segments();
+    }
     private static final float BEAM_START = -0.50f;
 
     /** 某盏灯的射程/张角；没配过就是默认值（每灯存储见 {@link BeamConfigStore}）。 */
@@ -81,7 +85,7 @@ public final class SearchlightCone {
         return BeamConfigStore.get(lampPos);
     }
 
-    /** 面板调参：射程 10..100 格（无极）、张角 5..80°（面板给 15/30/45/60 四档），按灯存。 */
+    /** 面板调参：射程 10..200 格（无极）、张角 5..80°（面板给 15/30/45/60 四档），按灯存。 */
     public static void setConfig(BlockPos lampPos, float range, float angleDeg) {
         BeamConfigStore.set(lampPos, range, angleDeg);
     }
@@ -103,19 +107,20 @@ public final class SearchlightCone {
     }
 
     /**
-     * 锥面圆周的 {@link #SEGMENTS} 个径向单位向量（{@code radial[i] = side·cosθ + side2·sinθ}）。
+     * 锥面圆周的 {@link #segments()} 个径向单位向量（{@code radial[i] = side·cosθ + side2·sinθ}）。
      *
      * <p>渲染的 rim 和 {@link BeamOcclusion} 的射线方向用的是**同一组**径向，所以每条射线都精确
-     * 落在画出来的锥面母线上：改了这里的角度起点/旋转方向，遮挡会跟着对齐，不用两边各改一遍。</p>
+     * 落在画出来的锥面母线上：改了段数/角度起点/旋转方向，遮挡会跟着对齐，不用两边各改一遍。</p>
      */
     static Vector3f[] radials(Vector3f direction) {
+        int segments = segments();
         Vector3f axis = new Vector3f(direction).normalize();
         Vector3f up = Math.abs(axis.y) > 0.9f ? new Vector3f(1.0f, 0.0f, 0.0f) : new Vector3f(0.0f, 1.0f, 0.0f);
         Vector3f side = new Vector3f(axis).cross(up).normalize();
         Vector3f side2 = new Vector3f(axis).cross(side).normalize();
-        Vector3f[] radials = new Vector3f[SEGMENTS];
-        for (int i = 0; i < SEGMENTS; i++) {
-            double angle = Math.PI * 2.0 * i / SEGMENTS;
+        Vector3f[] radials = new Vector3f[segments];
+        for (int i = 0; i < segments; i++) {
+            double angle = Math.PI * 2.0 * i / segments;
             radials[i] = new Vector3f(side).mul((float) Math.cos(angle))
                     .fma((float) Math.sin(angle), side2);
         }
@@ -345,17 +350,18 @@ public final class SearchlightCone {
     private static void emitCone(PoseStack.Pose pose, VertexConsumer consumer, BeamState beam) {
         Vector3f direction = new Vector3f(beam.direction());
         BeamConfigStore.BeamConfig config = configFor(beam.pos());
-        // 方块遮挡 + 玻璃透光/染色：32 个扇区的裁剪结果，由 BeamOcclusion 每 4 tick 算一次；
+        // 方块遮挡 + 玻璃透光/染色：N 个扇区的裁剪结果，由 BeamOcclusion 每 4 tick 算一次；
         // null = 满射程的白色光柱（26.26.0 的老行为）。
         BeamOcclusion.Sector[] sectors = BeamOcclusion.sectorsFor(beam.pos(), config);
         Vector3f[] radials = radials(direction);
+        int segments = radials.length;
         float range = config.range();
         float tanHalf = (float) Math.tan(Math.toRadians(config.angleDeg() * 0.5f));
 
         for (float[] layer : LAYERS) {
             float layerFactor = layer[0];
             float apexAlpha = Math.min(1.0f, layer[1] * ALPHA_SCALE);
-            for (int i = 0; i < SEGMENTS; i++) {
+            for (int i = 0; i < segments; i++) {
                 BeamOcclusion.Sector sector = sectors == null ? null : sectors[i];
                 float cut = sector == null ? range : sector.length();
                 if (cut <= BEAM_START) {
@@ -365,7 +371,7 @@ public final class SearchlightCone {
                 float[] crossings = sector == null ? NO_CROSSINGS : sector.crossings();
                 int[] colors = sector == null ? WHITE_ONLY : sector.colors();
                 Vector3f right = radials[i];
-                Vector3f left = radials[(i + SEGMENTS - 1) % SEGMENTS];
+                Vector3f left = radials[(i + segments - 1) % segments];
                 float t0 = BEAM_START;
                 for (int k = 0; k < colors.length; k++) {
                     float t1 = k < crossings.length ? crossings[k] : cut;

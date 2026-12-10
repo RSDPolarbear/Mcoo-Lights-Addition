@@ -6,6 +6,8 @@
 > 26.26.0：射程/张角改成**按灯存客户端配置**，并加了**残留条目清理**（见 §2.1）。
 > 客户端 26.12.11：光柱**被方块截断**（CPU 射线裁剪，见 §2.3）。
 > 客户端 26.12.12：玻璃/玻璃板**透光**、染色玻璃给光柱**染色**（遮光玻璃仍挡，见 §2.3）。
+> 客户端 26.12.14：**光束精度六档 16/24/32/48/64/128**（L 面板「探照灯」）；默认射程 **100**、上限 **200**
+> （每灯配置，见 §2.1）；遮挡计算范围随射程上限扩到 **208 格**。
 
 ## 1. 数据包提供什么
 
@@ -47,11 +49,11 @@
 | bind group / 顶点格式 | `BindGroupLayouts.MATRICES_PROJECTION` / `DefaultVertexFormat.POSITION_COLOR`（只写 Position + Color） |
 | 混合 / 深度 | `BlendFunction.TRANSLUCENT`；`DepthStencilState(GREATER_THAN_OR_EQUAL, false)`（**26.2 是 reverse-Z**，写成 `LESS_THAN_OR_EQUAL` 会整条不可见） |
 | 回退 | 管线/登记/创建任一步失败 → `RenderTypes.entityTranslucent(textures/particle/flash.png)`（有雾有光照，发灰） |
-| 几何 | 顶点在灯罩内 `BEAM_START = −0.5` 格，向配置的射程（默认 50 格）处张开 |
+| 几何 | 顶点在灯罩内 `BEAM_START = −0.5` 格，向配置的射程（默认 100 格，可调 10..200）处张开 |
 | 层 | 3 层锥面：半径系数 `1.00 / 0.88 / 0.74` |
 | alpha | 灯口 `0.10 / 0.11 / 0.12`，圆周 `0`（中心亮、边缘透明） |
 | 颜色 | 纯白 `(1, 1, 1)`（无光照调制，比 entityTranslucent 更白） |
-| 拓扑 | 每段 4 顶点（退化四边形 → 一个三角形），沿 32 段圆周 |
+| 拓扑 | 每段 4 顶点（退化四边形 → 一个三角形），沿 **N 段**圆周（N = 光束精度，默认 32，六档 16..128） |
 
 自建管线必须在客户端 init 里用 `RenderPipelinesInvoker`（`@Invoker("register")`）登记进
 `RenderPipelines.PIPELINES_BY_LOCATION`；`ShaderManager` 只给登记过的管线编译 program，
@@ -63,9 +65,11 @@
 
 ### 2.1 每灯射程/张角（客户端配置）与残留清理
 
-射程 10..100 格（无极，默认 **50**）、张角 15/30/45/60°（外锥全角，默认 **45°**）在 HiOre 面板里调，
+射程 10..200 格（无极，默认 **100**）、张角 15/30/45/60°（外锥全角，默认 **45°**）在 HiOre 面板里调，
 **按每盏灯的方块坐标**存在客户端 `config/mcoo_lights_beam.txt`（每行 `x y z 射程 张角`，
 按坐标排序、坏行跳过）。只影响本机渲染，不同步给别人，也不写进灯。
+**旧存档/旧配置不迁移**：文件里已显式写着的射程（例如之前手调的 50）保持原值；只有"没配过"的灯
+按新默认 100 算。
 
 存储与清理在 `BeamConfigStore`：
 
@@ -108,7 +112,7 @@ tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TA
 
 ### 2.3 方块遮挡 + 玻璃透光/染色（客户端 26.12.12）
 
-**问题**：深度测试只保证"不画在墙里"，锥面仍会沿射程延伸（默认 50 格），墙后/侧面看就是"穿墙"。
+**问题**：深度测试只保证"不画在墙里"，锥面仍会沿射程延伸（默认 100 格），墙后/侧面看就是"穿墙"。
 **做法**：沿锥面射线找第一个**挡住光**的方块，逐扇区缩短锥面；可透光玻璃不算挡，穿过时记下染色
 （纯客户端，服务器零开销）。
 
@@ -117,23 +121,23 @@ tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TA
 | 项 | 值 |
 | :--- | :--- |
 | 更新 | `MinecraftTickMixin` → `BeamOcclusion.tick`，每 **4 tick（0.2s）** |
-| 范围 | 玩家 **96 格**内、开着（`brightness >= 10`）的灯 |
-| 采样 | 沿锥面圆周 **32 个方向**（与渲染共用 `SearchlightCone#radials`）；从灯口世界坐标 `ClientLevel.clip(ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty())` |
+| 范围 | 玩家 **208 格**内、开着（`brightness >= 10`）的灯（`MAX_RANGE 200 + 8`，覆盖最大射程） |
+| 采样 | 沿锥面圆周 **N 个方向**（N = `SearchlightCone.segments()` = L 面板「光束精度」，默认 32，六档 16/24/32/48/64/128；与渲染共用 `SearchlightCone#radials`）；从灯口世界坐标 `ClientLevel.clip(ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty())` |
 | 透光玻璃 | `minecraft:glass` / `*_stained_glass` / `glass_pane` / `*_stained_glass_pane`（**命名空间 `minecraft`**）：命中后记交点、从该方块外继续 clip；**`tinted_glass`（遮光玻璃）不算，照常挡住** |
 | 染色 | 染色玻璃按 `DyeColor#getTextureDiffuseColor` 取色、拉满亮度（最大通道 = 255）后 RGB 相乘；多层玻璃颜色相乘 |
 | 长度 | 穿过所有透光玻璃后第一个不透光方块的距离 × `(方向·轴)`，钳在 `[0, 射程]`；没命中 = 射程 |
-| 缓存 | `pos → Sector[32]`（轴向长度 + 玻璃交界面 + 每段颜色，`ConcurrentHashMap`，发布后只读）；射程/张角变了就作废，灯灭/离开 96 格删条目 |
+| 缓存 | `pos → Sector[N]`（轴向长度 + 玻璃交界面 + 每段颜色，`ConcurrentHashMap`，发布后只读）；射程/张角/段数变了就作废，灯灭/离开 208 格删条目 |
 | 画 | 每个扇区按交界面切成几段：玻璃前白色、过后乘玻璃颜色；`rim = origin + axis*t + radial*tan(半角)*(t+0.5)`，三层共用同一组分段；没有遮挡数据时与 26.26.0 几何完全一致 |
 | 区块 | 只算 `level.isLoaded` 的灯；客户端空区块读作空气，**不加载区块** |
-| 调试 | `-Dmcoo.searchlight.occlusion=false` 关闭遮挡与玻璃透光（A/B） |
+| 调试 | `-Dmcoo.searchlight.occlusion=false` 关闭遮挡与玻璃透光（A/B）；`-Dmcoo.searchlight.occlusion.debug=true` 每次重算打一条耗时日志 |
 
 限制：
 1. `Block.COLLIDER` + `Fluid.NONE` 只认**方块碰撞箱**：液体（水/岩浆，含流动）完全不参与、直接穿过；草丛/花等无碰撞的不挡；**玻璃按上面的白名单透光**，其它有碰撞的方块（树叶/栅栏/石头）照常挡；
 2. 玻璃板是薄碰撞箱：斜着擦过板边、没真正与板面相交的射线不算穿过（光从板边绕过去），只有打在板上才染色；
-3. 只采样本外围 32 条射线，锥体内部不开洞，细柱子只挡它所在的扇区；
+3. 只采样本外围 N 条射线（默认 32；N 越小越省 CPU，但墙边截断越粗），锥体内部不开洞，细柱子只挡它所在的扇区；
 4. 射线从灯口出发，与渲染半径公式相差 `tan(半角)×0.5` 格（默认约 0.2 格）；
-5. 墙面变化最多滞后 0.2s；射程/张角刚改完的 0~0.2s 按新参数满射程画；
-6. 96 格外的灯不裁剪（保持满射程，避免远处闪烁）。
+5. 墙面变化最多滞后 0.2s；射程/张角/段数刚改完的 0~0.2s 按新参数满射程画；
+6. 208 格外的灯不裁剪（保持满射程）；208 格内灯多时射线/扫描成本随之上升，当前每 4 tick 一次性重算。
 
 实机证据：`../../docs/evidence/2026-12-10-searchlight-beam-occlusion.md`（同机位开/关墙、
 侧面石板对比、光影开/关、服务端 `tick query` 6.1ms）；
@@ -152,11 +156,11 @@ tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TA
 | :--- | :--- |
 | 灯罩尺寸 / 方块 | `LENS_SCALE_*` 与 `Blocks.CONCRETE.yellow()` |
 | 开/关亮度档 | `ON_BLOCK_LIGHT` |
-| 光束长度 / 张角 / 浓度 | `BeamConfigStore.DEFAULT_RANGE` / `DEFAULT_ANGLE`（默认 50 格 / 45°）与 `LAYERS` |
+| 光束长度 / 张角 / 浓度 | `BeamConfigStore.DEFAULT_RANGE`（默认 100，范围 10..200）/ `DEFAULT_ANGLE`（45°）与 `LAYERS` |
 | 灯面方向语义（局部 −Z） | 不改；若改朝向约定必须同步 |
 | 配置清理语义（面板校验 / 3 秒扫描 / 连续 2 次） | `BeamConfigStore` 的 `SCAN_INTERVAL_TICKS` / `SCAN_RADIUS` / `MISS_THRESHOLD` |
 | 俯仰 7 档（26.26.0） | **不用同步**：俯仰只是灯罩 `left_rotation` 变了，光束方向/剔除盒都从 `transformation` 现算 |
-| 方块遮挡语义（26.12.11） | `BeamOcclusion` 的 `UPDATE_INTERVAL_TICKS`（4）/ `LAMP_RADIUS`（96）/ 采样方向数（= `SearchlightCone.SEGMENTS` 32）；数据包侧**没有对应逻辑**，纯客户端 |
+| 方块遮挡语义（26.12.11 / 26.12.14） | `BeamOcclusion` 的 `UPDATE_INTERVAL_TICKS`（4）/ `LAMP_RADIUS`（208 = 最大射程 200 + 8）/ 采样方向数（= `SearchlightCone.segments()`，六档 16..128，默认 32）；数据包侧**没有对应逻辑**，纯客户端 |
 | 玻璃透光/染色（26.12.12） | `BeamOcclusion` 的玻璃白名单（`glass` / `*_stained_glass` / `glass_pane` / `*_stained_glass_pane`，排除 `tinted_glass`）与染色算法（`DyeColor#getTextureDiffuseColor` + 拉满亮度 + RGB 相乘）；数据包侧同样没有逻辑 |
 
 ## 5. 已决实验（2026-12-09）
@@ -166,6 +170,7 @@ tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TA
 **① 26.2 是 reverse-Z（深度比较必须 `GREATER_THAN_OR_EQUAL`）；② 自建管线不登记就没有 program，画不出来。**
 证据：`../../docs/evidence/2026-12-09-searchlight-custom-pipeline.md`。
 
-> **面板可调（26.26.0）**：射程/张角走 `SearchlightCone.configFor(BlockPos)` / `setConfig(BlockPos, range, angleDeg)`，
-> 实际存储在 `BeamConfigStore`（见 §2.1）；远端半径 = `tan(半角) × (射程 + 0.5)`。这两个是**纯客户端观感参数**，
-> 只影响本机渲染，不写进灯、不同步给别人。
+> **面板可调（26.26.0 / 26.12.14）**：射程/张角走 `SearchlightCone.configFor(BlockPos)` / `setConfig(BlockPos, range, angleDeg)`，
+> 实际存储在 `BeamConfigStore`（见 §2.1）；远端半径 = `tan(半角) × (射程 + 0.5)`。光束精度走
+> `RenderSettings.setSegments(...)`（六档 16/24/32/48/64/128，L 键面板「探照灯」），会同时改渲染分段和
+> 遮挡射线数并清空 `BeamOcclusion` 缓存。这些是**纯客户端观感参数**，只影响本机渲染，不写进灯、不同步给别人。

@@ -61,7 +61,7 @@ public final class SearchlightPanelScreen extends Screen {
     /** 张角四档（外锥全角，度）。 */
     private static final float[] CONE_ANGLES = {15f, 30f, 45f, 60f};
     private static final float RANGE_MIN = 10f;
-    private static final float RANGE_MAX = 100f;
+    private static final float RANGE_MAX = 200f;
 
     /** 面板尺寸：左右/上下留白 SM(8)，行距 XS(4)。 */
     private static final float PANEL_W = 320f;
@@ -89,7 +89,7 @@ public final class SearchlightPanelScreen extends Screen {
     private boolean lampOn = true;
     private int tiltIndex = 3;
     private int coneIndex = 0;
-    private int rangeBlocks = 50;
+    private int rangeBlocks = 100;
     private OreLabel statusLabel;
     private OreLabel rangeLabel;
     private OreLabel coneLabel;
@@ -112,7 +112,7 @@ public final class SearchlightPanelScreen extends Screen {
         widgets.add(this::rotateRow);
         widgets.add(this::tiltRow);
         widgets.add(this::rangeRow);
-        widgets.add(context -> noteRow(context, "默认射程 50 格，此调整仅客户端可见。"));
+        widgets.add(context -> noteRow(context, "默认射程 100 格，此调整仅客户端可见。"));
         widgets.add(this::coneRow);
         widgets.add(context -> noteRow(context, "默认张角 45°，此调整仅客户端可见。"));
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
@@ -196,7 +196,7 @@ public final class SearchlightPanelScreen extends Screen {
         return row;
     }
 
-    /** 「射程：50 格」标签 + 滑条（10..100 格，无极）。 */
+    /** 「射程：100 格」标签 + 滑条（10..200 格，无极）。 */
     private OreBox rangeRow(ComponentContext context) {
         OreBox row = row(context);
         BeamConfigStore.BeamConfig config = SearchlightCone.configFor(this.lampPos);

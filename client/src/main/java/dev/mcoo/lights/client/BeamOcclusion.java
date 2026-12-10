@@ -27,14 +27,15 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * 探照灯光柱的**方块遮挡 + 玻璃透光/染色**（客户端 26.12.12，D52）。
  *
- * <p>问题：{@link SearchlightCone} 画的是固定射程（默认 50 格）的锥面，深度测试只保证"不画在墙里"，
+ * <p>问题：{@link SearchlightCone} 画的是固定射程（默认 100 格）的锥面，深度测试只保证"不画在墙里"，
  * 锥面会在墙后继续延伸满射程，从墙后/侧面看就像"穿墙"。这里把锥面在**第一个挡住光的方块处**切断。</p>
  *
  * <p>算法（每盏灯、每 {@value #UPDATE_INTERVAL_TICKS} tick = 0.2s）：</p>
  * <ol>
  *   <li>取玩家 {@value #LAMP_RADIUS} 格内、开着（{@code brightness >= 10}）的探照灯灯罩；</li>
- *   <li>沿锥面圆周 {@link SearchlightCone#SEGMENTS} 个方向（与渲染锥面共用
- *       {@link SearchlightCone#radials}，所以裁剪点正好落在画出来的锥面上）从灯口做
+ *   <li>沿锥面圆周 N 个方向（N = {@link SearchlightCone#segments() 光束精度}，默认 32，六档
+ *       16/24/32/48/64/128；与渲染锥面共用 {@link SearchlightCone#radials}，所以裁剪点正好落在
+ *       画出来的锥面上）从灯口做
  *       {@code ClientLevel.clip(ClipContext.Block.COLLIDER, Fluid.NONE)}；</li>
  *   <li>命中的方块如果是**可透光玻璃**（玻璃 / 染色玻璃 / 玻璃板 / 染色玻璃板，见
  *       {@link #isTransmissiveGlass}），记录交点的轴向长度与染色，从该方块外继续 clip；
@@ -50,7 +51,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * {@code getBlockState} 对未加载区块返回空区块（空气），不会触发加载，所以射线进未加载区
  * 就是"没打到"，该扇区保持满射程——不闪、不卡。</p>
  *
- * <p><b>纯客户端</b>：不发网络包、不加数据包逻辑、服务器零开销。玩家离开 96 格或灯灭后条目会被
+ * <p><b>纯客户端</b>：不发网络包、不加数据包逻辑、服务器零开销。玩家离开 208 格或灯灭后条目会被
  * 清掉（下次靠近/开灯在 0.2s 内重算）；射程/张角在面板改过但还没重算时 {@link #sectorsFor} 返回
  * {@code null}，光柱按新参数满射程画（最多 0.2s）。</p>
  *
@@ -65,8 +66,8 @@ public final class BeamOcclusion {
     private static final double GLASS_PROGRESS = 1.0E-4;
     /** 更新间隔：4 tick = 0.2s。墙面变化最多滞后这么久。 */
     private static final int UPDATE_INTERVAL_TICKS = 4;
-    /** 只算玩家周围这么多格内的灯（更远的灯保持满射程：视觉上本来就看不清，也不为它花 CPU）。 */
-    private static final double LAMP_RADIUS = 96.0;
+    /** 只算玩家周围这么多格内的灯（远端灯不花 CPU；要覆盖 200 格最大射程，取 MAX_RANGE + 余量）。 */
+    private static final double LAMP_RADIUS = BeamConfigStore.MAX_RANGE + 8.0;
     /** 射程/张角比较容差：面板写的是 float，没改过时应当完全相等。 */
     private static final float CONFIG_EPSILON = 1.0E-3f;
     /** 方向与轴向的夹角余弦下限；低于它说明方向退化（数学上不会发生）。 */
@@ -75,8 +76,11 @@ public final class BeamOcclusion {
     /** 开发开关：-Dmcoo.searchlight.occlusion=false 关闭遮挡与玻璃透光（A/B 对比用）。 */
     private static final boolean ENABLED =
             !"false".equalsIgnoreCase(System.getProperty("mcoo.searchlight.occlusion", "true"));
+    /** 开发开关：-Dmcoo.searchlight.occlusion.debug=true 每次重算打一条耗时日志（调段数/射程时用）。 */
+    private static final boolean DEBUG_TIMING =
+            Boolean.getBoolean("mcoo.searchlight.occlusion.debug");
 
-    /** 每盏灯（方块坐标）一份 32 个扇区的裁剪结果；渲染线程并发读。 */
+    /** 每盏灯（方块坐标）一份 N 个扇区的裁剪结果；渲染线程并发读。 */
     private static final Map<Long, Entry> CACHE = new ConcurrentHashMap<>();
 
     private static int tickCounter;
@@ -88,8 +92,9 @@ public final class BeamOcclusion {
     }
 
     /**
-     * 渲染线程读：这盏灯当前 32 个扇区的裁剪结果（轴向长度 + 玻璃交界面 + 每段颜色）。
-     * 没有缓存、或缓存的射程/张角与当前配置不符时返回 {@code null}（= 满射程的白色光柱）。
+     * 渲染线程读：这盏灯当前 N 个扇区的裁剪结果（轴向长度 + 玻璃交界面 + 每段颜色）。
+     * 没有缓存、缓存的射程/张角与当前配置不符、或缓存的段数与当前光束精度不符时返回
+     * {@code null}（= 满射程的白色光柱）。
      *
      * <p>返回的数组只读：发布后不再修改，所以渲染线程可以安全地共享。</p>
      */
@@ -101,11 +106,17 @@ public final class BeamOcclusion {
         if (entry == null) {
             return null;
         }
-        if (Math.abs(entry.range() - config.range()) > CONFIG_EPSILON
+        if (entry.segments() != SearchlightCone.segments()
+                || Math.abs(entry.range() - config.range()) > CONFIG_EPSILON
                 || Math.abs(entry.angleDeg() - config.angleDeg()) > CONFIG_EPSILON) {
             return null;
         }
         return entry.sectors();
+    }
+
+    /** 光束精度/开关变化时调用：清空缓存，下一轮按新段数重算（渲染侧最多 0.2s 满射程）。 */
+    public static void reset() {
+        CACHE.clear();
     }
 
     /** 客户端每 tick 调用（由 {@code MinecraftTickMixin} 注入），内部按 4 tick 节流。 */
@@ -150,6 +161,8 @@ public final class BeamOcclusion {
     }
 
     private static void update(ClientLevel level, LocalPlayer player) {
+        long started = System.nanoTime();
+        int segments = SearchlightCone.segments();
         List<Display.BlockDisplay> displays = level.getEntitiesOfClass(Display.BlockDisplay.class,
                 new AABB(player.blockPosition()).inflate(LAMP_RADIUS));
         Set<Long> nearby = new HashSet<>();
@@ -167,7 +180,8 @@ public final class BeamOcclusion {
                 long key = pos.asLong();
                 nearby.add(key);
                 BeamConfigStore.BeamConfig config = SearchlightCone.configFor(pos);
-                CACHE.put(key, new Entry(cast(level, display, beam, config), config.range(), config.angleDeg()));
+                CACHE.put(key, new Entry(cast(level, display, beam, config, segments),
+                        config.range(), config.angleDeg(), segments));
             } catch (Throwable throwable) {
                 // 单盏灯读失败（实体同步中断等）不能影响其它灯，也不能让旧条目被误删。
             }
@@ -181,13 +195,19 @@ public final class BeamOcclusion {
         if (!announced && !nearby.isEmpty()) {
             announced = true;
             McooLightsClient.LOGGER.info("探照灯光柱方块遮挡已启用：{} 格内每盏灯每 {} tick 做 {} 条射线裁剪（玻璃透光/染色）",
-                    (int) LAMP_RADIUS, UPDATE_INTERVAL_TICKS, SearchlightCone.SEGMENTS);
+                    (int) LAMP_RADIUS, UPDATE_INTERVAL_TICKS, segments);
+        }
+        if (DEBUG_TIMING) {
+            long elapsedMicros = (System.nanoTime() - started) / 1000L;
+            McooLightsClient.LOGGER.info("探照灯遮挡重算：{} 盏灯 × {} 段（射程受每灯配置），用时 {} ms",
+                    nearby.size(), segments, String.format(java.util.Locale.ROOT, "%.2f", elapsedMicros / 1000.0));
         }
     }
 
-    /** 对一盏灯做 32 条射线，返回每个扇区的裁剪结果。 */
+    /** 对一盏灯做 N 条射线（N = 当前光束精度），返回每个扇区的裁剪结果。 */
     private static Sector[] cast(ClientLevel level, Display.BlockDisplay display,
-                                 SearchlightCone.BeamState beam, BeamConfigStore.BeamConfig config) {
+                                 SearchlightCone.BeamState beam, BeamConfigStore.BeamConfig config,
+                                 int segments) {
         Vector3f axis = new Vector3f(beam.direction()).normalize();
         Vector3f[] radials = SearchlightCone.radials(axis);
         float tanHalf = (float) Math.tan(Math.toRadians(config.angleDeg() * 0.5f));
@@ -197,7 +217,7 @@ public final class BeamOcclusion {
                 display.getX() + beam.origin().x(),
                 display.getY() + beam.origin().y(),
                 display.getZ() + beam.origin().z());
-        Sector[] sectors = new Sector[SearchlightCone.SEGMENTS];
+        Sector[] sectors = new Sector[segments];
         for (int i = 0; i < sectors.length; i++) {
             sectors[i] = castRay(level, origin, axis, radials[i], tanHalf, range);
         }
@@ -361,7 +381,7 @@ public final class BeamOcclusion {
     public record Sector(float length, float[] crossings, int[] colors) {
     }
 
-    /** 某盏灯一次采样的结果：32 个扇区 + 生成时的射程/张角（配置变了就作废）。 */
-    private record Entry(Sector[] sectors, float range, float angleDeg) {
+    /** 某盏灯一次采样的结果：N 个扇区 + 生成时的射程/张角/段数（任一变了就作废）。 */
+    private record Entry(Sector[] sectors, float range, float angleDeg, int segments) {
     }
 }

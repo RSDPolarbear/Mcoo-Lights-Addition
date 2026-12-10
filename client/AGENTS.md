@@ -68,8 +68,9 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.13+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
-26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板）。
+当前版本 `26.12.14+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
+26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -83,16 +84,16 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 ```text
 src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
-  client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口
-  client/BeamConfigStore.java      探照灯每灯射程/张角存储（config/mcoo_lights_beam.txt）+ 残留清理（面板校验 / 3 秒扫描 / 连续 2 次缺失才删 / 落盘）
-  client/BeamOcclusion.java        探照灯**光柱方块遮挡 + 玻璃透光/染色**：每 4 tick 对 96 格内每盏灯沿锥面 32 个方向做 CPU 射线（ClientLevel.clip，COLLIDER）；玻璃/玻璃板（排除遮光玻璃）穿过并记染色，缓存 pos→Sector[32]（长度 + 玻璃交界面 + 每段颜色），只算已加载区块
+  client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口；光束精度段数（16..128，默认 32）的运行时读取点
+  client/BeamConfigStore.java      探照灯每灯射程/张角存储（config/mcoo_lights_beam.txt，射程 10..200 默认 100）+ 残留清理（面板校验 / 3 秒扫描 / 连续 2 次缺失才删 / 落盘）
+  client/BeamOcclusion.java        探照灯**光柱方块遮挡 + 玻璃透光/染色**：每 4 tick 对 208 格内每盏灯沿锥面 N 个方向（光束精度，默认 32）做 CPU 射线（ClientLevel.clip，COLLIDER）；玻璃/玻璃板（排除遮光玻璃）穿过并记染色，缓存 pos→Sector[N]（长度 + 玻璃交界面 + 每段颜色），只算已加载区块
   client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
-  client/RenderSettings.java       客户端渲染开关（L 键面板）：PAPI灯 / 探照灯，默认全开，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
+  client/RenderSettings.java       客户端渲染设置（L 键面板）：PAPI灯 / 探照灯 / 光束精度六档，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
   ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别、反射打开屏幕
-  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰 7 档滑条 / 射程+注释 / 张角+注释 / 完成；320×184 网格对齐）
+  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰 7 档滑条 / 射程 10..200（默认 100）+注释 / 张角+注释 / 完成；320×184 网格对齐）
   ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化；返回 boolean 给按键层决定是否放行
-  ui/ClientRenderPanelScreen.java  客户端渲染面板（320×142：标题 /「客户端渲染」分区 / 卡片内两个并排 OreToggle / 注释 / 完成）
+  ui/ClientRenderPanelScreen.java  客户端渲染面板（320×224：标题 /「客户端渲染」两个并排 OreToggle /「探照灯」光束精度六档 OreSegmentedControl / 注释 / 完成）
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖（RenderSettings.papi 关时直接不介入）
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
   mixin/DisplayEntityRenderStateMixin.java  给展示实体渲染状态挂光束参数
@@ -113,7 +114,7 @@ src/main/resources/
 docs/PAPI-OVERRIDE.md              PAPI 识别与判定契约（与数据包对齐）
 docs/SEARCHLIGHT-BEAM.md           探照灯光束契约（识别字段 / 开关 / 方向 / 长度 / 管线）
 docs/SEARCHLIGHT-PANEL.md          探照灯 HiOre 控制面板契约（入口 / 动作 id / trigger 协议 / 复用）
-docs/CLIENT-SETTINGS-PANEL.md      L 键客户端渲染面板契约（按键 / 布局 / 开关语义 / 持久化 / 复用）
+docs/CLIENT-SETTINGS-PANEL.md      L 键客户端渲染面板契约（按键 / 布局 / 开关+光束精度语义 / 持久化 / 复用）
 ```
 
 **可选依赖 HiOre**（Java 25，LGPL-3.0）：`client/build.gradle` 用 `compileOnly` 引它（默认取客户端

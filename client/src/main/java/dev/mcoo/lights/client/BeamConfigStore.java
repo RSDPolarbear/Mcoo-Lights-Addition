@@ -40,10 +40,10 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class BeamConfigStore {
     /** 默认射程（格）与张角（外锥全角）。没单独配置过的灯用这套默认值。 */
-    public static final float DEFAULT_RANGE = 50.0f;
+    public static final float DEFAULT_RANGE = 100.0f;
     public static final float DEFAULT_ANGLE = 45.0f;
     public static final float MIN_RANGE = 10.0f;
-    public static final float MAX_RANGE = 100.0f;
+    public static final float MAX_RANGE = 200.0f;
     public static final float MIN_ANGLE = 5.0f;
     public static final float MAX_ANGLE = 80.0f;
 
@@ -78,7 +78,7 @@ public final class BeamConfigStore {
         return CONFIGS.getOrDefault(lampPos.asLong(), DEFAULTS);
     }
 
-    /** 面板调参：射程 10..100 格（无极）、张角 5..80°（面板给 15/30/45/60 四档），按灯存并立即落盘。 */
+    /** 面板调参：射程 10..200 格（无极）、张角 5..80°（面板给 15/30/45/60 四档），按灯存并立即落盘。 */
     public static void set(BlockPos lampPos, float range, float angleDeg) {
         if (lampPos == null) {
             return;
