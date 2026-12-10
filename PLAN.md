@@ -12,8 +12,8 @@
 ## 1. 当前状态
 
 - **日期**：2026-12-10
-- **版本**：`26.27.0`（唯一事实源 `VERSION`；已发布 `v26.27.0`）；客户端 **26.12.17**（独立版本，**已发布 `v26.12.17`**；26.12.16 随 v26.27.0）
-- **阶段**：26.27.0 已发布——数据包探照灯**吊装**（D54）；客户端 L 键面板（D55/D56）、单灯面板俯仰/张角分段（D57）、选中条淡黄 + 张角/射程对调（D58）、**HiOre 跨模组切换 + 设置/关于页（D59，26.12.17，已发布）**
+- **版本**：`26.28.0`（唯一事实源 `VERSION`；本地构建，未发布；最近发布 `v26.27.0`）；客户端 **26.12.17**（独立版本，**已发布 `v26.12.17`**；26.12.16 随 v26.27.0）
+- **阶段**：数据包 **26.28.0** 本地构建——探照灯**红石灯联动**（D60，待发布）；26.27.0 已发布（探照灯吊装 D54）；客户端 L 键面板（D55/D56）、单灯面板俯仰/张角分段（D57）、选中条淡黄 + 张角/射程对调（D58）、**HiOre 跨模组切换 + 设置/关于页（D59，26.12.17，已发布）**
 - **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送 `origin/main`；tag **`v26.27.0`**（数据包）与 **`v26.12.17`**（客户端）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases ）
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色 / 探照灯光束与面板，D40 起）+ `tools/gen_*.py` 生成器/自检；旧单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
@@ -23,6 +23,7 @@
 
 ### 已完成
 
+- [x] **探照灯红石灯联动（数据包 26.28.0，D60，2026-12-10）**：附着方块（地面灯下方 / 吊装灯上方）为红石灯时，按 `lit` 同步：亮=强制开且手动开关被拒；亮→灭=强制关一次；之后灭灯=手动模式；非红石灯附着保持原手动。新增 `search_redstone_*` 函数，tick 5 tick 轮询（只扫探照灯灯罩），`search_toggle_at` 加红石锁。实机吊装/地面/非红石三组验证 + 光柱亮灭截图。数据包 26.27.0→26.28.0（101 文件，90014 字节，SHA-1 `41d92cbb`），客户端 26.12.17 不变。证据 `docs/evidence/2026-12-10-searchlight-redstone.md`。
 - [x] **发布客户端 v26.12.17（2026-12-10）**：纯客户端 Release，仅附 `mcoo-lights-client-26.12.17+mc26.2.jar`（87406 bytes，SHA-1 `2ce58523`）；数据包保持 26.27.0 不变。发布记录 `docs/evidence/2026-12-10-client-26.12.17-release.md`。
 - [x] **HiOre 跨模组切换 + 设置/关于页（客户端 26.12.17，D59，2026-12-10）**：读完 HiOre 仓库 + Wiki 全量页面；新增 `ui/HiOreModSwitcher` 注册 `mcoo_lights:panel`，`ClientRenderPanelScreen` 标题行加汉堡 + 模组名、下一行加带齿轮/info 图标的 `OreTabs`「设置/关于」两页（设置页原功能、关于页版本/简介/GPL-3.0/致谢/作者/Copyright，无完成按钮，切页只换页面子节点）；客户端许可同步改 **GPL-3.0-only**（Copyright (C) 2026 McooServers）；与 MFS 主界面双向切换，右键单灯面板 / `/trigger airport.ui` / 渲染逻辑不动；数据包 26.27.0 不重建。实机截图 + 日志。证据 `docs/evidence/2026-12-10-hiore-mod-switcher.md`。
 - [x] **发布 v26.27.0 + 客户端 26.12.16（2026-12-10）**：数据包 26.27.0（吊装 D54；SHA-1 `8e0354cb`）+ 客户端 jar `26.12.16+mc26.2` 上传 GitHub Release；main/tag 已推送。发布记录 `docs/evidence/2026-12-10-release-26.27.0.md`。
@@ -283,6 +284,7 @@
 | 2026-12-10 | `docs/evidence/2026-12-10-client-beam-segments-range.md` | 客户端 26.12.14 光束精度六档 + 射程默认 100/上限 200（D56）：`RenderSettings.segments` 与 `SearchlightCone`/`BeamOcclusion` 动态段数、L 面板 `OreSegmentedControl`、`BeamConfigStore` 默认/上限、`LAMP_RADIUS 208`；实机 16/32/128 切换、默认 100/拖到 200、200 格 ×128 段光柱、耗时日志 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-panel-segmented.md` | 客户端 26.12.15 单灯面板俯仰/张角改分段按钮（D57）：`OreSegmentedControl` + `tick()` 轮询、俯仰 trigger / 张角本机配置、射程仍无极滑条；实机面板截图、+15°→`airport_ptilt_p15`、60°→配置、恢复 -30°/45° |
 | 2026-12-10 | `docs/evidence/2026-12-10-panel-lip-row-swap.md` | 客户端 26.12.16 选中条淡黄 + 单灯面板张角/射程对调（D58）：`PanelTheme` 覆盖 `ACCENT_LIP` 为 `0xFFFFE08A`（两个面板共用）、行顺序调整、初始化顺序重构；实机两张面板截图与点击验证 |
+| 2026-12-10 | `docs/evidence/2026-12-10-searchlight-redstone.md` | 数据包 26.28.0 探照灯红石灯联动（D60）：附着方块红石灯 `lit` 同步（亮强制开 + 手动锁、亮→灭复位一次、之后手动）、地面/吊装分支、非红石灯回退；`search_redstone_*` 函数 + tick 5 tick 轮询 + `search_toggle_at` 红石锁；实机亮/灭光柱截图与 tag/brightness 验证 |
 | 2026-12-10 | `docs/evidence/2026-12-10-client-26.12.17-release.md` | 发布客户端 v26.12.17（纯客户端）：tag/Release、只附客户端 jar（87406 bytes，SHA-1 `2ce58523`/SHA-256 `fb9c5364`）、数据包仍 26.27.0、更新说明、下载校验 |
 | 2026-12-10 | `docs/evidence/2026-12-10-hiore-mod-switcher.md` | 客户端 26.12.17 HiOre 跨模组切换 + 标题行/设置关于页（D59）：读完作者仓库 + Wiki 全量文档；`HiOreScreenRegistry` 注册 `mcoo_lights:panel`、`HiOreHost#openModSwitcher` 左侧抽屉、`OreIcons.MENU` 汉堡按钮；标题行 + `OreTabs`「⚙ 设置/ⓘ 关于」两页（`ui/PanelIcons` 自定义 8×8 图标，设置页原功能、关于页版本/简介/GPL-3.0/致谢/作者 `RSDPolarbear / McooServers`/`Copyright © McooServers`、无完成按钮）；客户端许可 GPL-3.0-only；与 MFS 双向切换、页签切换、开关写盘实机截图/日志，右键单灯面板未变对照 |与 MFS 双向切换、页签切换、开关写盘、关于页开抽屉实机截图/日志，右键单灯面板未变对照 |
 | 2026-12-10 | `docs/evidence/2026-12-10-release-26.27.0.md` | 发布 v26.27.0 + 客户端 26.12.16：构建产物 SHA-1/SHA-256、README/DEPLOY/Release 说明页更新、git push/tag、Release 附件与校验 |

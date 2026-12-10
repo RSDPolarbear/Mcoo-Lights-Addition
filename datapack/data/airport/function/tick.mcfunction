@@ -40,6 +40,8 @@ execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_
 # 道口信号灯：先检测左右有没有车，再按节拍交替闪（场上没有道口灯就跳过）
 execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_cross_house,limit=1] run function airport:crossing_update
 execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_cross_lens,limit=1] run function airport:crossing_blink
+# 探照灯红石灯传感器：每 5 tick 同步（只扫探照灯灯罩；场上没有就跳过）
+execute if score #pt airport.papi matches 5.. if entity @e[type=minecraft:block_display,tag=airport_search_head,limit=1] run function airport:search_redstone_update
 # 探照灯光束已改为客户端渲染（client/ mcoo_lights），数据包不再撒粒子；
 # 没装客户端模组的玩家只看到灯体，不再有短粒子兜底（D45）。
 execute if score #pt airport.papi matches 5.. run scoreboard players set #pt airport.papi 0
