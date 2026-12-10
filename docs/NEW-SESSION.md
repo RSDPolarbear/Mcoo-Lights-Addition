@@ -28,7 +28,7 @@
 - **客户端模组（D40，2026-12-09 并入）**：仓库新增 `client/` 子项目（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端；核心功能不依赖 Fabric API，UI 面板用可选的 HiOre）。**客户端版本独立**：事实源 `client/VERSION`，当前 **26.12.16**（日期制；26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，26.12.11 = 光柱方块遮挡，26.12.12 = 玻璃透光/染色，26.12.13 = L 键客户端渲染面板，26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调），jar = `mcoo-lights-client-26.12.16+mc26.2.jar`，不再跟随数据包 `VERSION`。功能：PAPI 灯头**每帧按本地玩家着色**（从 MFS 26.4.0 复制规则，MFS 未改动）；服务端不装，没装模组的玩家走数据包兜底。`gradle build` 通过；启动/Mixin/画面（冻结法）已验证，**多人各自颜色待验**。
 - **L 键客户端渲染面板（D55/D56/D57/D58，客户端 26.12.16）**：**右键探照灯面板保留**（管点中的那盏灯，26.12.15 起俯仰/张角改分段按钮，26.12.16 起张角在射程前、选中条淡黄）；新增**全局面板**（原版 `KeyMapping`，默认 **L**，分类 `Mcoo Lights`，可改键，`OptionsMixin` 并进按键列表，**不依赖 Fabric API**）→ 两节：「客户端渲染」**PAPI灯 / 探照灯两个并排拨动开关**、「探照灯」**光束精度六档 16/24/32/48/64/128**（`OreSegmentedControl`，同时是遮挡射线数 / 锥面分段数）；**开 = 现在效果，关 = 没装模组的效果**：关 PAPI = `PapiDisplayMixin` 不介入（回到服务端“最近玩家”兜底）、关探照灯 = `SearchlightCone.submit/cullingBox` + `BeamOcclusion.tick` 早退（只剩灯体，右键面板与每灯射程/张角配置保留）；设置存客户端 `config/mcoo_lights_render.txt`（默认全开 / 32 段，改即写、启动读回）。**L 与「进度」同键**：`KeyboardHandlerMixin` 在 `keyPress` HEAD 拦截（tick 轮询会被 Vanilla 先消费掉，实测只弹进度），面板成功打开才 cancel，HiOre 不可用则放行。**射程默认 100 / 上限 200**（每灯，在右键面板调）；已有显式配置保持原值。证据 `docs/evidence/2026-12-10-client-render-panel.md`、`...-client-beam-segments-range.md`、`...-searchlight-panel-segmented.md`、`...-panel-lip-row-swap.md`，契约 `client/docs/CLIENT-SETTINGS-PANEL.md`、`client/docs/SEARCHLIGHT-PANEL.md`。
 - **仓库**：`main` 干净、**已推送 `origin/main`**；最新 tag **`v26.27.0`** + GitHub Release（数据包 zip + 可选客户端 jar `26.12.16+mc26.2`）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.27.0 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
-- **测试服**：25566 运行中，数据包已同步到 **26.27.0**（95 文件）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**探照灯测试灯（2026-12-10 傍晚实测）**：**只剩吊装灯** `(579,-39,272)`（5 件，`airport_search_ceiling` + `dir_0` + `ptilt_m30`），上方小吊顶 `(577..581,-38,270..274)` smooth_stone；原先地面的十字 `(579,-43,272)` 等**当前已不在**，下一会话要用地面灯需重新摆/回收重放。
+- **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前未运行**（25566/25575 未监听，需要时按 §5 启动/重启）。数据包已同步到 **26.27.0**（95 文件）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**探照灯测试灯（2026-12-10 傍晚实测）**：**只剩吊装灯** `(579,-39,272)`（5 件，`airport_search_ceiling` + `dir_0` + `ptilt_m30`），上方小吊顶 `(577..581,-38,270..274)` smooth_stone；原先地面的十字 `(579,-43,272)` 等**当前已不在**，下一会话要用地面灯需重新摆/回收重放。
 - **下一步**：① 面板打开期间状态不自动刷新（§2 任务 1，可选）；② `/trigger` 日志噪声（§2 任务 2，可选）；③ 可选项：配置手动清空入口 / key 升级"维度+坐标"（§2 已完成卡里记的未做项）；④ 客户端模组多人验证 / 探照灯观感最终定稿；⑤ 下一版本从 `VERSION` 起新号（26.27.0 已发布）。
 
 ## 1. 现在在哪
@@ -131,7 +131,7 @@ Get-CimInstance Win32_Process -Filter "name='java.exe'" | Where-Object { $_.Comm
 Start-Process -FilePath "cmd.exe" -ArgumentList '/c','"E:\Harness\_launch\launch-lights-test.bat"' -WorkingDirectory "E:\Harness\_launch"
 ```
 
-测试服（独立进程，保持运行）：
+测试服（独立进程，按需启动；当前未运行）：
 
 ```powershell
 cd E:\Minecraft\PCL\airport-test-server
@@ -246,7 +246,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 
 > 先只读 `docs/NEW-SESSION.md` 的 §0–§3，再运行 `python tools/brief.py`；不要通读 PLAN/REQUIREMENTS/evidence，按 §3 的表在需要时再读。
 > 当前状态：数据包 **26.27.0 已发布**（tag `v26.27.0`，dist SHA-1 `8e0354cb`）；客户端 **26.12.16** 已随同一 Release 发布；`main` 与 `origin/main` 同步（发布提交 `955caa4`，其后只有交接收尾 docs commit），工作区干净。
-> 现场：测试服 25566 在跑（RCON 25575 / 密码 `test`），已同步 26.27.0；探照灯**只剩吊装灯** `(579,-39,272)`（小吊顶 `577..581,-38,270..274`），原地面 `(579,-43,272)` 当前不在；客户端 26.12.16 已装进测试实例，启动脚本 `E:\Harness\_launch\launch-lights-test.bat`。
+> 现场：测试服 **当前未运行**（25566/25575 未监听；目录/重启命令见 §5，数据包已同步 26.27.0）；探照灯**只剩吊装灯** `(579,-39,272)`（小吊顶 `577..581,-38,270..274`），原地面 `(579,-43,272)` 当前不在；客户端 26.12.16 已装进测试实例（游戏未运行），启动脚本 `E:\Harness\_launch\launch-lights-test.bat`。
 > 本次任务：我下一条消息直接说；先按 §0–§3 + brief 了解现状，不要动已发布版本号。
 > 推送 / Release：仅在明确指示时进行（网络/代理见 §6 #45）。
 
