@@ -8,37 +8,68 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
 
 /**
- * 探照灯面板入口：HiOre 是可选依赖，没装时这里静默退回"数据包原生交互"。
+ * 探照灯面板入口：HiOre 是可选依赖，**没装**时退回"数据包原生交互"（不弹面板、不报错）。
+ *
+ * <p>但**装了旧版 HiOre**（低于面板要求）时不再静默跳过：客户端启动阶段直接抛错终止游戏，
+ * 并给出"更新 HiOre"的明确提示。原因：旧版（如 26.46.57）没有 {@code OreBox}，面板类根本
+ * 加载不了，静默跳过只会表现为"右键没反应"，排查成本很高。</p>
  *
  * <p>HiOre 的 class 版本是 69（Java 25），本模组编译目标是 21，所以屏幕类只能反射实例化，
  * 避免没装 HiOre 的玩家在类加载阶段就炸。</p>
  */
 public final class SearchlightUi {
-    /**
-     * 面板用低层 OreBox/OreButton 拼"一行两个按钮"，需要 HiOre >= 26.52.57；
-     * 更旧的版本直接不打开面板，右键回退到数据包原生交互（避免 NoClassDefFoundError）。
-     */
+    /** 面板用低层 OreBox/OreButton 拼"一行两个按钮"，需要 HiOre >= 26.52.57。 */
     private static final int[] MIN_HIORE = {26, 52, 57};
-    private static final boolean HIORE = detectHiOre();
+    /** 已装 HiOre 的版本号（未装 = null）。 */
+    private static final String HIORE_VERSION = detectHioreVersion();
+    /** 面板可用（没装 HiOre，或版本够）。 */
+    private static final boolean HIORE = HIORE_VERSION != null && versionAtLeast(HIORE_VERSION, MIN_HIORE);
+    /** 装了 HiOre 但版本太低 → 启动时直接崩。 */
+    private static final boolean HIORE_TOO_OLD = HIORE_VERSION != null && !HIORE;
     private static final float EPS = 1.0e-3f;
 
     private SearchlightUi() {
     }
 
-    private static boolean detectHiOre() {
+    private static String detectHioreVersion() {
         if (!FabricLoader.getInstance().isModLoaded("hiore")) {
-            return false;
+            return null;
         }
-        String raw = FabricLoader.getInstance().getModContainer("hiore")
+        return FabricLoader.getInstance().getModContainer("hiore")
                 .map(container -> container.getMetadata().getVersion().getFriendlyString())
                 .orElse("");
+    }
+
+    private static boolean versionAtLeast(String raw, int[] minimum) {
         int[] version = parseVersion(raw);
         for (int i = 0; i < 3; i++) {
-            if (version[i] != MIN_HIORE[i]) {
-                return version[i] > MIN_HIORE[i];
+            if (version[i] != minimum[i]) {
+                return version[i] > minimum[i];
             }
         }
         return true;
+    }
+
+    /**
+     * 客户端启动时调用：**装了 HiOre 但版本低于面板要求** → 抛异常终止游戏。
+     *
+     * <p>26.46.57 及更旧的版本没有 {@code OreBox}，面板类无法加载；静默跳过会让玩家只看到
+     * "右键没反应"。这里硬失败，日志/崩溃报告里能直接看到要更新 HiOre。没装 HiOre 不触发
+     * （面板是可选功能，数据包原生开关照常可用）。</p>
+     */
+    public static void checkRequirementOrCrash() {
+        if (!HIORE_TOO_OLD) {
+            return;
+        }
+        String message = "探照灯控制面板需要 HiOre >= " + minVersionText()
+                + "，当前安装的是 " + HIORE_VERSION
+                + "。请更新 HiOre（或删除 mcoo_lights 客户端模组）。";
+        McooLightsClient.LOGGER.error(message);
+        throw new IllegalStateException(message);
+    }
+
+    private static String minVersionText() {
+        return MIN_HIORE[0] + "." + MIN_HIORE[1] + "." + MIN_HIORE[2];
     }
 
     private static int[] parseVersion(String raw) {

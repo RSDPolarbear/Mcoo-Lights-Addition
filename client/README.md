@@ -2,7 +2,7 @@
 
 [Mcoo-Lights-Addition](../README.md) 灯光数据包仓库里的**客户端模组子项目**（目录 `client/`）。
 
-> 客户端版本独立维护（`client/VERSION`，当前 `26.12.9`）　|　Minecraft **26.2**　|　Fabric　|　**服务端不用装**
+> 客户端版本独立维护（`client/VERSION`，当前 `26.12.10`）　|　Minecraft **26.2**　|　Fabric　|　**服务端不用装**
 
 ## 功能
 
@@ -54,6 +54,7 @@ PAPI 灯（数据包 26.8.0+）的 4 个灯头在服务端只按"最近玩家"�
   两个模组都会改写同一个 `blockRenderState()` 路径，行为不可预期。
 - 与光影基本无关（只替换方块渲染状态，不碰 shader）。
 - 不需要 Fabric API、HiOre、ModMenu。
+- **HiOre 面板需要 ≥ 26.52.57**：没装 HiOre 时面板跳过（其余功能照常、右键走数据包原生开关）；装了更旧版本时客户端会**启动报错终止**并提示更新 HiOre（旧版缺少面板用的 `OreBox`）。
 
 ## 卸载
 

@@ -1,6 +1,7 @@
 package dev.mcoo.lights;
 
 import dev.mcoo.lights.client.SearchlightCone;
+import dev.mcoo.lights.ui.SearchlightUi;
 import net.fabricmc.api.ClientModInitializer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -19,6 +20,8 @@ public final class McooLightsClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        // 装了旧版 HiOre（< 面板要求）时直接终止启动：面板类依赖 OreBox，静默跳过只会"右键没反应"。
+        SearchlightUi.checkRequirementOrCrash();
         LOGGER.info("Mcoo Lights Client 已加载：PAPI 客户端着色覆盖生效（服务端无需安装）");
         // 必须在资源重载前登记，ShaderManager 才会给自建管线编译 program（见 SearchlightCone#registerPipeline）。
         SearchlightCone.loadConfigs();

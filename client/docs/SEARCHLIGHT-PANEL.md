@@ -10,7 +10,7 @@
 | :--- | :--- |
 | HiOre | 服主的统一 UI 库（客户端模组，LGPL-3.0），`mod id = hiore`，本模组在 `fabric.mod.json` 里 `suggests: >=26.52.57`（面板用到 `OreBox`/低层 widget API） |
 | 编译 | `client/build.gradle` 用 `compileOnly files(<hiore.jar>)`；默认找客户端 mods 目录的 `hiore-*.jar`，可用 `-Phiore_jar=<path>` 覆盖 |
-| 运行 | 没装 HiOre（或版本 < 26.52.57）时面板入口自动跳过（`SearchlightUi` 版本检查），右键回到数据包原生交互 |
+| 运行 | **没装 HiOre**：面板入口跳过，右键回退数据包原生交互（可选依赖）；**装了但版本 < 26.52.57**：客户端启动阶段直接抛错终止并提示更新（26.12.10 起；旧版没有 `OreBox`，静默跳过只会表现为"右键没反应"） |
 | class 版本 | HiOre 是 Java 25（class 69），本模组编译到 21（Mixin 上限），所以屏幕类只反射实例化 |
 
 ## 2. 打开流程

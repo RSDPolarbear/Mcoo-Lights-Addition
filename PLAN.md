@@ -73,6 +73,7 @@
 - [x] **探照灯 v3 锥形光束（D45，checkpoint `93edc83`）**：改为 `submitCustomGeometry` + 3 层锥面 + `DisplayCullingMixin`（剔除盒用世界坐标）；`entityTranslucent` 实机可用。
 - [x] **探照灯光束配置残留清理（26.26.0，2026-12-10）**：客户端新增 `BeamConfigStore`（每灯射程/张角持久化 + 残留清理）与 `MinecraftTickMixin`（`Minecraft#tick` TAIL，不依赖 Fabric API）；面板打开时 `validateAt` 校验当前灯、tick 每 3 秒扫玩家 64 格内且区块已加载的条目、连续 2 次找不到灯罩才删、删除即落盘；远处/未加载条目保留且不加载区块。实机：真实回收路径后 **3.73s** 行消失、同坐标重放新灯面板回默认 **50 格 / 45°**、预置的 20000 格外假条目全程保留、面板打开校验走独立日志。证据 `docs/evidence/2026-12-10-searchlight-config-cleanup.md`。
 - [x] **探照灯 Iris 光影兼容（26.26.0，2026-12-10）**：开 shaderpack 后自建管线没有 program（日志 `Missing program mcoo_lights:pipeline/searchlight_beam`），光束不画/近看变半透明块。新增 `IrisCompat`（反射 Iris API v0，不硬依赖）：`isShaderPackInUse()` 时改用原版 `entity_translucent_emissive`（自发光、shaderpack 认识），`isRenderingShadowPass()` 时跳过提交（去掉报错、光束不投影）；关光影仍走自建无雾管线。实机 ComplementaryReimagined r5.10 + EuphoriaPatches 1.11.2 下 4 道光柱恢复，关光影同机位形状一致。证据 `docs/evidence/2026-12-10-searchlight-iris-shaders.md`。
+- [x] **HiOre 版本硬性检查（客户端 26.12.10，2026-12-10）**：朋友装 HiOre 26.46.57 反馈"右键打不开面板"——面板用 `OreBox`（26.52.57 起才有），旧代码静默跳过入口，表现为"右键没反应"。新增 `SearchlightUi.checkRequirementOrCrash()` 并在客户端 init 最前调用：**装了 HiOre 但 < 26.52.57 → 抛 IllegalStateException 终止启动**并提示更新；**没装 HiOre** 仍按可选依赖处理（面板跳过、右键走数据包开关）。实机：26.46.57 启动崩溃（crash report 带中文提示）、26.52.60 正常开面板。注意本测试实例 MFS 硬依赖 HiOre，"完全没装 HiOre"场景要连 MFS 一起移。证据 `docs/evidence/2026-12-10-hiore-version-hard-fail.md`。
 - [x] **探照灯 HiOre 控制面板（D48，66.66.0，6066-16-09）**：客户端 `MultiPlayerGameMode.interact` 混入 → 右键探照灯开 HiOre 面板（电源开关/转向±/俯仰滑条 5 档 + 状态标签；低层 OreBox 布局）；按钮走 `/trigger airport.ui`，数据包 tick 轮询分发，免 OP；HiOre 可选（class 69 → 反射实例化）；实机右键开面板、按钮改灯、Esc/关闭正常。证据 `docs/evidence/6066-16-09-searchlight-panel.md`。\n- [x] **探照灯俯仰三档（D47，66.66.0，6066-16-09）**：后盖下方加第 3 个交互箱，右键循环 上仰 15° / 持平 / 下压 15°；姿态 16×3=48 套，转向/俯仰走 `search_apply_pose` 集中落变换，`search_pickup_at` 按姿态精确删箱；老灯转向前自动补 `airport_pitch_0`（没有俯仰箱，需重放）。实机：俯仰循环/旋转保留俯仰/回收/老灯兼容 + 画面。证据 `docs/evidence/6066-16-09-searchlight-pitch.md`。\n- [x] **探照灯自建无雾管线（D46，6066-16-09）**：自带 `core/searchlight_beam` shader + `MATRICES_PROJECTION` + `POSITION_COLOR`；客户端 init `@Invoker("register")` 登记管线；**66.6 reverse-Z** → 深度必须 `GREATER_THAN_OR_EQUAL`；实机确认整条 30 格纯白光束，失败自动回退 `entityTranslucent`。证据 `docs/evidence/6066-16-09-searchlight-custom-pipeline.md`。
 - [ ] **客户端光束多人/性能验证**（可选）：多盏灯同时开、远处观感、客户端帧率
 - [ ] **66.64.6 实机确认**（用户开 F3+B 看箱子是否贴住灯体）
@@ -82,7 +83,7 @@
 - [ ] **夜间/雨天自动亮灯**（`deferred`）—— 用户明确"先不做、保持常亮，以后再说"。可行性已实测：光照谓词 + `weather_check` 组合谓词可覆盖夜晚/遮挡/雨/雷雨；**普通下雨不降服务端光照**、雷雨降 4 档。方案与实测数据见 `docs/evidence/6066-16-08-light-weather-probe.md`。
 - [ ] **跑道端灯全方块化**（T5）
 - [x] **66.66.0 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v66.66.0（两个 zip 已上传）
-- [x] **26.26.0 GitHub Release（2026-12-10）**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.26.0（数据包 zip SHA-1 `9a15487c` + 可选客户端 jar `mcoo-lights-client-26.12.9+mc26.2.jar`）
+- [x] **26.26.0 GitHub Release（2026-12-10）**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.26.0（数据包 zip SHA-1 `9a15487c` + 可选客户端 jar `mcoo-lights-client-26.12.10+mc26.2.jar`）
 - [x] **66.63.4 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v66.63.4（只附数据包 zip，SHA-1 `c6bf4d6a`）
 - [x] **66.64.1 GitHub Release**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v66.64.1（只附数据包 zip，SHA-1 `6c161615`）
 - [ ] **PAPI 模组侧更新**（T4：契约已交接给 Mcoo-Flight-Simulator，等对方改 `PapiDisplayMixin`）
@@ -262,3 +263,4 @@
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-beam-config.md` | 26.26.0 探照灯：俯仰 7 档 ±45°（角度标签、112 套、旧标签迁移）、HiOre 六行面板、射程 10–100 无极 + 张角 15/30/45/60° 按灯存客户端配置（默认 50/45）、修客户端潜行判定与 search_pickup 误删 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-config-cleanup.md` | 26.26.0 探照灯配置残留清理（D49）：面板打开校验 + 3 秒扫描 64 格内已加载条目 / 连续 2 次缺失才删 / 删除落盘；实机回收后 3.73s 行消失、同坐标重放回默认 50/45、远处假条目保留 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-iris-shaders.md` | 26.26.0 探照灯 Iris 光影兼容（D50）：根因自建管线不在 shaderpack program 映射（Missing program）、`IrisCompat` 切原版自发光半透明 + 跳过阴影 pass；实机光影开/关两套截图与日志 |
+| 2026-12-10 | `docs/evidence/2026-12-10-hiore-version-hard-fail.md` | 客户端 26.12.10 HiOre 版本硬性检查（D51）：旧版 26.46.57 无 OreBox → 启动抛错终止并提示更新；26.52.60 正常开面板；MFS 硬依赖 HiOre 的测试坑 |

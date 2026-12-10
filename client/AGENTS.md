@@ -68,7 +68,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.9+mc26.2`（= 2026-12-09 客户端首版，日期制 `YY.M.D`）。
+当前版本 `26.12.10+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = 2026-12-10 更新）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -108,7 +108,9 @@ docs/SEARCHLIGHT-PANEL.md          探照灯 HiOre 控制面板契约（入口 /
 
 **可选依赖 HiOre**（Java 25，LGPL-3.0）：`client/build.gradle` 用 `compileOnly` 引它（默认取客户端
 mods 目录的 `hiore-*.jar`，可用 `-Phiore_jar=<path>` 覆盖）；`fabric.mod.json` 用 `suggests` 声明
-（面板需要 **≥ 26.52.57**，用到 `OreBox`）。没装或版本太低时 `SearchlightUi` 不打开面板，模组其余
-功能照常。屏幕类只能**反射**实例化——本模组编译到 class 65，HiOre 是 class 69，直接 `new` 会在类加载
+（面板需要 **≥ 26.52.57**，用到 `OreBox`）。**没装 HiOre**：`SearchlightUi` 跳过面板，右键走数据包原生交互，
+模组其余功能照常；**装了但版本 < 26.52.57**：客户端启动阶段直接抛 `IllegalStateException` 终止并提示更新
+（旧版没有 `OreBox`，静默跳过只会表现为"右键没反应"，见 `SearchlightUi.checkRequirementOrCrash`）。
+屏幕类只能**反射**实例化——本模组编译到 class 65，HiOre 是 class 69，直接 `new` 会在类加载
 阶段出问题；新加 UI 代码照此办理。**面板用低层 widget API**（`SceneModel` 公开构造器 + `OreBox` +
 `OreButton.style().width(...)`），不要用 `SceneBuilder` 的 `row()` 放动作按钮（宽度会塌成 0）。
