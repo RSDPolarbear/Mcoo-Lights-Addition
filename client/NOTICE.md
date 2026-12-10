@@ -1,6 +1,6 @@
 # NOTICE
 
-本模组自身源码：**MIT**（见 `LICENSE`）。
+本模组自身源码：**GPL-3.0-only**（见 `LICENSE`），Copyright (C) 2026 **McooServers**。
 
 ## 代码来源
 

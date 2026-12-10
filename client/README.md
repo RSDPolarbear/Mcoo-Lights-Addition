@@ -2,7 +2,7 @@
 
 [Mcoo-Lights-Addition](../README.md) 灯光数据包仓库里的**客户端模组子项目**（目录 `client/`）。
 
-> 客户端版本独立维护（`client/VERSION`，当前 `26.12.16`）　|　Minecraft **26.2**　|　Fabric　|　**服务端不用装**
+> 客户端版本独立维护（`client/VERSION`，当前 `26.12.17`）　|　Minecraft **26.2**　|　Fabric　|　**服务端不用装**
 
 ## 功能
 
@@ -84,4 +84,4 @@ PAPI 灯（数据包 26.8.0+）的 4 个灯头在服务端只按"最近玩家"�
 
 ## 许可
 
-MIT。PAPI 规则代码取自 Mcoo Flight Simulator 26.4.0，见 `NOTICE.md`。
+GPL-3.0-only。PAPI 规则代码取自 Mcoo Flight Simulator 26.4.0（MIT，兼容 GPL-3.0），见 `NOTICE.md`；Copyright (C) 2026 McooServers。

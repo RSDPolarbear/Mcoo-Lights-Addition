@@ -3,6 +3,7 @@ package dev.mcoo.lights;
 import dev.mcoo.lights.client.McooLightsKeys;
 import dev.mcoo.lights.client.RenderSettings;
 import dev.mcoo.lights.client.SearchlightCone;
+import dev.mcoo.lights.ui.HiOreModSwitcher;
 import dev.mcoo.lights.ui.SearchlightUi;
 import net.fabricmc.api.ClientModInitializer;
 import org.slf4j.Logger;
@@ -26,6 +27,10 @@ public final class McooLightsClient implements ClientModInitializer {
     public void onInitializeClient() {
         // 装了旧版 HiOre（< 面板要求）时直接终止启动：面板类依赖 OreBox，静默跳过只会"右键没反应"。
         SearchlightUi.checkRequirementOrCrash();
+        // 主界面注册进 HiOre 跨模组切换器（左上角汉堡打开）；没装 HiOre 时不加载该集成类。
+        if (SearchlightUi.available()) {
+            HiOreModSwitcher.register();
+        }
         // 必须在 Options 构造之前注册：自定义分类 + L 键（OptionsMixin 会在 Options.load 头部并进按键列表）。
         McooLightsKeys.init();
         RenderSettings.load();

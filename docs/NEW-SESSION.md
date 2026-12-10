@@ -2,7 +2,7 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2026-12-10 傍晚（**26.27.0 已发布 + 客户端 26.12.16 已随 Release 发布**：探照灯吊装 D54；客户端 L 面板光束精度/开关、单灯面板俯仰/张角分段、选中条淡黄；下一任务：面板实时刷新 / 配置清理可选项）
+> **最后更新**：2026-12-10 夜（**客户端 26.12.17 本地构建：HiOre 跨模组切换（D59，左上角汉堡 + `mcoo_lights:panel`）+ 顶栏「设置/关于」页签**；数据包 26.27.0 与客户端 26.12.16 已发布；下一任务：面板实时刷新 / 配置清理可选项 / 26.12.17 是否发版）
 
 ---
 
@@ -10,7 +10,7 @@
 
 - **项目**：MC Java **26.2** 纯原版灯光包（**数据包**；资源包自 26.22.0 冻结，只服务旧存档）；纸用铁砧改名 → 放进展示框 → 变成**展示实体灯**；**潜行 + 右键**回收纸 + 原框（普通右键不回收）。不注册任何 registry。
 - **规模**：**24 种灯**，全部原版方块、**数据包零资源包引用**；namespace 固定 `airport`；`pack_format` 107（资源包 88 冻结）。
-- **当前版本**：数据包 **26.27.0**（**已发布** `v26.27.0`，dist SHA 见 DEPLOY）；客户端**独立版本 26.12.16**（`client/VERSION`，随 `v26.27.0` Release 发布）。
+- **当前版本**：数据包 **26.27.0**（**已发布** `v26.27.0`，dist SHA 见 DEPLOY）；客户端**独立版本 26.12.17**（`client/VERSION`，本地构建未发布；已发布的 26.12.16 随 `v26.27.0` Release）。
 - **13 号机动车信号灯**：1.0 × 0.375，三色横排，**20s 两轴交替**（Z 绿 7s+黄闪 3s / X 红 10s，反之）。
 - **19 号人行横道灯**：0.375 × 0.6875，上红下绿，**与同朝向机动车灯同相**（车绿人绿、车红行人红），共用 20s 时钟。
 - **20 号黄闪警示灯**：0.375 × 0.375，黑外壳 + 单黄灯头，**1 秒一闪**（0.5s 亮 / 0.5s 灭），全场同相；墙面四朝向。
@@ -25,11 +25,11 @@
 - **四显示自动闭塞不做（26.24.0 讨论结论）**：四显示=绿/绿黄/黄/红，绿黄是两个灯同亮；游戏里矿车不读灯，多一档预告没有收益，D37 记「不做」。
 - **公路灯光一期收口**：13 机动车 / 19 行人 / 20 黄闪，共 **3 种**（D28）。铁路体系：21 区间 + 22 进站已落地，23 号蓝白调车不做。
 - **资源包冻结（D32，26.22.0）**：从 26.22.0 起资源包停止更新；`build.py` 只出数据包、Release 只附数据包，资源包留作旧存档 26.8.0 前旧灯兼容。
-- **客户端模组（D40，2026-12-09 并入）**：仓库新增 `client/` 子项目（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端；核心功能不依赖 Fabric API，UI 面板用可选的 HiOre）。**客户端版本独立**：事实源 `client/VERSION`，当前 **26.12.16**（日期制；26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，26.12.11 = 光柱方块遮挡，26.12.12 = 玻璃透光/染色，26.12.13 = L 键客户端渲染面板，26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调），jar = `mcoo-lights-client-26.12.16+mc26.2.jar`，不再跟随数据包 `VERSION`。功能：PAPI 灯头**每帧按本地玩家着色**（从 MFS 26.4.0 复制规则，MFS 未改动）；服务端不装，没装模组的玩家走数据包兜底。`gradle build` 通过；启动/Mixin/画面（冻结法）已验证，**多人各自颜色待验**。
-- **L 键客户端渲染面板（D55/D56/D57/D58，客户端 26.12.16）**：**右键探照灯面板保留**（管点中的那盏灯，26.12.15 起俯仰/张角改分段按钮，26.12.16 起张角在射程前、选中条淡黄）；新增**全局面板**（原版 `KeyMapping`，默认 **L**，分类 `Mcoo Lights`，可改键，`OptionsMixin` 并进按键列表，**不依赖 Fabric API**）→ 两节：「客户端渲染」**PAPI灯 / 探照灯两个并排拨动开关**、「探照灯」**光束精度六档 16/24/32/48/64/128**（`OreSegmentedControl`，同时是遮挡射线数 / 锥面分段数）；**开 = 现在效果，关 = 没装模组的效果**：关 PAPI = `PapiDisplayMixin` 不介入（回到服务端“最近玩家”兜底）、关探照灯 = `SearchlightCone.submit/cullingBox` + `BeamOcclusion.tick` 早退（只剩灯体，右键面板与每灯射程/张角配置保留）；设置存客户端 `config/mcoo_lights_render.txt`（默认全开 / 32 段，改即写、启动读回）。**L 与「进度」同键**：`KeyboardHandlerMixin` 在 `keyPress` HEAD 拦截（tick 轮询会被 Vanilla 先消费掉，实测只弹进度），面板成功打开才 cancel，HiOre 不可用则放行。**射程默认 100 / 上限 200**（每灯，在右键面板调）；已有显式配置保持原值。证据 `docs/evidence/2026-12-10-client-render-panel.md`、`...-client-beam-segments-range.md`、`...-searchlight-panel-segmented.md`、`...-panel-lip-row-swap.md`，契约 `client/docs/CLIENT-SETTINGS-PANEL.md`、`client/docs/SEARCHLIGHT-PANEL.md`。
-- **仓库**：`main` 干净、**已推送 `origin/main`**；最新 tag **`v26.27.0`** + GitHub Release（数据包 zip + 可选客户端 jar `26.12.16+mc26.2`）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.27.0 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
+- **客户端模组（D40，2026-12-09 并入）**：仓库新增 `client/` 子项目（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端；核心功能不依赖 Fabric API，UI 面板用可选的 HiOre）。**客户端版本独立**：事实源 `client/VERSION`，当前 **26.12.17**（日期制；26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，26.12.11 = 光柱方块遮挡，26.12.12 = 玻璃透光/染色，26.12.13 = L 键客户端渲染面板，26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调，**26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 + `mcoo_lights:panel` 注册）+ 顶栏「设置/关于」页签（设置页原功能 + 关于页版本/简介/致谢/Copyright）**），jar = `mcoo-lights-client-26.12.17+mc26.2.jar`，不再跟随数据包 `VERSION`。功能：PAPI 灯头**每帧按本地玩家着色**（从 MFS 26.4.0 复制规则，MFS 未改动）；服务端不装，没装模组的玩家走数据包兜底。`gradle build` 通过；启动/Mixin/画面（冻结法）已验证，**多人各自颜色待验**。客户端许可 **GPL-3.0-only**（Copyright (C) 2026 McooServers；PAPI 来源代码 MIT 兼容保留）。
+- **L 键客户端渲染面板（D55/D56/D57/D58，客户端 26.12.16）**：**右键探照灯面板保留**（管点中的那盏灯，26.12.15 起俯仰/张角改分段按钮，26.12.16 起张角在射程前、选中条淡黄）；新增**全局面板**（原版 `KeyMapping`，默认 **L**，分类 `Mcoo Lights`，可改键，`OptionsMixin` 并进按键列表，**不依赖 Fabric API**）→ 两节：「客户端渲染」**PAPI灯 / 探照灯两个并排拨动开关**、「探照灯」**光束精度六档 16/24/32/48/64/128**（`OreSegmentedControl`，同时是遮挡射线数 / 锥面分段数）；**开 = 现在效果，关 = 没装模组的效果**：关 PAPI = `PapiDisplayMixin` 不介入（回到服务端“最近玩家”兜底）、关探照灯 = `SearchlightCone.submit/cullingBox` + `BeamOcclusion.tick` 早退（只剩灯体，右键面板与每灯射程/张角配置保留）；设置存客户端 `config/mcoo_lights_render.txt`（默认全开 / 32 段，改即写、启动读回）。**L 与「进度」同键**：`KeyboardHandlerMixin` 在 `keyPress` HEAD 拦截（tick 轮询会被 Vanilla 先消费掉，实测只弹进度），面板成功打开才 cancel，HiOre 不可用则放行。**射程默认 100 / 上限 200**（每灯，在右键面板调）；已有显式配置保持原值。**26.12.17 起**顶部两行：标题行最左 `OreIcons.MENU` 汉堡按钮 + 模组名 `Mcoo Lights Client`；下一行 `OreTabs`「设置/关于」两个页签：汉堡点击 `host.openModSwitcher("mcoo_lights:panel")` 打开 HiOre 跨模组抽屉（与 MFS 主界面双向切换、当前项高亮）；设置页保持原内容，关于页居中显示本模组版本（Fabric mod metadata）、简介、GPL-3.0、致谢 HiOre/Mcoo、作者 `RSDPolarbear / McooServers`、`Copyright © McooServers`，**无完成按钮**；页签带 `PanelIcons` 自定义 8×8 齿轮/info 图标（`IconRegistry` 注册）；页签切换只换 root 页面子节点、不重建 host；右键单灯面板不注册、`/trigger` 与渲染逻辑不变。证据 `docs/evidence/2026-12-10-client-render-panel.md`、`...-client-beam-segments-range.md`、`...-searchlight-panel-segmented.md`、`...-panel-lip-row-swap.md`、`...-hiore-mod-switcher.md`，契约 `client/docs/CLIENT-SETTINGS-PANEL.md`、`client/docs/SEARCHLIGHT-PANEL.md`。
+- **仓库**：`main` 干净（**本地领先 `origin/main` 1 个提交：客户端 26.12.17 接入，未推送**）；最新 tag **`v26.27.0`** + GitHub Release（数据包 zip + 可选客户端 jar `26.12.16+mc26.2`）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.27.0 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
 - **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前未运行**（25566/25575 未监听，需要时按 §5 启动/重启）。数据包已同步到 **26.27.0**（95 文件）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**探照灯测试灯（2026-12-10 傍晚实测）**：**只剩吊装灯** `(579,-39,272)`（5 件，`airport_search_ceiling` + `dir_0` + `ptilt_m30`），上方小吊顶 `(577..581,-38,270..274)` smooth_stone；原先地面的十字 `(579,-43,272)` 等**当前已不在**，下一会话要用地面灯需重新摆/回收重放。
-- **下一步**：① 面板打开期间状态不自动刷新（§2 任务 1，可选）；② `/trigger` 日志噪声（§2 任务 2，可选）；③ 可选项：配置手动清空入口 / key 升级"维度+坐标"（§2 已完成卡里记的未做项）；④ 客户端模组多人验证 / 探照灯观感最终定稿；⑤ 下一版本从 `VERSION` 起新号（26.27.0 已发布）。
+- **下一步**：① 面板打开期间状态不自动刷新（§2 任务 1，可选）；② `/trigger` 日志噪声（§2 任务 2，可选）；③ 可选项：配置手动清空入口 / key 升级"维度+坐标"（§2 已完成卡里记的未做项）；④ 客户端模组多人验证 / 探照灯观感最终定稿；⑤ 数据包下一版从 `VERSION` 起新号（26.27.0 已发布）；⑥ **客户端 26.12.17 是否发 Release（需明确指示）**。
 
 ## 1. 现在在哪
 
@@ -37,10 +37,10 @@
 | :--- | :--- |
 | 版本 / 分支 | `26.27.0` / `main`（**已发布**；最新 tag **`v26.27.0`**） |
 | 工作区 | 干净 |
-| 产物 | `dist/Mcoo-Lights-addition-26.27.0-datapack.zip`（只出数据包，SHA-1 `8e0354cb`；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-26.12.16+mc26.2.jar`（**客户端版本独立**，见 `client/VERSION`；26.12.10 随 v26.26.0、26.12.16 随 v26.27.0 Release 发布） |
+| 产物 | `dist/Mcoo-Lights-addition-26.27.0-datapack.zip`（只出数据包，SHA-1 `8e0354cb`；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-26.12.17+mc26.2.jar`（**本地构建，未发布**；已发布的是 26.12.16 / 26.12.10） |
 | 灯具 | 1–25 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / 道口信号灯 4 / **探照灯 6**（5 展示 + 1 交互箱） |
-| 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 探照灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档（角度标签）、112 套姿态、HiOre 六行面板（开关/转向/俯仰/射程/张角）、射程 10–100 无极 + 张角 15/30/45/60° **按灯存客户端配置**（`config/mcoo_lights_beam.txt`）、回收链路修复（客户端潜行判定 + `search_pickup` 恢复）、**光束配置残留清理**（面板校验 + 3 秒扫描 2 次缺失才删）、**Iris 光影兼容**（光影下自动切原版自发光管线 + 跳过阴影 pass）；**26.27.0**：探照灯**吊装**（天花板框 `Facing 0`，D54），已发布 `v26.27.0`；**客户端 26.12.11–16**：光柱方块遮挡（D52）、玻璃透光/染色（D53）、L 键客户端渲染面板（D55）、光束精度 16–128 / 默认射程 100·上限 200（D56）、单灯面板俯仰/张角分段（D57）、选中条淡黄 + 张角/射程对调（D58） |
-| 未做 | 面板实时刷新、`/trigger` 日志噪声去抖、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、探照灯观感最终定稿、配置清理的两个可选项（手动清空入口 / 维度+坐标 key） |
+| 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 探照灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档（角度标签）、112 套姿态、HiOre 六行面板（开关/转向/俯仰/射程/张角）、射程 10–100 无极 + 张角 15/30/45/60° **按灯存客户端配置**（`config/mcoo_lights_beam.txt`）、回收链路修复（客户端潜行判定 + `search_pickup` 恢复）、**光束配置残留清理**（面板校验 + 3 秒扫描 2 次缺失才删）、**Iris 光影兼容**（光影下自动切原版自发光管线 + 跳过阴影 pass）；**26.27.0**：探照灯**吊装**（天花板框 `Facing 0`，D54），已发布 `v26.27.0`；**客户端 26.12.11–17**：光柱方块遮挡（D52）、玻璃透光/染色（D53）、L 键客户端渲染面板（D55）、光束精度 16–128 / 默认射程 100·上限 200（D56）、单灯面板俯仰/张角分段（D57）、选中条淡黄 + 张角/射程对调（D58）、**HiOre 跨模组切换接入（D59，26.12.17）+ 设置/关于页** |
+| 未做 | 面板实时刷新、`/trigger` 日志噪声去抖、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、探照灯观感最终定稿、配置清理的两个可选项（手动清空入口 / 维度+坐标 key）、**客户端 26.12.17 发布（待指示）** |
 
 ## 2. 下一步（优先级）
 
@@ -54,6 +54,7 @@
 
 ### 已完成（2026-12-10，本轮）
 
+- **HiOre 跨模组切换 + 设置/关于页（客户端 26.12.17，D59）**：先读完 HiOre 仓库 README + Wiki 全量页面（Home/Installation/Getting-Started/Architecture/Theming/Components 全部子页/Custom-Rendering/Showcase/Versioning/FAQ），确认 26.52.57+ 的 E6：`HiOreScreenRegistry.register(Entry(...))` + `HiOreHost#openModSwitcher(currentId)`（左侧 160px 抽屉、当前项 `ACCENT` 强调条、点条目执行 opener、再点开关切换）。新增 `ui/HiOreModSwitcher` 注册 `mcoo_lights:panel`（标题 `Mcoo Lights`、`OreIcons.MENU`、priority 100、opener = L 面板）；`ClientRenderPanelScreen` 改为 320×250：标题行汉堡 + 模组名、下一行 `OreTabs`「⚙ 设置/ⓘ 关于」（图标由新增 `ui/PanelIcons` 注册），设置页保持原开关/光束精度/完成，关于页放版本/简介/GPL-3.0/致谢/作者 `RSDPolarbear / McooServers`/`Copyright © McooServers`（**无完成按钮**）；页签切换只换 root 页面子节点；`FitPolicy.CONTAIN` 适配小窗口。客户端许可同步改 **GPL-3.0-only**（Copyright (C) 2026 McooServers）。实机：页签切换、设置开关仍写盘、标题行汉堡、抽屉列出 MFS + MLA（当前项高亮）、双向切换、关于页开抽屉、右键吊装灯仍是原单灯面板且无汉堡；日志无异常。数据包 26.27.0 / `dist/` 未动。证据 `docs/evidence/2026-12-10-hiore-mod-switcher.md`。
 - **发布 v26.27.0 + 客户端 26.12.16（2026-12-10）**：数据包 `26.27.0`（吊装 D54；SHA-1 `8e0354cb`）+ 客户端 jar `26.12.16+mc26.2` 已上传 GitHub Release；main 与 tag 已推送。发布记录见 `docs/DEPLOY.md`。
 - **选中条淡黄 + 单灯面板张角/射程对调（客户端 26.12.16，D58）**：新增 `ui/PanelTheme`——`OreTokens.DARK.derive()` 把 `ColorRole.ACCENT_LIP` 覆盖成淡黄 `0xFFFFE08A`；HiOre 选中段下唇 + PRIMARY 按钮下唇共用该角色，所以两个面板的选中条都变淡黄。`SearchlightPanelScreen` 行顺序改为 电源 → 转向 → 俯仰 → **张角(+注释) → 射程(+注释)** → 完成（张角/射程对调）；射程滑条仍 10..200。实机：L 面板 32 段、单灯 -30°/45° 的选中条均为淡黄；+15°→`airport_ptilt_p15`、60°→配置 `100.0 60.0`、恢复 -30°/45° 正常。证据 `docs/evidence/2026-12-10-panel-lip-row-swap.md`。
 - **单灯面板俯仰/张角改分段按钮（客户端 26.12.15，D57）**：右键探照灯面板把俯仰 7 档、张角 4 档从 `OreSlider` 换成 `OreSegmentedControl`（无 onChanged → 屏幕 `tick()` 轮询，变化才发 `/trigger airport.ui set 10..16` / 写本机 `setConfig`）；射程仍是无极滑条（10..200）；320×184 布局不变。实机：面板显示 -45..+45 七段与 15/30/45/60 四段、点 +15° 后服务端标签 `airport_ptilt_p15`、点 60° 后配置 `100.0 60.0`，恢复 -30°/45° 正常。证据 `docs/evidence/2026-12-10-searchlight-panel-segmented.md`。
@@ -90,6 +91,7 @@
 | 改客户端模组 / PAPI 覆盖 | `client/AGENTS.md` + `client/docs/PAPI-OVERRIDE.md` + `docs/PAPI-MOD-CONTRACT.md` + `client/src/main/java/dev/mcoo/lights/mixin/PapiDisplayMixin.java` |
 | 改单灯面板控件 / 配色 | `client/.../ui/SearchlightPanelScreen.java`（俯仰 7 档 / 张角 4 档 = `OreSegmentedControl` + `tick()` 轮询；射程 = `OreSlider` 10..200；行顺序 俯仰→张角→射程）+ `client/.../ui/PanelTheme.java`（`ACCENT_LIP` 淡黄，两个面板共用）+ `client/docs/SEARCHLIGHT-PANEL.md`（D57/D58） |
 | 改 L 键客户端渲染面板 / 开关 | `client/.../ui/ClientRenderPanel{Screen,Ui}.java` + `client/.../client/RenderSettings.java` + `client/.../client/McooLightsKeys.java` + `client/.../mixin/{OptionsMixin,KeyboardHandlerMixin}.java` + `client/docs/CLIENT-SETTINGS-PANEL.md`（D55；**L 与「进度」同键**，tick 轮询会被 Vanilla 先消费） |
+| 改跨模组切换 / 左上角汉堡 / 设置关于页 | `client/.../ui/HiOreModSwitcher.java`（注册 `mcoo_lights:panel`）+ `ClientRenderPanelScreen`（`host` + 顶栏 `OreIconButton(OreIcons.MENU,16)` + `OreTabs`「设置/关于」+ 两页 `OreBox` 换子节点）+ `McooLightsClient`（init 注册）+ HiOre Wiki `Components`/`Components-Overlays`/`FAQ`（E6：`HiOreScreenRegistry` / `OreModSwitcherDrawer` / `openModSwitcher`）；**只注册 L 主面板，单灯交互面板不动**（D59） |
 | 改光束精度 / 射程上限 | `client/.../client/RenderSettings.java`（六档 16..128）+ `SearchlightCone.segments()` / `BeamOcclusion.LAMP_RADIUS`（208）+ `BeamConfigStore.DEFAULT_RANGE`(100) / `MAX_RANGE`(200) + `SearchlightPanelScreen` 的 10..200 滑条（D56；改片段数要清 `BeamOcclusion` 缓存，且渲染/射线必须同段数） |
 | 发布 | `docs/DEPLOY.md` + `tools/build.py`；版本四处一致 |
 | 查历史 | `PLAN.md` §5/§6 + `docs/evidence/` 对应文件；**不要全读** |
@@ -122,10 +124,10 @@ python tools\check_transforms.py      # 机动车 16 + 黄闪 12 + 区间 16 + �
 ```powershell
 $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon"
 & "E:\Harness\_tools\gradle-9.9.1\bin\gradle.bat" -p "E:\Harness\Mcoo-Lights-Addition\client" build --no-daemon --console=plain
-# 产物 client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar（版本来自 client/VERSION，当前 26.12.16）
+# 产物 client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar（版本来自 client/VERSION，当前 26.12.17）
 # 装进实例（注意用 -LiteralPath，路径里有 [ ]）：
-Copy-Item -LiteralPath "client\build\libs\mcoo-lights-client-26.12.16+mc26.2.jar" `
-  -Destination "E:\Minecraft\PCL\.minecraft\versions\26.2-Fabric 0.19.3\mods\[Mcoo]mcoo-lights-client-26.12.16+mc26.2.jar" -Force
+Copy-Item -LiteralPath "client\build\libs\mcoo-lights-client-26.12.17+mc26.2.jar" `
+  -Destination "E:\Minecraft\PCL\.minecraft\versions\26.2-Fabric 0.19.3\mods\[Mcoo]mcoo-lights-client-26.12.17+mc26.2.jar" -Force
 # 只重启客户端（服务器窗口标题也含 Minecraft，别按标题杀）：
 Get-CimInstance Win32_Process -Filter "name='java.exe'" | Where-Object { $_.CommandLine -match 'KnotClient' } | Stop-Process -Force
 Start-Process -FilePath "cmd.exe" -ArgumentList '/c','"E:\Harness\_launch\launch-lights-test.bat"' -WorkingDirectory "E:\Harness\_launch"
@@ -211,6 +213,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 51. **光束精度 / 射程上限（D56 已实现，客户端 26.12.14）**：段数是**运行时值** `RenderSettings.segments()`（六档 16/24/32/48/64/128，默认 32），渲染 `SearchlightCone.radials()` / `emitCone` 与遮挡 `BeamOcclusion.cast` 必须读同一个值；**改段数必须 `BeamOcclusion.reset()`**（否则 `Sector[]` 长度和渲染循环对不上），且 `Entry` 记段数、`sectorsFor` 不匹配也返回 `null`。默认射程 100 / 上限 200 是**每灯配置**（`BeamConfigStore`）：配置里已显式写的旧值（如 50）不自动迁移，只有没配过的灯按新默认 100。`LAMP_RADIUS = MAX_RANGE + 8 = 208`；HiOre 的 `OreSegmentedControl` **没有 onChanged 回调**，屏幕 `tick()` 轮询 `selected()` 再写设置。实测 2 盏灯（含 1 盏 200 格开阔光柱）×128 段约 **0.82–1.07ms/次**（每 4 tick），`-Dmcoo.searchlight.occlusion.debug=true` 可复测。
 52. **单灯面板离散档位（D57 已实现，客户端 26.12.15）**：俯仰 7 档 / 张角 4 档改 `OreSegmentedControl`，射程仍 `OreSlider`（无极）。控件同样没有 onChanged：`SearchlightPanelScreen.tick()` 每 tick 轮询 `selected()`，变化才发 `/trigger airport.ui set 10..16`（俯仰）或本机 `SearchlightCone.setConfig`（张角）。控件宽 212：7 段每段约 30（`-45°`..`+45°` 放得下），4 段每段约 53；别再缩面板宽度。张角按钮文案不要带 `+`（15/30/45/60，正数加号只给俯仰）。
 53. **面板选中条配色 / 行顺序（D58 已实现，客户端 26.12.16）**：HiOre 的选中段下唇颜色是 `ColorRole.ACCENT_LIP`（`OreSegmentedControl` 里写死），PRIMARY 按钮下唇也用同一角色；我们用 `ui/PanelTheme.DARK_GLOW = OreTokens.DARK.derive().override(ACCENT_LIP, 0xFFFFE08A).build()` 只改这一种颜色（`ACCENT_DEFAULT` 等主色不动）。两个面板的 `SceneModel` 都用它。单灯面板行顺序：电源→转向→俯仰→张角→射程→完成（张角/射程对调）；初始 `rangeBlocks`/`coneIndex` 在 `init()` 里一次读好，别依赖行构建顺序。
+54. **HiOre 跨模组切换 + 设置/关于页（D59 已实现，客户端 26.12.17）**：注册走 `HiOreScreenRegistry.register(new Entry(id, LiteralText, OreIcons.MENU, null, priority, available, opener))`；抽屉入口是**实例方法** `HiOreHost#openModSwitcher(currentId)`（左侧 160 逻辑像素、`OverlayManager.Layer.MODAL`、当前项 `ACCENT` 强调条、点条目执行 opener、再点开关切换；26.52.60 起不叠层）。条目 id 必须与 `currentId` 完全一致（我们用 `mcoo_lights:panel`）。`OreIconButton(OreIcons.MENU, 16)` 默认无背景，`setHitPadding(4)` 扩大命中。顶栏页签用 `OreTabs`（`TabSizing.AUTO`，默认高 `SizeToken.TAB_HEIGHT`=22，选中条 `ACCENT_DEFAULT` 绿）；切页不要重建 host：页签回调只记 `pendingPage`，下一 tick 在 root 上 `removeChild`/`addChild` 换页面 `OreBox` 后 `root.markDirty()`。**只注册 L 全局面板**；右键单灯面板不注册、`/trigger` 与渲染逻辑不动。屏幕类仍由 `ClientRenderPanelUi` 反射实例化。MFS 26.6.0 已注册 `elytra_flight_simulator:panel`，可作双向切换对照。证据 `docs/evidence/2026-12-10-hiore-mod-switcher.md`。
 
 ## 7. 近期改动（26.13 → 26.27）
 
@@ -238,15 +241,15 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 | 26.24.2 | 点击箱改底面锚定：y 给箱底、整箱下移半个箱高（D39） |
 | 26.25.0 | 新增 25 号探照灯：地面 16 档朝向 + 15° 仰角，5 件全原版方块；v2 交互 + v3 客户端锥形光束 + 自建无雾管线（D41–D46） |
 | 26.26.0 | 探照灯 **7 档俯仰 ±45°**（角度标签 `airport_ptilt_*`，112 套姿态，旧标签自动迁移，D47）；**HiOre 六行面板**（开关/转向/俯仰/射程/张角，trigger 协议免 OP，D48）；**射程 10–100 无极、张角 15/30/45/60° 按灯存客户端配置**（`config/mcoo_lights_beam.txt`，默认 50/45，三层半径 1.00/0.88/0.74）；修客户端潜行判定与 `search_pickup` 被误删的命令；**光束配置残留清理**（面板打开校验 + 每 3 秒扫描 64 格内已加载条目、连续 2 次缺失才删，删除即落盘，D49）；**Iris 光影兼容**（光影下自动切原版自发光半透明 RenderType + 跳过阴影 pass，D50） |
-| 26.27.0 | 探照灯**吊装**：天花板框（`Facing 0`）放探照灯纸 → 吊装灯（底座贴格顶、灯头朝下，地面/吊装共用 112 套姿态，D54）；客户端 26.12.11–16 另有光柱方块遮挡 / 玻璃透光染色（D52/D53）、L 键面板（D55）、光束精度 + 射程 100/200（D56）、单灯面板分段按钮（D57）、选中条淡黄 + 张角/射程对调（D58） |
+| 26.27.0 | 探照灯**吊装**：天花板框（`Facing 0`）放探照灯纸 → 吊装灯（底座贴格顶、灯头朝下，地面/吊装共用 112 套姿态，D54）；客户端 26.12.11–17 另有光柱方块遮挡 / 玻璃透光染色（D52/D53）、L 键面板（D55）、光束精度 + 射程 100/200（D56）、单灯面板分段按钮（D57）、选中条淡黄 + 张角/射程对调（D58）、HiOre 跨模组切换（D59） |
 
-> 客户端模组版本独立于数据包：26.12.9 = 首版（PAPI 每帧着色），26.12.10 = HiOre 版本硬性检查（D51），26.12.11 = 光柱方块遮挡（D52），26.12.12 = 玻璃透光/染色（D53），26.12.13 = L 键客户端渲染面板（D55），26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200（D56），26.12.15 = 单灯面板俯仰/张角改分段按钮（D57），**26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调（D58）**。
+> 客户端模组版本独立于数据包：26.12.9 = 首版（PAPI 每帧着色），26.12.10 = HiOre 版本硬性检查（D51），26.12.11 = 光柱方块遮挡（D52），26.12.12 = 玻璃透光/染色（D53），26.12.13 = L 键客户端渲染面板（D55），26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200（D56），26.12.15 = 单灯面板俯仰/张角改分段按钮（D57），26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调（D58），**26.12.17 = 接入 HiOre 跨模组切换（D59，未发布）**。
 
 ## 8. 新会话开场提示（可直接粘）
 
 > 先只读 `docs/NEW-SESSION.md` 的 §0–§3，再运行 `python tools/brief.py`；不要通读 PLAN/REQUIREMENTS/evidence，按 §3 的表在需要时再读。
-> 当前状态：数据包 **26.27.0 已发布**（tag `v26.27.0`，dist SHA-1 `8e0354cb`）；客户端 **26.12.16** 已随同一 Release 发布；`main` 与 `origin/main` 同步（发布提交 `955caa4`，其后只有交接收尾 docs 提交），工作区干净。
-> 现场：测试服 **当前未运行**（25566/25575 未监听；目录/重启命令见 §5，数据包已同步 26.27.0）；探照灯**只剩吊装灯** `(579,-39,272)`（小吊顶 `577..581,-38,270..274`），原地面 `(579,-43,272)` 当前不在；客户端 26.12.16 已装进测试实例（游戏未运行），启动脚本 `E:\Harness\_launch\launch-lights-test.bat`。
+> 当前状态：数据包 **26.27.0 已发布**（tag `v26.27.0`，dist SHA-1 `8e0354cb`）；客户端 **26.12.17** 为本地构建/本地提交（**未推送、未发 Release**），已发布的 **26.12.16** 随 v26.27.0；`main` 工作区干净、本地领先 `origin/main` 1 个提交（按约定不自动推送）。
+> 现场：测试服 **当前未运行**（25566/25575 未监听；目录/重启命令见 §5，数据包已同步 26.27.0）；探照灯**只剩吊装灯** `(579,-39,272)`（小吊顶 `577..581,-38,270..274`），原地面 `(579,-43,272)` 当前不在；客户端 **26.12.17** 已装进测试实例（游戏未运行），启动脚本 `E:\Harness\_launch\launch-lights-test.bat`。
 > 本次任务：我下一条消息直接说；先按 §0–§3 + brief 了解现状，不要动已发布版本号。
 > 推送 / Release：仅在明确指示时进行（网络/代理见 §6 #45）。
 

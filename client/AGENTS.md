@@ -68,17 +68,18 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.16+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `26.12.17+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
-26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调）。
+26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
+`mcoo_lights:panel` 注册）+ 设置/关于页签（齿轮/info 图标，关于页无完成按钮），单灯交互面板不动）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
 ### 铁律六：许可
 
-- 本模组 MIT。
-- PAPI 规则代码来源与许可见 `NOTICE.md`；不得删除来源声明。
+- 本模组 **GPL-3.0-only**（`client/LICENSE`，Copyright (C) 2026 McooServers）。
+- PAPI 规则代码来源为 MIT（见 `NOTICE.md`）；MIT 与 GPL-3.0 兼容，必须保留来源声明。
 
 ## 4. 目录
 
@@ -95,7 +96,9 @@ src/main/java/dev/mcoo/lights/
   ui/PanelTheme.java               两个面板共用主题：OreTokens.DARK.derive() + ACCENT_LIP 淡黄 0xFFFFE08A（选中段下唇 / PRIMARY 按钮下唇）
   ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰 7 档分段按钮 / 张角 4 档分段按钮+注释 / 射程 10..200（默认 100）滑条+注释 / 完成；320×184 网格对齐）
   ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化；返回 boolean 给按键层决定是否放行
-  ui/ClientRenderPanelScreen.java  客户端渲染面板（320×224：标题 /「客户端渲染」两个并排 OreToggle /「探照灯」光束精度六档 OreSegmentedControl / 注释 / 完成）
+  ui/ClientRenderPanelScreen.java  客户端渲染面板（320×250：标题行 汉堡 + 模组名；下一行 OreTabs「⚙ 设置/ⓘ 关于」；设置页 = 客户端渲染两个并排 OreToggle / 探照灯光束精度六档 / 完成；关于页 = 版本/简介/GPL-3.0/致谢/作者/Copyright，无完成按钮；FitPolicy.CONTAIN）
+  ui/PanelIcons.java               页签图标：IconRegistry 注册 8×8 `mcoo_lights:gear` / `mcoo_lights:info`（HiOre 内置没有齿轮/info）
+  ui/HiOreModSwitcher.java         跨模组切换注册：HiOreScreenRegistry 注册 `mcoo_lights:panel`（opener = L 面板），没装 HiOre 跳过
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖（RenderSettings.papi 关时直接不介入）
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
   mixin/DisplayEntityRenderStateMixin.java  给展示实体渲染状态挂光束参数
