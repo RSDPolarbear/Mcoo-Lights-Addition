@@ -245,7 +245,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 ## 8. 新会话开场提示（可直接粘）
 
 > 先只读 `docs/NEW-SESSION.md` 的 §0–§3，再运行 `python tools/brief.py`；不要通读 PLAN/REQUIREMENTS/evidence，按 §3 的表在需要时再读。
-> 当前状态：数据包 **26.27.0 已发布**（tag `v26.27.0`，dist SHA-1 `8e0354cb`）；客户端 **26.12.16** 已随同一 Release 发布；`main` 与 `origin/main` 同步（发布提交 `955caa4`，其后只有交接收尾 docs commit），工作区干净。
+> 当前状态：数据包 **26.27.0 已发布**（tag `v26.27.0`，dist SHA-1 `8e0354cb`）；客户端 **26.12.16** 已随同一 Release 发布；`main` 与 `origin/main` 同步（发布提交 `955caa4`，其后只有交接收尾 docs 提交），工作区干净。
 > 现场：测试服 **当前未运行**（25566/25575 未监听；目录/重启命令见 §5，数据包已同步 26.27.0）；探照灯**只剩吊装灯** `(579,-39,272)`（小吊顶 `577..581,-38,270..274`），原地面 `(579,-43,272)` 当前不在；客户端 26.12.16 已装进测试实例（游戏未运行），启动脚本 `E:\Harness\_launch\launch-lights-test.bat`。
 > 本次任务：我下一条消息直接说；先按 §0–§3 + brief 了解现状，不要动已发布版本号。
 > 推送 / Release：仅在明确指示时进行（网络/代理见 §6 #45）。
