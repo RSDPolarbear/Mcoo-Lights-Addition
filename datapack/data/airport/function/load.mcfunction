@@ -48,3 +48,7 @@ scoreboard objectives add airport.fov trigger
 
 # 探照灯光束亮度共享通道（D63）：面板 → /trigger airport.beamlight → 写进亮度总线（百分比 10..150）
 scoreboard objectives add airport.beamlight trigger
+
+# 客户端「灯光参数复制器」粘贴通道（D65）：绝对朝向 1..16（0..15 档 +1）、绝对电源 1=开 / 2=关
+scoreboard objectives add airport.dir trigger
+scoreboard objectives add airport.power trigger

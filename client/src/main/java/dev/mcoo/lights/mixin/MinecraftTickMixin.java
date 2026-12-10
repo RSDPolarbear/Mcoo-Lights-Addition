@@ -2,6 +2,7 @@ package dev.mcoo.lights.mixin;
 
 import dev.mcoo.lights.client.BeamConfigStore;
 import dev.mcoo.lights.client.BeamOcclusion;
+import dev.mcoo.lights.client.SearchlightCopyTool;
 import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,5 +24,6 @@ public abstract class MinecraftTickMixin {
         Minecraft minecraft = Minecraft.getInstance();
         BeamConfigStore.tick(minecraft);
         BeamOcclusion.tick(minecraft);
+        SearchlightCopyTool.tick(minecraft);
     }
 }

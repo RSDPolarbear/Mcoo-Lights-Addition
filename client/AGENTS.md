@@ -72,7 +72,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.21+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `26.12.22+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -83,7 +83,9 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 **26.12.20 = 光束亮度全服共享**（第二条 0 尺寸总线 `mcoo_beam_light`；面板第七行「亮度」无极滑条
 10–150%；`apexAlpha × 亮度/100`），
 **26.12.21 = 25 号改名「光束灯」**（仅 UI 文案：单灯面板标题、L 面板分节/开关、HiOre 提示；
-数据包 26.31.0 同时把纸名改成「光束灯」，旧纸名不再转换）。
+数据包 26.31.0 同时把纸名改成「光束灯」，旧纸名不再转换），
+**26.12.22 = 「灯光参数复制器」**（紫水晶碎片铁砧改名；潜行 + 左键复制整灯参数、普通左键覆盖粘贴；
+数据包 26.32.0 新增 `airport.dir` 绝对朝向 + `airport.power` 绝对电源 trigger，D65）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -100,6 +102,7 @@ src/main/java/dev/mcoo/lights/
   client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口；光束精度段数（16..128，默认 32）的运行时读取点
   client/BeamConfigStore.java      探照灯每灯射程/张角/亮度：**读服务端两条共享总线**（0 尺寸交互箱 `CustomName`：`mcoo_beam <射程> <张角>` + `mcoo_beam_light <百分比>`，每 20 tick 扫玩家 208 格并**按方块坐标合并**，射程 10..200 / 张角 5..80 / 亮度 10..150，默认 100 格 / 45° / 100%）+ 内存缓存；面板打开 `refreshAt` 即时读、改值 `setLocal` 乐观写
   client/BeamOcclusion.java        探照灯**光柱方块遮挡 + 玻璃透光/染色**：每 4 tick 对 208 格内每盏灯沿锥面 N 个方向（光束精度，默认 32）做 CPU 射线（ClientLevel.clip，COLLIDER）；玻璃/玻璃板（排除遮光玻璃）穿过并记染色，缓存 pos→Sector[N]（长度 + 玻璃交界面 + 每段颜色），只算已加载区块
+  client/SearchlightCopyTool.java  「灯光参数复制器」（D65）：紫水晶碎片 + 铁砧改名识别；潜行左键复制整灯六参数、普通左键覆盖粘贴；内存剪贴板、按字段差异发 `/trigger`、动作条反馈；按住左键去抖
   client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
   client/RenderSettings.java       客户端渲染设置（L 键面板）：PAPI灯 / 探照灯 / 光束精度六档，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
@@ -121,7 +124,8 @@ src/main/java/dev/mcoo/lights/
   mixin/OptionsMixin.java                   Options.load() HEAD 把本模组 KeyMapping 并进 keyMappings（可改键/存档，不依赖 Fabric API）
   mixin/KeyboardHandlerMixin.java           KeyboardHandler.keyPress HEAD 拦截 L：面板打开成功才 cancel（避开与「进度」同键）
   mixin/SearchlightPanelMixin.java          MultiPlayerGameMode.interact → 右键探照灯开面板（潜行放行）
-  mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick + BeamOcclusion.tick（不依赖 Fabric API 的 tick 钩子）
+  mixin/SearchlightCopyMixin.java           MultiPlayerGameMode.attack → 「灯光参数复制器」潜行复制 / 普通左键粘贴；命中灯则取消攻击包，按住去抖
+  mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick + BeamOcclusion.tick + SearchlightCopyTool.tick（不依赖 Fabric API 的 tick 钩子）
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json
@@ -129,6 +133,7 @@ src/main/resources/
   assets/mcoo_lights/shaders/core/searchlight_beam.{vsh,fsh}   自建无雾 shader（等价原版 position_color）
 docs/PAPI-OVERRIDE.md              PAPI 识别与判定契约（与数据包对齐）
 docs/SEARCHLIGHT-BEAM.md           探照灯光束契约（识别字段 / 开关 / 方向 / 长度 / 管线）
+docs/SEARCHLIGHT-COPY.md           「灯光参数复制器」契约（工具 / 手势 / 六字段 / trigger 协议 / 剪贴板 / 限制）
 docs/SEARCHLIGHT-PANEL.md          探照灯 HiOre 控制面板契约（入口 / 动作 id / trigger 协议 / 行顺序 / 选中条颜色 / 复用）
 docs/CLIENT-SETTINGS-PANEL.md      L 键客户端渲染面板契约（按键 / 布局 / 开关+光束精度语义 / 持久化 / 复用）
 ```

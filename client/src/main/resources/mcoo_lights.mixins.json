@@ -15,6 +15,7 @@
     "OptionsMixin",
     "KeyboardHandlerMixin",
     "SearchlightPanelMixin",
+    "SearchlightCopyMixin",
     "MinecraftTickMixin"
   ],
   "injectors": {

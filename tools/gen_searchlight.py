@@ -47,6 +47,11 @@ APPLY_POSE_CEILING = os.path.join(FUNC, "search_apply_pose_ceiling.mcfunction")
 def set_tilt_path(pitch_index):
     return os.path.join(FUNC, f"search_set_tilt_{pitch_index}_lens.mcfunction")
 
+
+def set_dir_path(dir_index):
+    return os.path.join(FUNC, f"search_set_dir_{dir_index}_lens.mcfunction")
+
+
 START = "# ---- 探照灯（25 号）——tools/gen_searchlight.py 生成，勿手改 ----"
 END = "# ---- 探照灯结束 ----"
 EXTRA_MARK = "# ---- 扩展灯（15 翼排"
@@ -505,6 +510,24 @@ def set_tilt_lines(pitch_index):
     return out
 
 
+def set_dir_lines(dir_index):
+    """复制/粘贴直接把水平朝向设到某一档：@s = 灯罩；俯仰保持不变。
+
+    与 `set_tilt_lines` 对称：把当前俯仰标签复制成 target、把目标朝向写成 target，
+    再交给 `search_apply_pose` 统一落变换并换标签。`@s` 是灯罩（同时带
+    `airport_search_head` / `airport_search_rot`），所以 target 标签加在它自己身上即可。
+    """
+    out = [f"# 复制/粘贴：把水平朝向直接设到 yaw {fnum(dir_index * STEP, 2)}°"
+           f"（airport_dir_{dir_index}），俯仰保持不变",
+           "# 由 tools/gen_searchlight.py 生成，勿手改",
+           "function airport:search_migrate_pitch",
+           f"tag @s add airport_target_d{dir_index}"]
+    for p, _name, _deg in PITCHES:
+        out.append(f"execute if entity @s[tag={tilt_tag(p)}] run tag @s add airport_target_p{p}")
+    out.append("function airport:search_apply_pose")
+    return out
+
+
 def pickup_at_lines():
     """回收：执行位置 = 灯罩（方块角）。只删本灯的交互箱，**不按大半径**——相邻灯只隔 1 格。"""
     out = ["# 探照灯回收：执行位置 = 灯罩（方块角）",
@@ -715,6 +738,8 @@ def write():
     write_text(MIGRATE, migrate_lines())
     for p, _name, _deg in PITCHES:
         write_text(set_tilt_path(p), set_tilt_lines(p))
+    for d in range(DIR_COUNT):
+        write_text(set_dir_path(d), set_dir_lines(d))
     print(f"已写入：探照灯区域 {len(region_lines())} 行（地面 + 吊装）；"
           f"convert_search.mcfunction {len(convert_lines(MOUNT_FLOOR))} 行；"
           f"convert_search_ceiling.mcfunction {len(convert_lines(MOUNT_CEILING))} 行；"
@@ -723,7 +748,8 @@ def write():
           f"search_pitch_at.mcfunction {len(pitch_lines())} 行；"
           f"search_apply_pose 分派 + 地面 {len(apply_pose_lines(MOUNT_FLOOR))} 行 / 吊装 {len(apply_pose_lines(MOUNT_CEILING))} 行；"
           f"search_pickup_at.mcfunction {len(pickup_at_lines())} 行；"
-          f"search_migrate_pitch + 7 个 set_tilt；全局交互箱已跳过探照灯（地面/吊装）")
+          f"search_migrate_pitch + 7 个 set_tilt + 16 个 set_dir；"
+          f"全局交互箱已跳过探照灯（地面/吊装）")
 
 
 def main():

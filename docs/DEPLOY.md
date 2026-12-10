@@ -7,9 +7,9 @@
 - **数据包**：放服务器（决定"放纸变灯 / 潜行+右键回收"的逻辑，**唯一必需**的一侧）
 - **资源包**：**26.22.0 起停止更新**，仅保留历史资产。26.8.0 起全部灯具都用原版方块拼装，**不装也能正常显示**；只有旧存档里 26.8.0 之前摆下的旧灯才需要它
 
-当前构建：数据包 **26.31.0**（**待发布**，`dist/Mcoo-Lights-addition-26.31.0-datapack.zip`，109 文件 95461 字节，SHA-1 `3c52506b9fbcf6e665f2c8f9c03b8b4afbc38c8f`）
+当前构建：数据包 **26.32.0**（**待发布**，`dist/Mcoo-Lights-addition-26.32.0-datapack.zip`，129 文件 105602 字节，SHA-1 `e61b62a4a1bcd605c718229830f57cd01e58d907`）
 最近发布：数据包 **26.27.0**（SHA-1 `8e0354cb144980a0227a5cdd36e91f537fbe0a9d`，2026-12-10）
-客户端附件：`mcoo-lights-client-26.12.21+mc26.2.jar`（**待发布**，86856 bytes，D61 张角/射程共享 + D62 面板去注释 + D63 亮度共享 + D64 改名光束灯；上一发布 26.12.17 = `2ce58523`，87406 bytes）
+客户端附件：`mcoo-lights-client-26.12.22+mc26.2.jar`（**待发布**，96812 bytes，D61 张角/射程共享 + D62 面板去注释 + D63 亮度共享 + D64 改名光束灯 + D65 灯光参数复制器；上一发布 26.12.17 = `2ce58523`，87406 bytes）
 数据包发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.27.0
 客户端发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.12.17
 
@@ -89,7 +89,7 @@
    client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar
    ```
 
-   客户端版本独立维护（`client/VERSION`，当前 `26.12.17`），不跟随数据包 `VERSION`，不用手改。
+   客户端版本独立维护（`client/VERSION`，当前 `26.12.22`），不跟随数据包 `VERSION`，不用手改。
 
 2. 把 jar 放进玩家客户端 `mods/`。要求：**Minecraft 26.2 + Fabric Loader ≥ 0.19.2 + Java 25**；
    本模组自身不需要 Fabric API；使用 HiOre 面板/跨模组切换时需要 **HiOre ≥ 26.52.57**（HiOre 自身依赖 Fabric API）。
@@ -102,7 +102,7 @@
 |---|---|---|
 | 数据包 | `pack_format 107`，min/max `[107,1]` | 随版本更新 |
 | 资源包 | `pack_format 88`，min/max `[88,0]` | **冻结在 26.22.0**，不再更新 |
-| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `26.12.17`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
+| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `26.12.22`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
 
 服务器和客户端都要和测试时**同一个 Minecraft 版本**（26.2）。数据包版本不匹配时会提示格式不符（可强制加载，但函数可能报错）。
 

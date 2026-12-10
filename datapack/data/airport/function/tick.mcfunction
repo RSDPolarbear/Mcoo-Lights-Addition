@@ -17,6 +17,12 @@ execute as @e[type=minecraft:glow_item_frame,nbt={Facing:5b,Item:{id:"minecraft:
 scoreboard players enable @a airport.ui
 execute as @a[scores={airport.ui=1..}] at @s run function airport:ui_apply
 
+# 客户端「灯光参数复制器」粘贴（D65）：绝对朝向 / 绝对电源，独立于 airport.ui，互不覆盖
+scoreboard players enable @a airport.dir
+execute as @a[scores={airport.dir=1..16}] at @s run function airport:ui_dir_apply
+scoreboard players enable @a airport.power
+execute as @a[scores={airport.power=1..2}] at @s run function airport:ui_power_apply
+
 # 探照灯张角/射程共享（D61）：分数是"待发布的整数值"，写进交互箱 CustomName 后所有客户端读同一份
 scoreboard players enable @a airport.range
 scoreboard players enable @a airport.fov
