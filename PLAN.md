@@ -281,3 +281,4 @@
 | 2026-12-10 | `docs/evidence/2026-12-10-client-beam-segments-range.md` | 客户端 26.12.14 光束精度六档 + 射程默认 100/上限 200（D56）：`RenderSettings.segments` 与 `SearchlightCone`/`BeamOcclusion` 动态段数、L 面板 `OreSegmentedControl`、`BeamConfigStore` 默认/上限、`LAMP_RADIUS 208`；实机 16/32/128 切换、默认 100/拖到 200、200 格 ×128 段光柱、耗时日志 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-panel-segmented.md` | 客户端 26.12.15 单灯面板俯仰/张角改分段按钮（D57）：`OreSegmentedControl` + `tick()` 轮询、俯仰 trigger / 张角本机配置、射程仍无极滑条；实机面板截图、+15°→`airport_ptilt_p15`、60°→配置、恢复 -30°/45° |
 | 2026-12-10 | `docs/evidence/2026-12-10-panel-lip-row-swap.md` | 客户端 26.12.16 选中条淡黄 + 单灯面板张角/射程对调（D58）：`PanelTheme` 覆盖 `ACCENT_LIP` 为 `0xFFFFE08A`（两个面板共用）、行顺序调整、初始化顺序重构；实机两张面板截图与点击验证 |
+| 2026-12-10 | `docs/evidence/2026-12-10-release-26.27.0.md` | 发布 v26.27.0 + 客户端 26.12.16：构建产物 SHA-1/SHA-256、README/DEPLOY/Release 说明页更新、git push/tag、Release 附件与校验 |
