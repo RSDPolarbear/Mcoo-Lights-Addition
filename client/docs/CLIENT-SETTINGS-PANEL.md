@@ -77,6 +77,7 @@ padding = `Space.SM`(8)、行距 = `Space.XS`(4)。
 | 含义 | 段数越高，墙边/建筑边缘的截断越细；代价是每盏灯每 4 tick 的 `ClientLevel.clip` 射线数和锥面三角形数线性增加 |
 | 实现 | `RenderSettings.segments()`；`SearchlightCone.radials()` / `emitCone` 与 `BeamOcclusion.cast` 都读它；`setSegments()` 会 `BeamOcclusion.reset()` 清缓存，下一轮（≤0.2s）按新段数重算 |
 | UI | `OreSegmentedControl`（HiOre 没有 onChanged 回调）→ 屏幕 `tick()` 每 tick 轮询 `selected()`，变化才写盘/清缓存 |
+| 选中条 | 两个面板共用 `PanelTheme.DARK_GLOW`：`OreTokens.DARK` 基础上把 `ColorRole.ACCENT_LIP` 覆盖成淡黄 `0xFFFFE08A`（HiOre 选中段下唇 + PRIMARY 按钮下唇共用该角色） |
 | 默认 | 32（约 11.25°/段；45° 锥、200 格射程时远端弦长约 16 格，柔光下够用；128 段约 4 格） |
 
 实现门控点：
@@ -105,7 +106,8 @@ padding = `Space.SM`(8)、行距 = `Space.XS`(4)。
 
 ## 5. 验证
 
-实机（测试服 25566，客户端 26.12.15 + HiOre 26.52.60）见
-`../../docs/evidence/2026-12-10-client-render-panel.md`（L 开面板、开关 A/B、改键/持久化/右键面板保留）与
+实机（测试服 25566，客户端 26.12.16 + HiOre 26.52.60）见
+`../../docs/evidence/2026-12-10-client-render-panel.md`（L 开面板、开关 A/B、改键/持久化/右键面板保留）、
 `../../docs/evidence/2026-12-10-client-beam-segments-range.md`（光束精度 16/32/128 切换、默认射程 100、
-滑块最大 200、128 段 × 200 格耗时）。
+滑块最大 200、128 段 × 200 格耗时）与 `../../docs/evidence/2026-12-10-panel-lip-row-swap.md`
+（选中条淡黄、单灯面板张角/射程对调）。

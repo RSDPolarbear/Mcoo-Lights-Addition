@@ -18,7 +18,7 @@
 | 资源包 `pack_format` | 88 | `resourcepack/pack.mcmeta` |
 | 运行依赖 | 无 | 纯原版；Fabric 飞行模拟模组只是**可选**的 PAPI 消费者 |
 | 命名空间 | `airport` | 历史原因，含道路信号灯，不改名 |
-| 版本号 | `YY.F.B`（数据包）/ `YY.M.D`（客户端，独立） | 数据包唯一事实源 `VERSION`；客户端事实源 `client/VERSION`（当前 `26.12.15`） |
+| 版本号 | `YY.F.B`（数据包）/ `YY.M.D`（客户端，独立） | 数据包唯一事实源 `VERSION`；客户端事实源 `client/VERSION`（当前 `26.12.16`） |
 | 构建 | `python tools/build.py` | 只产出 `dist/` 数据包 zip |
 | 客户端模组（可选） | `mcoo_lights` / `client/` | 纯客户端 Fabric 模组（MC 26.2 + Java 25）；不参与数据包运行，没装也能玩 |
 

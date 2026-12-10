@@ -52,11 +52,16 @@
 | **电源行**：`OreBox(ROW)` 内 左"电源"标签 + 右 `OreToggle`（右对齐） | 1（初始 `setOn(brightness)`：绿 = 开、灰 = 关） |
 | **转向行**：左"转向"标签 + 两个 `OreButton`，各 `style().width(104f)` | 左「逆时针旋转」= 3（−22.5°），右「顺时针旋转」= 2（+22.5°） |
 | **俯仰行**：左「俯仰」标签 + 右 **7 档 `OreSegmentedControl`**（-45° / -30° / -15° / 0° / +15° / +30° / +45°） | **10..16** = 直接设到第 0..6 档；**分段控件无 onChanged，屏幕 `tick()` 轮询选中项**，变化才发 trigger |
-| **射程行**：左「射程：100 格」+ 右 `OreSlider`（10..200 格，**无极**） | **按灯**存客户端（`SearchlightCone.setConfig` → `BeamConfigStore`），不发 trigger |
-| **射程注释行**：`默认射程 100 格，此调整仅客户端可见。` | 无动作（`TypeRole.LABEL` 小字，行高 10） |
 | **张角行**：左「张角」标签 + 右 **4 档 `OreSegmentedControl`**（15° / 30° / 45° / 60°，外锥全角） | **按灯**存客户端（同 `setConfig`），不发 trigger；只影响本机看到的光束 |
 | **张角注释行**：`默认张角 45°，此调整仅客户端可见。` | 无动作（同上） |
+| **射程行**：左「射程：100 格」+ 右 `OreSlider`（10..200 格，**无极**） | **按灯**存客户端（`SearchlightCone.setConfig` → `BeamConfigStore`），不发 trigger |
+| **射程注释行**：`默认射程 100 格，此调整仅客户端可见。` | 无动作（`TypeRole.LABEL` 小字，行高 10） |
 | **完成**（`ButtonVariant.PRIMARY`，绿色，满内容宽 304） | 直接 `onClose()`（不走 trigger） |
+
+**行顺序（26.12.16 起）**：电源 → 转向 → **俯仰 → 张角（+注释）→ 射程（+注释）** → 完成；张角与射程的位置已对调。
+**选中条颜色（26.12.16 起）**：两个面板共用 `PanelTheme.DARK_GLOW`——在 `OreTokens.DARK` 基础上把
+`ColorRole.ACCENT_LIP` 覆盖成淡黄 `0xFFFFE08A`。HiOre 的 `OreSegmentedControl` 选中段下方 2px 条、
+以及 PRIMARY 按钮（"完成"）的下唇都读这个角色，所以会一起变淡黄；其余主色/文字不变。
 
 射程/张角按**灯的方块位置**存在客户端 `config/mcoo_lights_beam.txt`（每行 `x y z 射程 张角`），重开游戏会读回；默认 100 格 / 45°，射程可调 10..200。改滑条/分段按钮只改本机渲染，不同步给其他玩家。
 **光束精度（16/24/32/48/64/128 段）不在这块面板**，在 L 键「客户端渲染 → 探照灯」里（见 `CLIENT-SETTINGS-PANEL.md`）。

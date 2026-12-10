@@ -23,6 +23,7 @@
 
 ### 已完成
 
+- [x] **选中条淡黄 + 单灯面板张角/射程对调（客户端 26.12.16，D58，2026-12-10）**：新增 `ui/PanelTheme`（`ACCENT_LIP` → 淡黄 `0xFFFFE08A`，两个面板共用），HiOre 选中段下唇/PRIMARY 按钮下唇一起变淡黄；`SearchlightPanelScreen` 行顺序 俯仰→张角→射程（张角/射程对调）。实机：L 面板 32 段、单灯 -30°/45° 选中条淡黄；+15°→`airport_ptilt_p15`、60°→配置 `100.0 60.0`。证据 `docs/evidence/2026-12-10-panel-lip-row-swap.md`。
 - [x] **单灯面板俯仰/张角改分段按钮（客户端 26.12.15，D57，2026-12-10）**：`SearchlightPanelScreen` 的俯仰 7 档、张角 4 档从 `OreSlider` 换成 `OreSegmentedControl`（tick 轮询，变化才发 trigger / 写本机配置）；射程仍无极滑条；实机 +15°→`airport_ptilt_p15`、60°→配置 `100.0 60.0`、恢复 -30°/45°。证据 `docs/evidence/2026-12-10-searchlight-panel-segmented.md`。
 - [x] **光束精度 + 射程上限（客户端 26.12.14，D56，2026-12-10）**：L 面板「探照灯 → 光束精度」六档 16/24/32/48/64/128（渲染分段 = 遮挡射线数，改段清缓存）；默认射程 100、上限 200，遮挡范围 208；`segments` 存 `config/mcoo_lights_render.txt`；实机 16/32/128 切换、默认 100/最大 200、200 格 ×128 段耗时 0.82–1.07ms/4tick。证据 `docs/evidence/2026-12-10-client-beam-segments-range.md`。
 - [x] **客户端渲染面板（L 键，客户端 26.12.13，D55，2026-12-10）**：保留右键探照灯面板，新增 L 键全局面板（原版 `KeyMapping` + `OptionsMixin` 进按键列表 + `KeyboardHandlerMixin` 拦截，避开与「进度」的同键冲突）；「客户端渲染」分区下 PAPI灯 / 探照灯两个并排开关，关 = 未启用模组效果（PAPI 走服务端兜底、探照灯不画光束/不算遮挡）；`config/mcoo_lights_render.txt` 持久化。实机含冻结法 PAPI A/B、同机位光柱 A/B、改键/重启读回、右键面板保留。证据 `docs/evidence/2026-12-10-client-render-panel.md`。
@@ -278,3 +279,4 @@
 | 2026-12-10 | `docs/evidence/2026-12-10-client-render-panel.md` | 客户端 26.12.13 客户端渲染面板（D55）：L 键（KeyMapping + OptionsMixin + KeyboardHandlerMixin，避开「进度」同键）、HiOre 320×142 面板、两个并排开关、关 PAPI=服务端兜底/关探照灯=不画光束不算遮挡、`mcoo_lights_render.txt` 持久化；实机冻结法 PAPI A/B、光柱 A/B、改键/重启读回、右键面板保留 |
 | 2026-12-10 | `docs/evidence/2026-12-10-client-beam-segments-range.md` | 客户端 26.12.14 光束精度六档 + 射程默认 100/上限 200（D56）：`RenderSettings.segments` 与 `SearchlightCone`/`BeamOcclusion` 动态段数、L 面板 `OreSegmentedControl`、`BeamConfigStore` 默认/上限、`LAMP_RADIUS 208`；实机 16/32/128 切换、默认 100/拖到 200、200 格 ×128 段光柱、耗时日志 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-panel-segmented.md` | 客户端 26.12.15 单灯面板俯仰/张角改分段按钮（D57）：`OreSegmentedControl` + `tick()` 轮询、俯仰 trigger / 张角本机配置、射程仍无极滑条；实机面板截图、+15°→`airport_ptilt_p15`、60°→配置、恢复 -30°/45° |
+| 2026-12-10 | `docs/evidence/2026-12-10-panel-lip-row-swap.md` | 客户端 26.12.16 选中条淡黄 + 单灯面板张角/射程对调（D58）：`PanelTheme` 覆盖 `ACCENT_LIP` 为 `0xFFFFE08A`（两个面板共用）、行顺序调整、初始化顺序重构；实机两张面板截图与点击验证 |

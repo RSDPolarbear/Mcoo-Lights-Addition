@@ -19,7 +19,6 @@ import dev.hiore.components.platform.IText;
 import dev.hiore.components.scene.SceneModel;
 import dev.hiore.theme.ButtonVariant;
 import dev.hiore.theme.OreTheme;
-import dev.hiore.theme.OreTokens;
 import dev.hiore.theme.SizeToken;
 import dev.hiore.theme.Space;
 import dev.hiore.theme.TypeRole;
@@ -111,14 +110,18 @@ public final class SearchlightPanelScreen extends Screen {
             BeamConfigStore.validateAt(this.minecraft.level, this.lampPos);
         }
         readLampState();
+        // 射程/张角都从该灯的客户端配置读一次；行顺序 = 俯仰 → 张角 → 射程（26.12.16 对调张角/射程）。
+        BeamConfigStore.BeamConfig beamConfig = SearchlightCone.configFor(this.lampPos);
+        this.rangeBlocks = Math.round(beamConfig.range());
+        this.coneIndex = nearestConeIndex(beamConfig.angleDeg());
         List<IWidgetFactory<? extends OreWidget>> widgets = new ArrayList<>();
         widgets.add(this::powerRow);
         widgets.add(this::rotateRow);
         widgets.add(this::tiltRow);
-        widgets.add(this::rangeRow);
-        widgets.add(context -> noteRow(context, "默认射程 100 格，此调整仅客户端可见。"));
         widgets.add(this::coneRow);
         widgets.add(context -> noteRow(context, "默认张角 45°，此调整仅客户端可见。"));
+        widgets.add(this::rangeRow);
+        widgets.add(context -> noteRow(context, "默认射程 100 格，此调整仅客户端可见。"));
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
         HiOreHost.mount(this, sceneModel(widgets));
     }
@@ -155,10 +158,10 @@ public final class SearchlightPanelScreen extends Screen {
             Constructor<SceneModel> constructor = SceneModel.class.getDeclaredConstructor(
                     float.class, float.class, OreTheme.class, Space.class, Space.class, List.class);
             constructor.setAccessible(true);
-            return constructor.newInstance(PANEL_W, PANEL_H, OreTokens.DARK, Space.SM, Space.XS, widgets);
+            return constructor.newInstance(PANEL_W, PANEL_H, PanelTheme.DARK_GLOW, Space.SM, Space.XS, widgets);
         } catch (Throwable throwable) {
             McooLightsClient.LOGGER.warn("探照灯面板自定义尺寸不可用，回退 320×200", throwable);
-            return new SceneModel(SizeToken.MODAL_W_MD, SizeToken.TOOLTIP_MAX_WIDTH, OreTokens.DARK,
+            return new SceneModel(SizeToken.MODAL_W_MD, SizeToken.TOOLTIP_MAX_WIDTH, PanelTheme.DARK_GLOW,
                     Space.SM, Space.XS, widgets);
         }
     }
@@ -218,9 +221,6 @@ public final class SearchlightPanelScreen extends Screen {
     /** 「射程：100 格」标签 + 滑条（10..200 格，无极）。 */
     private OreBox rangeRow(ComponentContext context) {
         OreBox row = row(context);
-        BeamConfigStore.BeamConfig config = SearchlightCone.configFor(this.lampPos);
-        this.rangeBlocks = Math.round(config.range());
-        this.coneIndex = nearestConeIndex(config.angleDeg());
         OreLabel value = label(context, rangeLabel(), LABEL_W);
         this.rangeLabel = value;
         OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
@@ -248,7 +248,6 @@ public final class SearchlightPanelScreen extends Screen {
     private OreBox coneRow(ComponentContext context) {
         OreBox row = row(context);
         row.addChild(label(context, "张角", LABEL_W));
-        this.coneIndex = nearestConeIndex(SearchlightCone.configFor(this.lampPos).angleDeg());
         List<IText> labels = new ArrayList<>();
         for (float degree : CONE_ANGLES) {
             labels.add(new LiteralText((int) degree + "°"));

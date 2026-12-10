@@ -19,7 +19,6 @@ import dev.hiore.components.platform.IText;
 import dev.hiore.components.scene.SceneModel;
 import dev.hiore.theme.ButtonVariant;
 import dev.hiore.theme.OreTheme;
-import dev.hiore.theme.OreTokens;
 import dev.hiore.theme.SizeToken;
 import dev.hiore.theme.Space;
 import dev.hiore.theme.TypeRole;
@@ -259,10 +258,10 @@ public final class ClientRenderPanelScreen extends Screen {
             Constructor<SceneModel> constructor = SceneModel.class.getDeclaredConstructor(
                     float.class, float.class, OreTheme.class, Space.class, Space.class, List.class);
             constructor.setAccessible(true);
-            return constructor.newInstance(PANEL_W, PANEL_H, OreTokens.DARK, Space.SM, Space.XS, widgets);
+            return constructor.newInstance(PANEL_W, PANEL_H, PanelTheme.DARK_GLOW, Space.SM, Space.XS, widgets);
         } catch (Throwable throwable) {
             McooLightsClient.LOGGER.warn("客户端渲染面板自定义尺寸不可用，回退 320×200", throwable);
-            return new SceneModel(SizeToken.MODAL_W_MD, SizeToken.TOOLTIP_MAX_WIDTH, OreTokens.DARK,
+            return new SceneModel(SizeToken.MODAL_W_MD, SizeToken.TOOLTIP_MAX_WIDTH, PanelTheme.DARK_GLOW,
                     Space.SM, Space.XS, widgets);
         }
     }
