@@ -8,8 +8,9 @@
 - **资源包**：**26.22.0 起停止更新**，仅保留历史资产。26.8.0 起全部灯具都用原版方块拼装，**不装也能正常显示**；只有旧存档里 26.8.0 之前摆下的旧灯才需要它
 
 发布校验：`datapack-sha1=8e0354cb144980a0227a5cdd36e91f537fbe0a9d`（26.27.0 数据包，**已发布** 2026-12-10；上一次发布是 26.26.0，`9a15487c`）
-客户端附件：`mcoo-lights-client-26.12.16+mc26.2.jar`（sha1 `c6c5666e92c7d0e2252eb9db11f882bebe41ab88`，70920 bytes）
-发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.27.0
+客户端附件：`mcoo-lights-client-26.12.17+mc26.2.jar`（sha1 `2ce58523d28f05123b997dc18fefaee199b6debc`，87406 bytes）
+数据包发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.27.0
+客户端发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.12.17
 
 ## 1. 数据包（服务端）
 
@@ -87,9 +88,10 @@
    client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar
    ```
 
-   客户端版本独立维护（`client/VERSION`，当前 `26.12.16`），不跟随数据包 `VERSION`，不用手改。
+   客户端版本独立维护（`client/VERSION`，当前 `26.12.17`），不跟随数据包 `VERSION`，不用手改。
 
-2. 把 jar 放进玩家客户端 `mods/`。要求：**Minecraft 26.2 + Fabric Loader ≥ 0.19.2 + Java 25**；**不需要 Fabric API**。
+2. 把 jar 放进玩家客户端 `mods/`。要求：**Minecraft 26.2 + Fabric Loader ≥ 0.19.2 + Java 25**；
+   本模组自身不需要 Fabric API；使用 HiOre 面板/跨模组切换时需要 **HiOre ≥ 26.52.57**（HiOre 自身依赖 Fabric API）。
 3. **不能与 Mcoo Flight Simulator（26.4.0 及之前）同时安装**：MFS 自带同名 PAPI 覆盖，两个模组会重复改写同一个 `blockRenderState()`。等 MFS 移除该功能后再单独使用本模组。
 4. 卸载：删 jar 即可，没有配置、没有存档改动。
 
@@ -99,7 +101,7 @@
 |---|---|---|
 | 数据包 | `pack_format 107`，min/max `[107,1]` | 随版本更新 |
 | 资源包 | `pack_format 88`，min/max `[88,0]` | **冻结在 26.22.0**，不再更新 |
-| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `26.12.16`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
+| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `26.12.17`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
 
 服务器和客户端都要和测试时**同一个 Minecraft 版本**（26.2）。数据包版本不匹配时会提示格式不符（可强制加载，但函数可能报错）。
 

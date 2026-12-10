@@ -107,7 +107,7 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**数据包**（�
 
 1. 安装 **Fabric Loader ≥ 0.19.2**（Minecraft **26.2**）和 **Java 25**；
 2. 把 `mcoo-lights-client-<版本>+mc26.2.jar` 放进 `.minecraft/mods/`；
-3. 不需要 Fabric API。右键探照灯面板和 L 键设置面板需要 **HiOre ≥ 26.52.57**；没装 HiOre 时右键回退数据包原生开关、L 键不弹面板，其余功能照常；
+3. 本模组自身不需要 Fabric API；使用 HiOre 面板/跨模组切换需要 **HiOre ≥ 26.52.57**（HiOre 自身依赖 Fabric API）。没装 HiOre 时右键回退数据包原生开关、L 键不弹面板，其余功能照常；
 4. 进游戏即可。
 
 功能：
@@ -159,7 +159,7 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**数据包**（�
 到 [Releases](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases) 下载对应版本：
 
 - `Mcoo-Lights-addition-<版本>-datapack.zip` —— 数据包（服务端，**必需**）
-- `mcoo-lights-client-<版本>+mc26.2.jar` —— 客户端模组（**可选**，纯客户端，服务端不用装）
+- `mcoo-lights-client-<版本>+mc26.2.jar` —— 客户端模组（**可选**，纯客户端，服务端不用装；客户端单独发版见 [v26.12.17](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.12.17)）
 - 资源包自 26.22.0 后冻结：只有 26.22.0 一份，供旧存档兼容，新版本不再附带
 
-许可证与致谢见仓库根目录。
+许可证与致谢见仓库根目录；客户端模组为 **GPL-3.0-only**（见 `client/LICENSE`）。
