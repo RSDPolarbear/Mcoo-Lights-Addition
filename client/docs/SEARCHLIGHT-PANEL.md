@@ -1,6 +1,8 @@
 # 探照灯控制面板（客户端，HiOre）
 
 > 本文是 `client/` 里"25 号探照灯控制面板"的实现契约：入口、依赖、动作协议、如何给别的灯复用。
+> **对外名**：26.31.0 起纸名/UI 文案叫**光束灯**（D64），旧纸名「探照灯」不再转换；代码/标签里的
+> `Searchlight` / `search` 是内部类型名，保持不变。
 > 数据包侧动作函数见 `../../datapack/data/airport/function/ui_*.mcfunction`；证据见
 > `../../docs/evidence/2026-12-09-searchlight-panel.md`。
 

@@ -219,7 +219,7 @@ public final class ClientRenderPanelScreen extends Screen {
         page.addChild(headingRow(context, "客户端渲染"));
         page.addChild(toggleCard(context));
         page.addChild(noteRow(context, "关 = 未启用模组效果（仅本机）"));
-        page.addChild(headingRow(context, "探照灯"));
+        page.addChild(headingRow(context, "光束灯"));
         page.addChild(segmentCard(context));
         page.addChild(segmentNoteRow(context));
         page.addChild(button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
@@ -316,7 +316,7 @@ public final class ClientRenderPanelScreen extends Screen {
         row.style().gap(CELL_GAP);
         row.addChild(toggleCell(context, "PAPI灯",
                 RenderSettings.isPapiEnabled(), RenderSettings::setPapi));
-        row.addChild(toggleCell(context, "探照灯",
+        row.addChild(toggleCell(context, "光束灯",
                 RenderSettings.isSearchlightEnabled(), RenderSettings::setSearchlight));
         card.addChild(row);
         return card;

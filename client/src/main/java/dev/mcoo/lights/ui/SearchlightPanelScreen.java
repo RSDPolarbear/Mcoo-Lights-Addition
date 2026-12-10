@@ -112,7 +112,7 @@ public final class SearchlightPanelScreen extends Screen {
     private int lightStableTicks;
 
     public SearchlightPanelScreen(int boxEntityId) {
-        super(Component.literal("探照灯控制"));
+        super(Component.literal("光束灯控制"));
         this.boxEntityId = boxEntityId;
     }
 
