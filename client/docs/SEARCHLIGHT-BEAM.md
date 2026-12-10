@@ -4,6 +4,7 @@
 > 数据包侧规格：`../../REQUIREMENTS.md` §3.14；渲染推导：`../../docs/DISPLAY-RENDERING.md` §4.13。
 > 状态：26.25.0 实机可用；**自建无雾 `position_color` 管线已实机确认**（2026-12-09，D46）。
 > 26.26.0：射程/张角改成**按灯存客户端配置**，并加了**残留条目清理**（见 §2.1）。
+> 客户端 26.12.11：光柱**被方块截断**（CPU 射线裁剪，见 §2.3）。
 
 ## 1. 数据包提供什么
 
@@ -29,6 +30,9 @@
    用 `SubmitNodeCollector#submitCustomGeometry` 提交锥面三角形。
 3. `DisplayCullingMixin`：把灯罩的剔除包围盒扩成"整条光束 + 4.5 格余量"（**世界坐标**），
    否则灯离开视锥实体被剔除、光束跟着消失。
+
+光束长度：`BeamOcclusion`（每 4 tick 一次 CPU 射线）给出每个扇区的可画长度，`emitCone` 按扇区收口
+（见 §2.3）；没有遮挡数据时每个扇区都走满射程。
 
 渲染参数（26.25.0 实机确认）：
 
@@ -98,6 +102,34 @@ tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TA
 实测（26.26.0）：ComplementaryReimagined r5.10 + EuphoriaPatches 1.11.2 下 4 道光柱正常；
 关光影仍走自建管线。证据 `../../docs/evidence/2026-12-10-searchlight-iris-shaders.md`。
 
+### 2.3 方块遮挡（光柱在第一个碰撞方块处截止）
+
+**问题**：深度测试只保证"不画在墙里"，锥面仍会沿射程延伸（默认 50 格），墙后/侧面看就是"穿墙"。
+**做法**：按第一个碰撞方块的位置逐扇区缩短锥面（纯客户端，服务器零开销）。
+
+实现 `client/.../client/BeamOcclusion.java` + `SearchlightCone.emitCone` 的逐扇区长度：
+
+| 项 | 值 |
+| :--- | :--- |
+| 更新 | `MinecraftTickMixin` → `BeamOcclusion.tick`，每 **4 tick（0.2s）** |
+| 范围 | 玩家 **96 格**内、开着（`brightness >= 10`）的灯 |
+| 采样 | 沿锥面圆周 **32 个方向**（与渲染共用 `SearchlightCone#radials`）；从灯口世界坐标 `ClientLevel.clip(ClipContext.Block.COLLIDER, Fluid.NONE, CollisionContext.empty())` |
+| 长度 | `L_i = 命中距离 × (方向·轴)`，钳在 `[0, 射程]`；没命中 = 射程 |
+| 缓存 | `pos → float[32]`（`ConcurrentHashMap`，发布后只读）；射程/张角变了就作废，灯灭/离开 96 格删条目 |
+| 画 | `rim_i = origin + axis*L_i + radial_i*tan(半角)*(L_i+0.5)`，三层共用 `L_i`；`L_i=射程` 时与旧几何完全一致 |
+| 区块 | 只算 `level.isLoaded` 的灯；客户端空区块读作空气，**不加载区块** |
+| 调试 | `-Dmcoo.searchlight.occlusion=false` 关闭遮挡（A/B） |
+
+限制：
+1. `Block.COLLIDER` 只认碰撞方块（水/草丛不挡；玻璃有碰撞会挡）；
+2. 只采样本外围 32 条射线，锥体内部不开洞，细柱子只挡它所在的扇区；
+3. 射线从灯口出发，与渲染半径公式相差 `tan(半角)×0.5` 格（默认约 0.2 格）；
+4. 墙面变化最多滞后 0.2s；射程/张角刚改完的 0~0.2s 按新参数满射程画；
+5. 96 格外的灯不裁剪（保持满射程，避免远处闪烁）。
+
+实机证据：`../../docs/evidence/2026-12-10-searchlight-beam-occlusion.md`（同机位开/关墙、
+侧面石板对比、光影开/关、服务端 `tick query` 6.1ms）。
+
 ## 3. 约束
 
 - 只用客户端同步得到的数据（`Tags` / 自定义 NBT / 计分板都拿不到）；
@@ -115,6 +147,7 @@ tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TA
 | 灯面方向语义（局部 −Z） | 不改；若改朝向约定必须同步 |
 | 配置清理语义（面板校验 / 3 秒扫描 / 连续 2 次） | `BeamConfigStore` 的 `SCAN_INTERVAL_TICKS` / `SCAN_RADIUS` / `MISS_THRESHOLD` |
 | 俯仰 7 档（26.26.0） | **不用同步**：俯仰只是灯罩 `left_rotation` 变了，光束方向/剔除盒都从 `transformation` 现算 |
+| 方块遮挡语义（26.12.11） | `BeamOcclusion` 的 `UPDATE_INTERVAL_TICKS`（4）/ `LAMP_RADIUS`（96）/ 采样方向数（= `SearchlightCone.SEGMENTS` 32）；数据包侧**没有对应逻辑**，纯客户端 |
 
 ## 5. 已决实验（2026-12-09）
 

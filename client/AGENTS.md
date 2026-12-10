@@ -68,7 +68,8 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.10+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = 2026-12-10 更新）。
+当前版本 `26.12.11+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+26.12.11 = 2026-12-10 探照灯光柱方块遮挡）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -84,6 +85,7 @@ src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
   client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口
   client/BeamConfigStore.java      探照灯每灯射程/张角存储（config/mcoo_lights_beam.txt）+ 残留清理（面板校验 / 3 秒扫描 / 连续 2 次缺失才删 / 落盘）
+  client/BeamOcclusion.java        探照灯**光柱方块遮挡**：每 4 tick 对 96 格内每盏灯沿锥面 32 个方向做 CPU 射线（ClientLevel.clip，COLLIDER），缓存 pos→float[32]，只算已加载区块
   client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
   ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别、反射打开屏幕
   ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰 7 档滑条 / 射程+注释 / 张角+注释 / 完成；320×184 网格对齐）
@@ -96,7 +98,7 @@ src/main/java/dev/mcoo/lights/
   mixin/RenderTypeInvoker.java              @Invoker 打开包私有 RenderType.create
   mixin/RenderPipelinesInvoker.java         @Invoker 打开包私有 RenderPipelines.register（管线必须登记才有 program）
   mixin/SearchlightPanelMixin.java          MultiPlayerGameMode.interact → 右键探照灯开面板（潜行放行）
-  mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick（不依赖 Fabric API 的 tick 钩子）
+  mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick + BeamOcclusion.tick（不依赖 Fabric API 的 tick 钩子）
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json

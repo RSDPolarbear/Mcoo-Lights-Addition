@@ -49,8 +49,10 @@ import org.joml.Vector3fc;
  *
  * <p>自建管线创建失败时回退到原来的 {@code entityTranslucent}（有雾/有光照，能看但发灰）。</p>
  *
- * <p>几何：每层是一个"灯口顶点 → 30 格处圆周"的锥面，顶点 alpha 高、圆周 alpha 0，
- * 多层嵌套出"中心亮、边缘淡"的体积感；用 QUADS 的退化四边形提交三角形。</p>
+ * <p>几何：每层是一个"灯口顶点 → 射程处圆周"的锥面，顶点 alpha 高、圆周 alpha 0，
+ * 多层嵌套出"中心亮、边缘淡"的体积感；用 QUADS 的退化四边形提交三角形。
+ * 圆周 32 段的每一段各自有可画长度（由 {@link BeamOcclusion} 做方块遮挡裁剪，见该类），
+ * 没有遮挡数据时每段都走满射程。</p>
  *
  * <p>识别只用客户端同步数据：灯罩 = 黄混凝土 + scale ≈ (0.3125, 0.3125, 0.0625)，
  * 亮度 ≥ 10 视为开着；方向 = 灯罩 left_rotation 的局部 −Z。</p>
@@ -67,7 +69,11 @@ public final class SearchlightCone {
     public static final float SCALE_EPSILON = 0.01f;
     public static final int ON_BLOCK_LIGHT = 10;
 
-    private static final int SEGMENTS = 32;
+    /**
+     * 锥面圆周分段数（32 段 = 每 11.25°）。{@link BeamOcclusion} 的射线采样与这里共用同一组
+     * {@link #radials}，保证方块遮挡的裁剪点正好落在画出来的锥面上。
+     */
+    static final int SEGMENTS = 32;
     private static final float BEAM_START = -0.50f;
 
     /** 某盏灯的射程/张角；没配过就是默认值（每灯存储见 {@link BeamConfigStore}）。 */
@@ -85,10 +91,35 @@ public final class SearchlightCone {
         BeamConfigStore.load();
     }
 
-    /** 远端圆环半径 = tan(半角) ×（射程 + 顶点后缩量）。 */
-    private static float outerRadius(BeamConfigStore.BeamConfig config) {
+    /** 轴向长度 {@code axialLength} 处的锥面半径 = tan(半角) ×（长度 + 顶点后缩量）。 */
+    static float radiusAt(BeamConfigStore.BeamConfig config, float axialLength) {
         return (float) (Math.tan(Math.toRadians(config.angleDeg() * 0.5f))
-                * (config.range() + Math.abs(BEAM_START)));
+                * (axialLength + Math.abs(BEAM_START)));
+    }
+
+    /** 远端圆环半径 = tan(半角) ×（射程 + 顶点后缩量）；与 26.26.0 的几何完全一致。 */
+    private static float outerRadius(BeamConfigStore.BeamConfig config) {
+        return radiusAt(config, config.range());
+    }
+
+    /**
+     * 锥面圆周的 {@link #SEGMENTS} 个径向单位向量（{@code radial[i] = side·cosθ + side2·sinθ}）。
+     *
+     * <p>渲染的 rim 和 {@link BeamOcclusion} 的射线方向用的是**同一组**径向，所以每条射线都精确
+     * 落在画出来的锥面母线上：改了这里的角度起点/旋转方向，遮挡会跟着对齐，不用两边各改一遍。</p>
+     */
+    static Vector3f[] radials(Vector3f direction) {
+        Vector3f axis = new Vector3f(direction).normalize();
+        Vector3f up = Math.abs(axis.y) > 0.9f ? new Vector3f(1.0f, 0.0f, 0.0f) : new Vector3f(0.0f, 1.0f, 0.0f);
+        Vector3f side = new Vector3f(axis).cross(up).normalize();
+        Vector3f side2 = new Vector3f(axis).cross(side).normalize();
+        Vector3f[] radials = new Vector3f[SEGMENTS];
+        for (int i = 0; i < SEGMENTS; i++) {
+            double angle = Math.PI * 2.0 * i / SEGMENTS;
+            radials[i] = new Vector3f(side).mul((float) Math.cos(angle))
+                    .fma((float) Math.sin(angle), side2);
+        }
+        return radials;
     }
 
     /** 每层：远端半径系数、灯口 alpha。 */
@@ -305,22 +336,23 @@ public final class SearchlightCone {
 
     private static void emitCone(PoseStack.Pose pose, VertexConsumer consumer, BeamState beam) {
         Vector3f direction = new Vector3f(beam.direction());
-        Vector3f up = Math.abs(direction.y) > 0.9f ? new Vector3f(1.0f, 0.0f, 0.0f) : new Vector3f(0.0f, 1.0f, 0.0f);
-        Vector3f side = new Vector3f(direction).cross(up).normalize();
-        Vector3f side2 = new Vector3f(direction).cross(side).normalize();
         Vector3f apex = new Vector3f(beam.origin()).fma(BEAM_START, direction);
         BeamConfigStore.BeamConfig config = configFor(beam.pos());
-        Vector3f rimCenter = new Vector3f(beam.origin()).fma(config.range(), direction);
+        // 方块遮挡：32 个扇区的轴向可画长度，由 BeamOcclusion 每 4 tick 算一次；null = 满射程（老行为）。
+        float[] lengths = BeamOcclusion.lengthsFor(beam.pos(), config);
+        Vector3f[] radials = radials(direction);
+        float range = config.range();
 
         for (float[] layer : LAYERS) {
-            float radius = outerRadius(config) * layer[0];
             float apexAlpha = Math.min(1.0f, layer[1] * ALPHA_SCALE);
             Vector3f prev = null;
             for (int i = 0; i <= SEGMENTS; i++) {
-                double angle = Math.PI * 2.0 * i / SEGMENTS;
-                Vector3f radial = new Vector3f(side).mul((float) Math.cos(angle))
-                        .fma((float) Math.sin(angle), side2);
-                Vector3f rim = new Vector3f(rimCenter).fma(radius, radial);
+                int index = i % SEGMENTS;
+                // 每个扇区在自己的轴向长度处收口（三层共用同一组长度）：rim = origin + axis*L + radial*tan(半角)*(L+0.5)。
+                float length = lengths == null ? range : lengths[index];
+                float radius = radiusAt(config, length) * layer[0];
+                Vector3f rim = new Vector3f(beam.origin()).fma(length, direction)
+                        .fma(radius, radials[index]);
                 if (prev != null) {
                     // 退化四边形：三角形 (apex, apex, prev) 不可见，另一三角形 (apex, prev, rim) 可见
                     vertex(consumer, pose, apex, direction, apexAlpha);
