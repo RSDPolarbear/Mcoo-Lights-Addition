@@ -10,6 +10,8 @@
 > （每灯配置，见 §2.1）；遮挡计算范围随射程上限扩到 **208 格**。
 > 客户端 26.12.18 + 数据包 26.29.0：张角/射程改成**服务端共享**（0 尺寸交互箱 `CustomName` 总线，
 > 全服一份，客户端只读；本地文件已删除，见 §2.1）。
+> 客户端 26.12.20 + 数据包 26.30.0：**亮度**也共享（第二条 0 尺寸总线 `mcoo_beam_light`，10–150%，
+> 面板无极滑条；缺省 100% = 原来的写死效果，见 §2.1）。
 
 ## 1. 数据包提供什么
 
@@ -65,20 +67,30 @@
 
 开关：`Brightness.unpack(brightnessOverride).block() >= 10` 才画；关灯不画。
 
-### 2.1 每灯射程/张角（服务端共享总线，D61）
+### 2.1 每灯射程/张角/亮度（服务端共享总线，D61 / D63）
 
-射程 10..200 格（无极，默认 **100**）、张角 15/30/45/60°（外锥全角，默认 **45°**）在 HiOre 面板里调，
-**全服一份**：数据包把值写进灯的"共享总线"，客户端只读。
+射程 10..200 格（无极，默认 **100**）、张角 15/30/45/60°（外锥全角，默认 **45°**）、
+亮度 10..150%（无极，默认 **100%**）在 HiOre 面板里调，**全服一份**：数据包把值写进灯的"共享总线"，客户端只读。
+
+**两条独立总线**（不能合并成一条字符串：旧客户端要求"正好两个数"，加字段会让它连射程/张角一起失效）：
+
+| 总线（同格，都是 0 尺寸 interaction） | CustomName | 内容 |
+| :--- | :--- | :--- |
+| `airport_search_bus` | `mcoo_beam <射程> <张角>` | D61 |
+| `airport_search_bus_light` | `mcoo_beam_light <百分比>` | **D63** |
 
 | 环节 | 说明 |
 | :--- | :--- |
-| 存储位置 | 与灯同格的 **0 尺寸 `interaction`**（`airport_search_bus`，`width/height=0`、`response=0`）的 `CustomName`，格式 `mcoo_beam <射程> <张角>`（文本组件，不是 JSON 字符串） |
-| 写入 | 面板 → `/trigger airport.fov` + `/trigger airport.range`（**先 fov 后 range**）→ `ui_beam_apply` → `search_beam_publish` → 宏 `search_beam_name` |
-| 读取 | `BeamConfigStore` 每 **20 tick** 扫玩家 **208 格**内的 `interaction`，解析 `CustomName` 进内存缓存；渲染/遮挡每帧查缓存 |
-| 面板打开 | `refreshAt(level, lampPos)` 立刻读同格箱子，保证显示最新值 |
-| 面板改值 | 先 `setLocal` 乐观写（本机光柱立即变），**停手 10 tick** 才发 trigger；关面板时补发 |
-| 默认值 | 没有总线（新灯 / 旧灯 / 总线被删）= 100 格 / 45° |
-| 回收 | `search_pickup_at` 连带删总线（半径 0.9）；修复不补总线，下次改值懒创建 |
+| 存储位置 | 与灯同格的 **0 尺寸 `interaction`**（`width/height=0`、`response=0`）的 `CustomName`，文本组件，不是 JSON 字符串 |
+| 写入 | 射程/张角：`/trigger airport.fov` + `/trigger airport.range`（**先 fov 后 range**）→ `ui_beam_apply` → `search_beam_publish` → 宏 `search_beam_name`；亮度：`/trigger airport.beamlight` → `ui_beam_light_apply` → `search_beam_light_publish` → 宏 `search_beam_light_name` |
+| 读取 | `BeamConfigStore` 每 **20 tick** 扫玩家 **208 格**内的 `interaction`，**按方块坐标把两条总线合并**成 `BeamConfig(range, angle, brightness)`（缺哪条用哪条默认值）；渲染/遮挡每帧查缓存 |
+| 面板打开 | `refreshAt(level, lampPos)` 立刻读同格两条总线，保证显示最新值 |
+| 面板改值 | 先 `setLocal` 乐观写（本机光柱立即变），**停手 10 tick** 才发 trigger；射程/张角与亮度**各自防抖**、互不干扰；关面板时补发 |
+| 默认值 | 没有总线（新灯 / 旧灯 / 总线被删）= 100 格 / 45° / 100% |
+| 回收 | `search_pickup_at` 两条总线一起删（半径 0.9）；修复不补总线，下次改值懒创建 |
+
+**亮度怎么用**：`SearchlightCone.emitCone` 里 `apexAlpha = LAYERS[i].alpha × (亮度 / 100)`，
+即直接乘在灯口 alpha 上（100% = 之前写死的 0.10/0.11/0.12）；不参与遮挡计算，也不影响灯体本身。
 
 **为什么是 0 尺寸 interaction**：`CustomName` 是原版会同步的实体元数据，但写在可点击的底座箱上时
 **Jade 会把它当实体名显示**（`CustomNameVisible:0` 也显示）；0 尺寸 interaction 没有碰撞盒 →
@@ -88,10 +100,10 @@
 （那套逻辑是本地文件时代为了处理回收残留用的；现在权威值在实体上，回收时数据包直接删总线）。
 旧文件留着不会被读，可以手动删。
 
-> **版本配套**：客户端 **26.12.18+ 需要数据包 26.29.0+**（要有 `airport.range` / `airport.fov` 两个
-> trigger 目标和总线的写函数）。配旧数据包时面板改张角/射程会报 `Unknown scoreboard objective`、
-> 值在 1 秒内回落到默认 100/45（客户端只在内存里乐观一下）；反过来旧客户端（≤26.12.17）
-> 配新数据包仍按自己的本地文件画，不会崩，只是不跟随别人的值。
+> **版本配套**：客户端 **26.12.18+ 需要数据包 26.29.0+**（`airport.range`/`airport.fov`），
+> **26.12.20+ 需要 26.30.0+**（`airport.beamlight` 亮度总线）。配旧数据包时面板改这些值会报
+> `Unknown scoreboard objective`、值在 1 秒内回落到默认（客户端只在内存里乐观一下）；
+> 反过来旧客户端配新数据包不会崩，只是读不到新总线（≤26.12.17 仍用自己的本地文件画、不跟随别人）。
 
 tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TAIL。
 

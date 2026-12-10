@@ -86,11 +86,11 @@ public final class SearchlightCone {
     }
 
     /**
-     * 面板调参后的乐观写入（射程 10..200 格、张角 5..80°）：本机光柱立刻按新值画，
-     * 权威值仍由数据包写进交互箱 {@code CustomName}（见 {@link BeamConfigStore}、D61）。
+     * 面板调参后的乐观写入（射程 10..200 格、张角 5..80°、亮度 10..150%）：本机光柱立刻按新值画，
+     * 权威值仍由数据包写进交互箱 {@code CustomName}（见 {@link BeamConfigStore}、D61/D63）。
      */
-    public static void setConfig(BlockPos lampPos, float range, float angleDeg) {
-        BeamConfigStore.setLocal(lampPos, range, angleDeg);
+    public static void setConfig(BlockPos lampPos, float range, float angleDeg, float brightness) {
+        BeamConfigStore.setLocal(lampPos, range, angleDeg, brightness);
     }
 
     /** 轴向长度 {@code axialLength} 处的锥面半径 = tan(半角) ×（长度 + 顶点后缩量）。 */
@@ -355,10 +355,15 @@ public final class SearchlightCone {
         int segments = radials.length;
         float range = config.range();
         float tanHalf = (float) Math.tan(Math.toRadians(config.angleDeg() * 0.5f));
+        // 亮度是全服共享的每灯参数（D63）：直接乘在灯口 alpha 上，10..150%（100 = 原效果）。
+        float brightness = config.brightness() / 100.0f;
+        if (brightness <= 0.0f || Float.isNaN(brightness)) {
+            return;
+        }
 
         for (float[] layer : LAYERS) {
             float layerFactor = layer[0];
-            float apexAlpha = Math.min(1.0f, layer[1] * ALPHA_SCALE);
+            float apexAlpha = Math.min(1.0f, layer[1] * ALPHA_SCALE * brightness);
             for (int i = 0; i < segments; i++) {
                 BeamOcclusion.Sector sector = sectors == null ? null : sectors[i];
                 float cut = sector == null ? range : sector.length();

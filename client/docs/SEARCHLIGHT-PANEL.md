@@ -30,11 +30,11 @@
 ## 3. 面板内容
 
 `SearchlightPanelScreen` **不用 SceneBuilder DSL**，而是低层 widget API：
-`SceneModel` + `HiOreHost.mount(screen, model)`。**26.12.19 起六行**（电源 / 转向 / 俯仰 / 张角 / 射程 / 完成），
+`SceneModel` + `HiOreHost.mount(screen, model)`。**26.12.20 起七行**（电源 / 转向 / 俯仰 / 张角 / 射程 / 亮度 / 完成），
 没有单独的标题/状态行，张角/射程下面**不再有注释行**。离散档位（俯仰 7 档、张角 4 档）用
-`OreSegmentedControl`；射程是无极滑条。
+`OreSegmentedControl`；射程、亮度是无极滑条。
 
-**尺寸**：`320×156`（`8+8` padding + `6×20` 行 + `5×4` 行距；26.12.18 及更早是 320×184 八行）。
+**尺寸**：`320×180`（`8+8` padding + `7×20` 行 + `6×4` 行距；26.12.19 是 320×156 六行，26.12.18 及更早是 320×184 八行）。
 HiOre 公开构造器只接受 `SizeToken`（高度只有 160/200 这种值），这里用
 **包私有 float 构造器**反射精确指定（`SceneModel(float w, float h, OreTheme, Space padding, Space gap, List)`，
 `setAccessible(true)`），失败时回退公开 token `320×200`。padding = `Space.SM`(8)、行距 = `Space.XS`(4)。
@@ -57,10 +57,11 @@ HiOre 公开构造器只接受 `SizeToken`（高度只有 160/200 这种值）�
 | **俯仰行**：左「俯仰」标签 + 右 **7 档 `OreSegmentedControl`**（-45° / -30° / -15° / 0° / +15° / +30° / +45°） | **10..16** = 直接设到第 0..6 档；**分段控件无 onChanged，屏幕 `tick()` 轮询选中项**，变化才发 trigger |
 | **张角行**：左「张角」标签 + 右 **4 档 `OreSegmentedControl`**（15° / 30° / 45° / 60°，外锥全角） | **全服共享**：`/trigger airport.fov set 15\|30\|45\|60`（面板先写本机乐观值，停手 10 tick 才发，见 §3.1） |
 | **射程行**：左「射程：100 格」+ 右 `OreSlider`（10..200 格，**无极**） | **全服共享**：`/trigger airport.range set <10..200>`（与 fov 成对，**fov 先发**） |
+| **亮度行**（26.12.20 起）：左「亮度：100%」+ 右 `OreSlider`（**10..150%**，无极，100 = 原效果） | **全服共享**：`/trigger airport.beamlight set <10..150>`（**独立通道**，与射程/张角各自 10 tick 防抖） |
 | **完成**（`ButtonVariant.PRIMARY`，绿色，满内容宽 304） | 直接 `onClose()`（不走 trigger） |
 
-**行顺序（26.12.16 起）**：电源 → 转向 → **俯仰 → 张角 → 射程** → 完成；张角与射程的位置已对调。
-**26.12.19 起**张角/射程的注释行已删除（全服共享后不需要解释），面板从八行收成六行。
+**行顺序（26.12.20 起）**：电源 → 转向 → **俯仰 → 张角 → 射程 → 亮度** → 完成。
+**26.12.19 起**张角/射程的注释行已删除（全服共享后不需要解释），面板从八行收成六行；**26.12.20 加回第七行「亮度」**。
 **选中条颜色（26.12.16 起）**：两个面板共用 `PanelTheme.DARK_GLOW`——在 `OreTokens.DARK` 基础上把
 `ColorRole.ACCENT_LIP` 覆盖成淡黄 `0xFFFFE08A`。HiOre 的 `OreSegmentedControl` 选中段下方 2px 条、
 以及 PRIMARY 按钮（"完成"）的下唇都读这个角色，所以会一起变淡黄；其余主色/文字不变。
@@ -84,11 +85,25 @@ HiOre 公开构造器只接受 `SizeToken`（高度只有 160/200 这种值）�
 - **回收**：数据包回收时连带删总线，新灯自动回到默认值（不再有同坐标继承旧值的问题）。
 - 旧版本的 `config/mcoo_lights_beam.txt` 不再读取，可以手动删。
 
+### 3.2 亮度：第二条共享总线（26.12.20 起，D63）
+
+亮度**不能**塞进上面的 `mcoo_beam` 字符串（旧客户端要求"正好两个数"，加第三个会让它整条作废）。
+所以是**独立的第二条 0 尺寸总线** `airport_search_bus_light`，`CustomName = {text:"mcoo_beam_light <百分比>"}`：
+
+- **协议**：`/trigger airport.beamlight set <10..150>`；数据包只按 `airport.beamlight=10..` 轮询，
+  走 `ui_beam_light_apply` → `search_beam_light_publish` → 宏 `search_beam_light_name`。
+- **防抖**：和射程/张角**各自独立**（各自 dirty 标记 + 10 tick），只改亮度时不会重发射程/张角，
+  反之亦然。
+- **读**：`BeamConfigStore` 按灯的方块坐标把两条总线**合并**成一份配置；缺哪条用哪条的默认值
+  （100 格 / 45° / 100%）。
+- **渲染**：`SearchlightCone.emitCone` 里 `apexAlpha = LAYERS[i].alpha × 亮度/100`；不参与遮挡。
+- **默认/回收**：没有亮度总线 = 100%；回收时两条总线一起删。
+
 **光束精度（16/24/32/48/64/128 段）不在这块面板**，在 L 键「客户端渲染 → 探照灯」里（见 `CLIENT-SETTINGS-PANEL.md`）。
 俯仰/张角用 `OreSegmentedControl`（HiOre 没有 onChanged 回调）：`tick()` 每 tick 轮询 `selected()`，
 档位没变就不发命令；俯仰发 `/trigger airport.ui set 10..16`，张角走上面对协议。
-初始档位：俯仰读旁边灯罩的 `left_rotation`（`round(pitch/15)+3`，夹到 0..6）；张角/射程读该灯的共享值
-（面板打开时即时刷新）。**射程仍是无极滑条**（10..200），不属于"多段固定数值"。
+初始档位：俯仰读旁边灯罩的 `left_rotation`（`round(pitch/15)+3`，夹到 0..6）；张角/射程/亮度读该灯的共享值
+（面板打开时即时刷新）。**射程与亮度都是无极滑条**（10..200 格 / 10..150%），不属于"多段固定数值"。
 
 > **为什么不用 DSL**（2026-12-09 查作者 wiki + demo 实测）：`SceneBuilder` 的 `button` 只有在它是
 > **场景直接子项**时才撑满宽度，放进 `row()`/`group()`/`box(w,h,content)` 都会塌成 ~0 宽

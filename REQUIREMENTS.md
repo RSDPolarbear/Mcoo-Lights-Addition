@@ -471,6 +471,8 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 
 | D62 | 单灯面板去掉张角/射程注释行（客户端 26.12.19） | 已确认（实机） | 用户：“张角和射程的注释删掉吧，因为现在都是全服可见了，就不用写了”。D61 起张角/射程全服共享，两行“默认 X，此调整全服共享”的说明已无信息量。实现：删除 `SearchlightPanelScreen` 的两行 `noteRow(...)` 与 `NOTE_H`（无其它调用点，不留死代码），面板 **8 行 320×184 → 6 行 320×156**（`8+8` padding + `6×20` 行 + `5×4` 行距）；控件顺序/宽度、`/trigger` 协议、10 tick 防抖、共享总线全部不变。实机：面板六行、无注释、完成按钮完整可见；点「张角 60°」仍发 `/trigger` 并写总线 `mcoo_beam 100 60`。数据包 `VERSION` 不动（仍 26.29.0）；客户端 `client/VERSION` 26.12.18→**26.12.19**（jar 85486 字节）。证据 `docs/evidence/2026-12-11-searchlight-panel-no-notes.md` |
 
+| D63 | 探照灯光束亮度全服共享（数据包 26.30.0 + 客户端 26.12.20） | 已确认（实机） | 用户："这个探照灯的亮度可变吗，或者说能更暗一些吗，现在挺亮的" → "能无极调整吗" → 定："**A 方案**（每盏灯一份，和射程/张角一样全服共享），范围 **10–150%**，**无极**"。**约束**：不能往现有 `mcoo_beam` 字符串加第三个数——旧客户端（26.12.18/19）要求"正好两个数"，否则整条作废（会连带把射程/张角弄失效）。**方案**：再加一条独立总线——同格第二个 0 尺寸 interaction `airport_search_bus_light`，`CustomName = {text:"mcoo_beam_light <百分比>"}`；面板第七行「亮度」无极滑条（10–150%，100 = 原效果）→ `/trigger airport.beamlight`（独立 10 tick 防抖）→ `ui_beam_light_apply` → `search_beam_light_publish`（`search_beam_light_bus_ensure` 懒创建 + storage + 宏 `search_beam_light_name`）。客户端 `BeamConfigStore` 把同格两条总线**合并**成 `BeamConfig(range, angle, brightness)`（缺哪条用默认：100 格 / 45° / 100%），`SearchlightCone.emitCone` 里 `apexAlpha = LAYERS[i].alpha × 亮度/100`；回收时 `pickup_at_lines` 两条一起删（半径 0.9）。实机：面板七行 320×180、拖到 36% 总线 `mcoo_beam_light 36`（射程总线不受影响）、同机位 36/100/150% 三档画面对比、RCON 改成 60 后面板读回 60%、回收后总线删除回默认。数据包 26.29.0→**26.30.0**（109 文件 95426 字节，SHA-1 `bf8760b2`）；客户端 26.12.19→**26.12.20**（86848 字节）。证据 `docs/evidence/2026-12-11-searchlight-brightness-shared.md` |
+
 ---
 
 ## 8. 验收标准（每次发布前逐条过）

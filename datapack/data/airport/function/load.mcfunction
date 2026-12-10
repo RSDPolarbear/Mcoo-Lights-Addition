@@ -45,3 +45,6 @@ scoreboard objectives add airport.ui trigger
 # 探照灯张角/射程共享通道（D61）：面板 → /trigger airport.range|airport.fov → 写进交互箱 CustomName
 scoreboard objectives add airport.range trigger
 scoreboard objectives add airport.fov trigger
+
+# 探照灯光束亮度共享通道（D63）：面板 → /trigger airport.beamlight → 写进亮度总线（百分比 10..150）
+scoreboard objectives add airport.beamlight trigger

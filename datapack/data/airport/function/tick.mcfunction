@@ -22,6 +22,10 @@ scoreboard players enable @a airport.range
 scoreboard players enable @a airport.fov
 execute as @a[scores={airport.range=10..}] at @s run function airport:ui_beam_apply
 
+# 探照灯光束亮度共享（D63）：独立通道，只发布亮度百分比
+scoreboard players enable @a airport.beamlight
+execute as @a[scores={airport.beamlight=10..}] at @s run function airport:ui_beam_light_apply
+
 
 # PAPI 每 5 tick 更新一次
 scoreboard players add #pt airport.papi 1

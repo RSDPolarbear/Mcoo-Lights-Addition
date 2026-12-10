@@ -45,15 +45,15 @@ import java.util.List;
  *
  * <p>按钮不直接改实体，而是发 {@code /trigger airport.ui set <id>}：数据包 {@code tick} 里轮询
  * 这个 trigger 计分板，按玩家身边最近的探照灯交互箱执行动作并清零。这样非 OP 玩家也能用，
- * 服务端不需要装模组。**张角/射程不同**：它们只影响客户端渲染，改成全服共享——面板发
- * {@code /trigger airport.range} + {@code airport.fov}，数据包把两个数写进交互箱
- * {@code CustomName}（{@code "mcoo_beam <射程> <张角>"}），所有客户端读同一份（D61）。</p>
+ * 服务端不需要装模组。**张角/射程/亮度不同**：它们只影响客户端渲染，是全服共享的灯参数——面板分别发
+ * {@code /trigger airport.range} + {@code airport.fov}（合成 {@code mcoo_beam} 总线）和
+ * {@code airport.beamlight}（{@code mcoo_beam_light} 亮度总线，D63），所有客户端读同一份。</p>
  *
  * <p><b>布局</b>：左列标签固定 {@link #LABEL_W}，右侧控件（开关/按钮/滑条/分段选择）从同一 x 开始、到同一右边距结束；
- * 面板尺寸 {@code 320×156}（六行：电源 / 转向 / 俯仰 / 张角 / 射程 / 完成；HiOre 公开构造器只有 SizeToken 高度，
- * 这里用包私有 float 构造器精确指定，失败时回退 320×200）。**26.12.19 起张角/射程不再有注释行**（全服共享后
- * 不需要解释）。<b>俯仰 7 档、张角 4 档、射程无极</b>：离散档位用 {@link OreSegmentedControl}
- * （无 onChanged 回调，屏幕 tick 轮询），射程保留滑条。</p>
+ * 面板尺寸 {@code 320×180}（七行：电源 / 转向 / 俯仰 / 张角 / 射程 / 亮度 / 完成；HiOre 公开构造器只有 SizeToken
+ * 高度，这里用包私有 float 构造器精确指定，失败时回退 320×200）。**26.12.19 起张角/射程不再有注释行**（全服共享后
+ * 不需要解释）。<b>俯仰 7 档、张角 4 档、射程与亮度无极</b>：离散档位用 {@link OreSegmentedControl}
+ * （无 onChanged 回调，屏幕 tick 轮询），射程/亮度用滑条。</p>
  */
 public final class SearchlightPanelScreen extends Screen {
     private static final int ACTION_TOGGLE = 1;
@@ -68,10 +68,13 @@ public final class SearchlightPanelScreen extends Screen {
     private static final float[] CONE_ANGLES = {15f, 30f, 45f, 60f};
     private static final float RANGE_MIN = 10f;
     private static final float RANGE_MAX = 200f;
+    /** 光束亮度百分比（100 = 原效果），全服共享（D63）。 */
+    private static final float BRIGHTNESS_MIN = 10f;
+    private static final float BRIGHTNESS_MAX = 150f;
 
     /** 面板尺寸：左右/上下留白 SM(8)，行距 XS(4)。 */
     private static final float PANEL_W = 320f;
-    private static final float PANEL_H = 156f;
+    private static final float PANEL_H = 180f;
     /** 内容宽 = 320 - 左右 padding(SM=8) × 2。 */
     private static final float CONTENT_W = PANEL_W - 2 * 8f;
     /** 左列标签宽（三行滑条共用，保证右侧控件起点一致）。 */
@@ -94,14 +97,19 @@ public final class SearchlightPanelScreen extends Screen {
     private int tiltIndex = 3;
     private int coneIndex = 0;
     private int rangeBlocks = 100;
+    private int brightnessPercent = 100;
     private OreSegmentedControl tiltControl;
     private OreSegmentedControl coneControl;
     private OreLabel rangeLabel;
+    private OreLabel brightnessLabel;
 
-    /** 张角/射程共享值的防抖：改完停手这么多 tick 才发 trigger（拖滑条时不刷命令反馈）。 */
+    /** 共享值的防抖：改完停手这么多 tick 才发 trigger（拖滑条时不刷命令反馈）。 */
     private static final int BEAM_DEBOUNCE_TICKS = 10;
+    /** 射程/张角（mcoo_beam 总线）与亮度（mcoo_beam_light 总线）是两条独立通道，各自防抖。 */
     private boolean beamDirty;
     private int beamStableTicks;
+    private boolean lightDirty;
+    private int lightStableTicks;
 
     public SearchlightPanelScreen(int boxEntityId) {
         super(Component.literal("探照灯控制"));
@@ -120,12 +128,14 @@ public final class SearchlightPanelScreen extends Screen {
         BeamConfigStore.BeamConfig beamConfig = SearchlightCone.configFor(this.lampPos);
         this.rangeBlocks = Math.round(beamConfig.range());
         this.coneIndex = nearestConeIndex(beamConfig.angleDeg());
+        this.brightnessPercent = Math.round(beamConfig.brightness());
         List<IWidgetFactory<? extends OreWidget>> widgets = new ArrayList<>();
         widgets.add(this::powerRow);
         widgets.add(this::rotateRow);
         widgets.add(this::tiltRow);
         widgets.add(this::coneRow);
         widgets.add(this::rangeRow);
+        widgets.add(this::brightnessRow);
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
         HiOreHost.mount(this, sceneModel(widgets));
     }
@@ -153,12 +163,14 @@ public final class SearchlightPanelScreen extends Screen {
             }
         }
         flushBeamIfIdle();
+        flushLightIfIdle();
     }
 
     /** 关面板（完成 / Esc）时把还没发出去的共享值补发一次，避免"改完直接关"丢掉改动。 */
     @Override
     public void removed() {
         flushBeam();
+        flushLight();
         super.removed();
     }
 
@@ -257,6 +269,32 @@ public final class SearchlightPanelScreen extends Screen {
         return row;
     }
 
+    /** 「亮度：100%」标签 + 滑条（10..150%，无极；100 = 原效果，全服共享）。 */
+    private OreBox brightnessRow(ComponentContext context) {
+        OreBox row = row(context);
+        OreLabel value = label(context, brightnessLabel(), LABEL_W);
+        this.brightnessLabel = value;
+        OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
+        slider.setValue((this.brightnessPercent - BRIGHTNESS_MIN) / (BRIGHTNESS_MAX - BRIGHTNESS_MIN));
+        slider.setOnChanged(v -> {
+            int percent = Math.round(BRIGHTNESS_MIN + v * (BRIGHTNESS_MAX - BRIGHTNESS_MIN));
+            percent = Math.max((int) BRIGHTNESS_MIN, Math.min((int) BRIGHTNESS_MAX, percent));
+            if (percent == this.brightnessPercent) {
+                return;
+            }
+            this.brightnessPercent = percent;
+            slider.setValue((percent - BRIGHTNESS_MIN) / (BRIGHTNESS_MAX - BRIGHTNESS_MIN));
+            if (this.brightnessLabel != null) {
+                this.brightnessLabel.setText(new LiteralText(brightnessLabel()));
+            }
+            applyLightConfig();
+        });
+        slider.style().width(CONTROL_W);
+        row.addChild(value);
+        row.addChild(slider);
+        return row;
+    }
+
     /** 「张角」标签 + 4 档分段按钮（15/30/45/60°，外锥全角），选中即写全服共享值。 */
     private OreBox coneRow(ComponentContext context) {
         OreBox row = row(context);
@@ -275,6 +313,10 @@ public final class SearchlightPanelScreen extends Screen {
 
     private String rangeLabel() {
         return "射程：" + this.rangeBlocks + " 格";
+    }
+
+    private String brightnessLabel() {
+        return "亮度：" + this.brightnessPercent + "%";
     }
 
     /** 分段按钮的显示文本：整数 + 度符号，正数带 +（0° 不带）。 */
@@ -379,9 +421,18 @@ public final class SearchlightPanelScreen extends Screen {
      * 真正的权威值是数据包写进交互箱 {@code CustomName} 的那份，所有客户端都读它（D61）。
      */
     private void applyBeamConfig() {
-        SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[this.coneIndex]);
+        SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[this.coneIndex],
+                this.brightnessPercent);
         this.beamDirty = true;
         this.beamStableTicks = 0;
+    }
+
+    /** 面板内部改亮度：乐观写本机 + 排队发给服务端（走独立的 {@code airport.beamlight} 通道，D63）。 */
+    private void applyLightConfig() {
+        SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[this.coneIndex],
+                this.brightnessPercent);
+        this.lightDirty = true;
+        this.lightStableTicks = 0;
     }
 
     /** 改完停手 {@value #BEAM_DEBOUNCE_TICKS} tick 才发：滑条拖动期间只写本机，不发命令。 */
@@ -393,6 +444,17 @@ public final class SearchlightPanelScreen extends Screen {
             return;
         }
         flushBeam();
+    }
+
+    /** 亮度也是拖完停手才发（同一条 10 tick 防抖，独立计数）。 */
+    private void flushLightIfIdle() {
+        if (!this.lightDirty) {
+            return;
+        }
+        if (++this.lightStableTicks < BEAM_DEBOUNCE_TICKS) {
+            return;
+        }
+        flushLight();
     }
 
     /** 把当前张角/射程发给服务端（两个分数一起发，数据包合成一条 {@code mcoo_beam} 共享值）。
@@ -412,6 +474,19 @@ public final class SearchlightPanelScreen extends Screen {
         int angle = (int) CONE_ANGLES[this.coneIndex];
         this.minecraft.player.connection.sendCommand("trigger airport.fov set " + angle);
         this.minecraft.player.connection.sendCommand("trigger airport.range set " + this.rangeBlocks);
+    }
+
+    /** 把当前亮度百分比发给服务端（数据包写进 {@code mcoo_beam_light} 亮度总线）。 */
+    private void flushLight() {
+        if (!this.lightDirty) {
+            return;
+        }
+        this.lightDirty = false;
+        this.lightStableTicks = 0;
+        if (this.minecraft == null || this.minecraft.player == null) {
+            return;
+        }
+        this.minecraft.player.connection.sendCommand("trigger airport.beamlight set " + this.brightnessPercent);
     }
 
     private void trigger(int action) {
