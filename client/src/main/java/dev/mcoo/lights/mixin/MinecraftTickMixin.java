@@ -14,7 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
  * <p>本模组不依赖 Fabric API（client/AGENTS.md 铁律一），所以 tick 事件不用
  * {@code ClientTickEvents}，而是注入 {@link Minecraft#tick()} 的 TAIL。节流（清理每 3 秒、
  * 遮挡每 4 tick）和真正的逻辑分别在 {@link BeamConfigStore#tick} / {@link BeamOcclusion#tick}，
- * 这里只做转发。</p>
+ * 这里只做转发。L 键面板在 {@code KeyboardHandlerMixin} 里拦截按键，不走 tick。</p>
  */
 @Mixin(Minecraft.class)
 public abstract class MinecraftTickMixin {

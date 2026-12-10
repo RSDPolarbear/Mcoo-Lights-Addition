@@ -291,8 +291,11 @@ public final class SearchlightCone {
         return new BeamState(origin, direction, on, display.blockPosition());
     }
 
-    /** 灯罩的剔除包围盒扩成整条光束，避免灯在身后时光束被剔除（见 DisplayCullingMixin）。 */
+    /** 灯罩的剔除包围盒扩成整条光束，避免灯在身后时光束被剔除（见 DisplayCullingMixin）。
+     *  L 键面板「探照灯」关掉时不扩（不画光束，也就没必要多渲染这盏灯）。 */
     public static AABB cullingBox(Display display) {
+        if (!RenderSettings.isSearchlightEnabled())
+            return null;
         BeamState beam = extract(display);
         if (beam == null)
             return null;
@@ -313,6 +316,8 @@ public final class SearchlightCone {
     }
 
     public static void submit(DisplayEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
+        if (!RenderSettings.isSearchlightEnabled())
+            return;
         if (!(state instanceof BlockDisplayEntityRenderState))
             return;
         if (!(state instanceof BeamCarrier carrier))

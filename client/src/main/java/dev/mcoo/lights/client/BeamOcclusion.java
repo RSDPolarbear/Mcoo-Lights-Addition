@@ -110,7 +110,7 @@ public final class BeamOcclusion {
 
     /** 客户端每 tick 调用（由 {@code MinecraftTickMixin} 注入），内部按 4 tick 节流。 */
     public static void tick(Minecraft minecraft) {
-        if (!ENABLED) {
+        if (!ENABLED || !RenderSettings.isSearchlightEnabled()) {
             return;
         }
         try {

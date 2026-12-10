@@ -3,7 +3,7 @@
   "id": "mcoo_lights",
   "version": "${version}",
   "name": "Mcoo Lights Client",
-  "description": "Mcoo-Lights-Addition 的纯客户端增强模组：PAPI 灯头按本地玩家视角逐帧着色。服务端无需安装。",
+  "description": "Mcoo-Lights-Addition 的纯客户端增强模组：PAPI 灯头按本地玩家视角逐帧着色、探照灯锥形光束与面板、L 键客户端渲染开关。服务端无需安装。",
   "authors": [
     "RSDPolarbear"
   ],

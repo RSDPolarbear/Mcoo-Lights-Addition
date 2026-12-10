@@ -1,6 +1,7 @@
 package dev.mcoo.lights.mixin;
 
 import com.mojang.math.Transformation;
+import dev.mcoo.lights.client.RenderSettings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Display;
@@ -59,6 +60,10 @@ public abstract class PapiDisplayMixin {
 
     @Inject(method = "blockRenderState", at = @At("HEAD"), cancellable = true)
     private void mcoo$renderPapi(CallbackInfoReturnable<Display.BlockDisplay.BlockRenderState> callback) {
+        // L 键面板「PAPI灯」关掉时完全不介入：灯头保持服务端同步的红/白（= 没装模组的效果）。
+        if (!RenderSettings.isPapiEnabled()) {
+            return;
+        }
         Display.BlockDisplay self = (Display.BlockDisplay) (Object) this;
         Display.BlockDisplay.BlockRenderState realState = this.blockRenderState;
         BlockState real = realState == null ? null : realState.blockState();

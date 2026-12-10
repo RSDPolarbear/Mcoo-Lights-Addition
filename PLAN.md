@@ -23,6 +23,7 @@
 
 ### 已完成
 
+- [x] **客户端渲染面板（L 键，客户端 26.12.13，D55，2026-12-10）**：保留右键探照灯面板，新增 L 键全局面板（原版 `KeyMapping` + `OptionsMixin` 进按键列表 + `KeyboardHandlerMixin` 拦截，避开与「进度」的同键冲突）；「客户端渲染」分区下 PAPI灯 / 探照灯两个并排开关，关 = 未启用模组效果（PAPI 走服务端兜底、探照灯不画光束/不算遮挡）；`config/mcoo_lights_render.txt` 持久化。实机含冻结法 PAPI A/B、同机位光柱 A/B、改键/重启读回、右键面板保留。证据 `docs/evidence/2026-12-10-client-render-panel.md`。
 - [x] **66.1.0 — 首批机场灯光**：11 种（边线/中线/快速出口/接地带/侧边短排/进近/端灯），地面展示框转换 + 回收。
 - [x] **66.6.0 — PAPI 灯**：动态红白、四向朝向、正面检测、客户端模组联动。
 - [x] **66.6.1 — PAPI 外观与行为**：灯罩缩小、横梁变薄、无缝贴图、灯头贴边；无玩家/背面全白；回收修复。
@@ -272,3 +273,4 @@
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-beam-occlusion.md` | 客户端 26.12.11 探照灯光柱方块遮挡（D52，已实机）：`BeamOcclusion` 32 射线 / 4 tick / 96 格 / 已加载区块；同机位立墙无光柱 vs 拆墙满长、石板侧面齐平截止、光影开/关、服务端 `tick query` 6.1ms、日志 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-glass-tint.md` | 客户端 26.12.12 玻璃透光 + 染色玻璃染色（D53）：白名单（排除遮光玻璃）、玻璃板按立方体出射继续 clip、`DyeColor` 取色 + 拉满亮度 + 多层相乘、`emitCone` 分段（白→彩分界在玻璃上）；实机普通玻璃穿过 / 红玻璃染色 / 遮光玻璃挡 / 玻璃板生效 / 左右红蓝分扇区染色 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-ceiling-mount.md` | 数据包 26.27.0 探照灯吊装（D54）：`Facing:0b`→`convert_frame_ceiling`→`convert_search_ceiling`；吊装 = 地面姿态绕朝向轴 180°、补俯仰档、默认持平；`search_apply_pose` 分派两份 112 套；吊装箱 y=0.75；pickup/repair 分支；实机 5 件 + 1 箱、`Rx(180)`、转身/俯仰、回收/修复、非探照灯纸不转换、面板 0°、光柱与截图 |
+| 2026-12-10 | `docs/evidence/2026-12-10-client-render-panel.md` | 客户端 26.12.13 客户端渲染面板（D55）：L 键（KeyMapping + OptionsMixin + KeyboardHandlerMixin，避开「进度」同键）、HiOre 320×142 面板、两个并排开关、关 PAPI=服务端兜底/关探照灯=不画光束不算遮挡、`mcoo_lights_render.txt` 持久化；实机冻结法 PAPI A/B、光柱 A/B、改键/重启读回、右键面板保留 |

@@ -61,7 +61,7 @@ public final class SearchlightUi {
         if (!HIORE_TOO_OLD) {
             return;
         }
-        String message = "探照灯控制面板需要 HiOre >= " + minVersionText()
+        String message = "Mcoo Lights 面板（探照灯控制 / 客户端渲染）需要 HiOre >= " + minVersionText()
                 + "，当前安装的是 " + HIORE_VERSION
                 + "。请更新 HiOre（或删除 mcoo_lights 客户端模组）。";
         McooLightsClient.LOGGER.error(message);

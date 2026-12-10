@@ -68,8 +68,8 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.12+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
-26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色）。
+当前版本 `26.12.13+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -87,31 +87,40 @@ src/main/java/dev/mcoo/lights/
   client/BeamConfigStore.java      探照灯每灯射程/张角存储（config/mcoo_lights_beam.txt）+ 残留清理（面板校验 / 3 秒扫描 / 连续 2 次缺失才删 / 落盘）
   client/BeamOcclusion.java        探照灯**光柱方块遮挡 + 玻璃透光/染色**：每 4 tick 对 96 格内每盏灯沿锥面 32 个方向做 CPU 射线（ClientLevel.clip，COLLIDER）；玻璃/玻璃板（排除遮光玻璃）穿过并记染色，缓存 pos→Sector[32]（长度 + 玻璃交界面 + 每段颜色），只算已加载区块
   client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
+  client/RenderSettings.java       客户端渲染开关（L 键面板）：PAPI灯 / 探照灯，默认全开，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
+  client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
   ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别、反射打开屏幕
   ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰 7 档滑条 / 射程+注释 / 张角+注释 / 完成；320×184 网格对齐）
-  mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖
+  ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化；返回 boolean 给按键层决定是否放行
+  ui/ClientRenderPanelScreen.java  客户端渲染面板（320×142：标题 /「客户端渲染」分区 / 卡片内两个并排 OreToggle / 注释 / 完成）
+  mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖（RenderSettings.papi 关时直接不介入）
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
   mixin/DisplayEntityRenderStateMixin.java  给展示实体渲染状态挂光束参数
   mixin/DisplayRendererExtractMixin.java    提取灯罩 → BeamState
-  mixin/DisplaySubmitMixin.java             DisplayRenderer#submit → 提交锥形光束
-  mixin/DisplayCullingMixin.java            扩大灯罩剔除盒（世界坐标）
+  mixin/DisplaySubmitMixin.java             DisplayRenderer#submit → 提交锥形光束（RenderSettings.searchlight 关时不画）
+  mixin/DisplayCullingMixin.java            扩大灯罩剔除盒（世界坐标；关探照灯时不扩）
   mixin/RenderTypeInvoker.java              @Invoker 打开包私有 RenderType.create
   mixin/RenderPipelinesInvoker.java         @Invoker 打开包私有 RenderPipelines.register（管线必须登记才有 program）
+  mixin/OptionsMixin.java                   Options.load() HEAD 把本模组 KeyMapping 并进 keyMappings（可改键/存档，不依赖 Fabric API）
+  mixin/KeyboardHandlerMixin.java           KeyboardHandler.keyPress HEAD 拦截 L：面板打开成功才 cancel（避开与「进度」同键）
   mixin/SearchlightPanelMixin.java          MultiPlayerGameMode.interact → 右键探照灯开面板（潜行放行）
   mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick + BeamOcclusion.tick（不依赖 Fabric API 的 tick 钩子）
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json
+  assets/mcoo_lights/lang/{en_us,zh_cn}.json   按键名/分类翻译
   assets/mcoo_lights/shaders/core/searchlight_beam.{vsh,fsh}   自建无雾 shader（等价原版 position_color）
 docs/PAPI-OVERRIDE.md              PAPI 识别与判定契约（与数据包对齐）
 docs/SEARCHLIGHT-BEAM.md           探照灯光束契约（识别字段 / 开关 / 方向 / 长度 / 管线）
 docs/SEARCHLIGHT-PANEL.md          探照灯 HiOre 控制面板契约（入口 / 动作 id / trigger 协议 / 复用）
+docs/CLIENT-SETTINGS-PANEL.md      L 键客户端渲染面板契约（按键 / 布局 / 开关语义 / 持久化 / 复用）
 ```
 
 **可选依赖 HiOre**（Java 25，LGPL-3.0）：`client/build.gradle` 用 `compileOnly` 引它（默认取客户端
 mods 目录的 `hiore-*.jar`，可用 `-Phiore_jar=<path>` 覆盖）；`fabric.mod.json` 用 `suggests` 声明
-（面板需要 **≥ 26.52.57**，用到 `OreBox`）。**没装 HiOre**：`SearchlightUi` 跳过面板，右键走数据包原生交互，
-模组其余功能照常；**装了但版本 < 26.52.57**：客户端启动阶段直接抛 `IllegalStateException` 终止并提示更新
+（面板需要 **≥ 26.52.57**，用到 `OreBox` / `OreSurface` / `OreToggle`）。**没装 HiOre**：`SearchlightUi`
+跳过面板，右键走数据包原生交互；L 键面板也打不开，按键放行给原版（L 仍是「进度」），模组其余功能照常；
+**装了但版本 < 26.52.57**：客户端启动阶段直接抛 `IllegalStateException` 终止并提示更新
 （旧版没有 `OreBox`，静默跳过只会表现为"右键没反应"，见 `SearchlightUi.checkRequirementOrCrash`）。
 屏幕类只能**反射**实例化——本模组编译到 class 65，HiOre 是 class 69，直接 `new` 会在类加载
 阶段出问题；新加 UI 代码照此办理。**面板用低层 widget API**（`SceneModel` 公开构造器 + `OreBox` +

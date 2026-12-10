@@ -12,6 +12,8 @@
     "DisplayCullingMixin",
     "RenderTypeInvoker",
     "RenderPipelinesInvoker",
+    "OptionsMixin",
+    "KeyboardHandlerMixin",
     "SearchlightPanelMixin",
     "MinecraftTickMixin"
   ],

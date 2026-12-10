@@ -2,7 +2,7 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2026-12-10 傍晚（**26.27.0 已构建（未发布）：探照灯支持吊装/天花板框（D54）；客户端 26.12.12：光柱方块遮挡 + 玻璃透光/染色；下一任务：面板实时刷新 / 配置清理可选项**）
+> **最后更新**：2026-12-10 傍晚（**26.27.0 已构建（未发布）：探照灯支持吊装/天花板框（D54）；客户端 26.12.13：L 键客户端渲染面板（D55，PAPI灯/探照灯两个开关，关 = 未启用模组效果）；下一任务：面板实时刷新 / 配置清理可选项 / 发布**）
 
 ---
 
@@ -10,7 +10,7 @@
 
 - **项目**：MC Java **26.2** 纯原版灯光包（**数据包**；资源包自 26.22.0 冻结，只服务旧存档）；纸用铁砧改名 → 放进展示框 → 变成**展示实体灯**；**潜行 + 右键**回收纸 + 原框（普通右键不回收）。不注册任何 registry。
 - **规模**：**24 种灯**，全部原版方块、**数据包零资源包引用**；namespace 固定 `airport`；`pack_format` 107（资源包 88 冻结）。
-- **当前版本**：数据包 **26.27.0**（**已构建、未发布**；上一次发布 `v26.26.0`，dist SHA 见 DEPLOY）；客户端**独立版本 26.12.12**（`client/VERSION`）。
+- **当前版本**：数据包 **26.27.0**（**已构建、未发布**；上一次发布 `v26.26.0`，dist SHA 见 DEPLOY）；客户端**独立版本 26.12.13**（`client/VERSION`）。
 - **13 号机动车信号灯**：1.0 × 0.375，三色横排，**20s 两轴交替**（Z 绿 7s+黄闪 3s / X 红 10s，反之）。
 - **19 号人行横道灯**：0.375 × 0.6875，上红下绿，**与同朝向机动车灯同相**（车绿人绿、车红行人红），共用 20s 时钟。
 - **20 号黄闪警示灯**：0.375 × 0.375，黑外壳 + 单黄灯头，**1 秒一闪**（0.5s 亮 / 0.5s 灭），全场同相；墙面四朝向。
@@ -25,10 +25,11 @@
 - **四显示自动闭塞不做（26.24.0 讨论结论）**：四显示=绿/绿黄/黄/红，绿黄是两个灯同亮；游戏里矿车不读灯，多一档预告没有收益，D37 记「不做」。
 - **公路灯光一期收口**：13 机动车 / 19 行人 / 20 黄闪，共 **3 种**（D28）。铁路体系：21 区间 + 22 进站已落地，23 号蓝白调车不做。
 - **资源包冻结（D32，26.22.0）**：从 26.22.0 起资源包停止更新；`build.py` 只出数据包、Release 只附数据包，资源包留作旧存档 26.8.0 前旧灯兼容。
-- **客户端模组（D40，2026-12-09 并入）**：仓库新增 `client/` 子项目（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端；核心功能不依赖 Fabric API，UI 面板用可选的 HiOre）。**客户端版本独立**：事实源 `client/VERSION`，当前 **26.12.12**（日期制；26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，26.12.11 = 光柱方块遮挡，26.12.12 = 玻璃透光/染色），jar = `mcoo-lights-client-26.12.12+mc26.2.jar`，不再跟随数据包 `VERSION`。第一个功能是 PAPI 灯头**每帧按本地玩家着色**（从 MFS 26.4.0 复制规则，MFS 未改动）；服务端不装，没装模组的玩家走数据包兜底。`gradle build` 通过；启动/Mixin/画面（冻结法）已验证，**多人各自颜色待验**。
-- **仓库**：`main` 干净（**已推送过 `origin/main`**，本次改动未推送）；最新 tag **`v26.26.0`** + GitHub Release（数据包 zip + 可选客户端 jar `26.12.10+mc26.2`）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.26.0 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
-- **测试服**：25566 运行中，数据包已同步到 **26.27.0**（95 文件）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**探照灯测试灯**：y=-43 平台上的十字 `(579,-43,272)`、`(581,-43,274)`、`(579,-43,276)`、`(577,-43,274)`；其中 `(579,-43,272)` 已回收重放（默认 50 格 / 45°）。**吊装测试灯**：`(579,-39,272)`，上方小吊顶 `(577..581,-38,270..274)` smooth_stone。
-- **下一步**：① 面板打开期间状态不自动刷新（§2 任务 1，可选）；② `/trigger` 日志噪声（§2 任务 2，可选）；③ 可选项：配置手动清空入口 / key 升级"维度+坐标"（§2 已完成卡里记的未做项）；④ 客户端模组多人验证 / 探照灯观感最终定稿；⑤ 26.27.0 尚未发布（发布流程见 DEPLOY）。
+- **客户端模组（D40，2026-12-09 并入）**：仓库新增 `client/` 子项目（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端；核心功能不依赖 Fabric API，UI 面板用可选的 HiOre）。**客户端版本独立**：事实源 `client/VERSION`，当前 **26.12.13**（日期制；26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，26.12.11 = 光柱方块遮挡，26.12.12 = 玻璃透光/染色，26.12.13 = L 键客户端渲染面板），jar = `mcoo-lights-client-26.12.13+mc26.2.jar`，不再跟随数据包 `VERSION`。功能：PAPI 灯头**每帧按本地玩家着色**（从 MFS 26.4.0 复制规则，MFS 未改动）；服务端不装，没装模组的玩家走数据包兜底。`gradle build` 通过；启动/Mixin/画面（冻结法）已验证，**多人各自颜色待验**。
+- **L 键客户端渲染面板（D55，客户端 26.12.13）**：**右键探照灯面板保留**（管点中的那盏灯）；新增**全局面板**（原版 `KeyMapping`，默认 **L**，分类 `Mcoo Lights`，可改键，`OptionsMixin` 并进按键列表，**不依赖 Fabric API**）→ 一节「客户端渲染」下 **PAPI灯 / 探照灯两个并排拨动开关**（`OreSurface(CARD)` 内两个半格，320×142）；**开 = 现在效果，关 = 没装模组的效果**：关 PAPI = `PapiDisplayMixin` 不介入（回到服务端“最近玩家”兜底）、关探照灯 = `SearchlightCone.submit/cullingBox` + `BeamOcclusion.tick` 早退（只剩灯体，右键面板与每灯射程/张角配置保留）；开关存客户端 `config/mcoo_lights_render.txt`（默认全开，拨动即写、启动读回）。**L 与「进度」同键**：`KeyboardHandlerMixin` 在 `keyPress` HEAD 拦截（tick 轮询会被 Vanilla 先消费掉，实测只弹进度），面板成功打开才 cancel，HiOre 不可用则放行。证据 `docs/evidence/2026-12-10-client-render-panel.md`，契约 `client/docs/CLIENT-SETTINGS-PANEL.md`。
+- **仓库**：`main` 干净（**已推送过 `origin/main`**，本次改动未推送）；最新 tag **`v26.26.0`** + GitHub Release（数据包 zip + 可选客户端 jar `26.12.10+mc26.2`）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.26.0 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`（客户端 26.12.11/12/13 均未发布）。
+- **测试服**：25566 运行中，数据包已同步到 **26.27.0**（95 文件）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**探照灯测试灯（2026-12-10 傍晚实测）**：**只剩吊装灯** `(579,-39,272)`（5 件，`airport_search_ceiling` + `dir_0` + `ptilt_m30`），上方小吊顶 `(577..581,-38,270..274)` smooth_stone；原先地面的十字 `(579,-43,272)` 等**当前已不在**，下一会话要用地面灯需重新摆/回收重放。
+- **下一步**：① 客户端 **26.12.13 未发布**（随下一次 Release 附 jar；发布流程见 DEPLOY，网络见 §6 #45）；② 面板打开期间状态不自动刷新（§2 任务 1，可选）；③ `/trigger` 日志噪声（§2 任务 2，可选）；④ 可选项：配置手动清空入口 / key 升级"维度+坐标"（§2 已完成卡里记的未做项）；⑤ 客户端模组多人验证 / 探照灯观感最终定稿；⑥ 26.27.0 尚未发布。
 
 ## 1. 现在在哪
 
@@ -36,10 +37,10 @@
 | :--- | :--- |
 | 版本 / 分支 | `26.27.0` / `main`（**已构建、未发布**；最新 tag 仍是 **`v26.26.0`**） |
 | 工作区 | 干净 |
-| 产物 | `dist/Mcoo-Lights-addition-26.27.0-datapack.zip`（只出数据包，SHA-1 `8e0354cb`；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-26.12.12+mc26.2.jar`（**客户端版本独立**，见 `client/VERSION`；26.12.10 已随 v26.26.0 Release 发布，26.12.11/12 尚未发布） |
+| 产物 | `dist/Mcoo-Lights-addition-26.27.0-datapack.zip`（只出数据包，SHA-1 `8e0354cb`；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-26.12.13+mc26.2.jar`（**客户端版本独立**，见 `client/VERSION`；26.12.10 已随 v26.26.0 Release 发布，26.12.11/12/13 尚未发布） |
 | 灯具 | 1–25 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / 道口信号灯 4 / **探照灯 6**（5 展示 + 1 交互箱） |
-| 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 探照灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档（角度标签）、112 套姿态、HiOre 六行面板（开关/转向/俯仰/射程/张角）、射程 10–100 无极 + 张角 15/30/45/60° **按灯存客户端配置**（`config/mcoo_lights_beam.txt`）、回收链路修复（客户端潜行判定 + `search_pickup` 恢复）、**光束配置残留清理**（面板校验 + 3 秒扫描 2 次缺失才删）、**Iris 光影兼容**（光影下自动切原版自发光管线 + 跳过阴影 pass）；**26.27.0**：探照灯**吊装**（天花板框 `Facing 0`，D54）；**客户端 26.12.11/12**：**光柱方块遮挡**（CPU 32 射线逐扇区裁剪，D52）+ **玻璃透光/染色**（玻璃板也生效、遮光玻璃仍挡，D53） |
-| 未做 | 面板实时刷新、`/trigger` 日志噪声去抖、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、探照灯观感最终定稿、配置清理的两个可选项（手动清空入口 / 维度+坐标 key） |
+| 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 探照灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档（角度标签）、112 套姿态、HiOre 六行面板（开关/转向/俯仰/射程/张角）、射程 10–100 无极 + 张角 15/30/45/60° **按灯存客户端配置**（`config/mcoo_lights_beam.txt`）、回收链路修复（客户端潜行判定 + `search_pickup` 恢复）、**光束配置残留清理**（面板校验 + 3 秒扫描 2 次缺失才删）、**Iris 光影兼容**（光影下自动切原版自发光管线 + 跳过阴影 pass）；**26.27.0**：探照灯**吊装**（天花板框 `Facing 0`，D54）；**客户端 26.12.11/12/13**：**光柱方块遮挡**（CPU 32 射线逐扇区裁剪，D52）、**玻璃透光/染色**（玻璃板也生效、遮光玻璃仍挡，D53）、**L 键客户端渲染面板**（PAPI灯/探照灯开关，D55） |
+| 未做 | 客户端 26.12.13 未发布；面板实时刷新、`/trigger` 日志噪声去抖、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、探照灯观感最终定稿、配置清理的两个可选项（手动清空入口 / 维度+坐标 key） |
 
 ## 2. 下一步（优先级）
 
@@ -53,6 +54,7 @@
 
 ### 已完成（2026-12-10，本轮）
 
+- **客户端渲染面板（客户端 26.12.13，D55）**：右键探照灯面板保留；新增 L 键全局面板（`KeyMapping` 默认 L + `OptionsMixin` 并进按键列表（不依赖 Fabric API）+ `KeyboardHandlerMixin` 在 `keyPress` HEAD 拦截——L 与「进度」同键，tick 轮询会被 Vanilla 先消费，实测只弹进度；面板成功打开才 cancel，HiOre 不可用则放行）。「客户端渲染」分区下 `PAPI灯` / `探照灯` 两个并排开关（320×142，`OreSurface(CARD)` + 两个半格 `OreToggle`）；关 = 未启用模组效果（PAPI 走服务端“最近玩家”兜底；探照灯不画光束/不算遮挡/不扩剔除盒，右键面板与每灯射程张角保留）。开关存 `config/mcoo_lights_render.txt`（默认全开、拨动即写、启动读回）。实机：L 开面板、两开关独立、冻结法服务端全红时开=2白2红/关=全红、同机位光柱有/无、按键绑定 `Mcoo Lights / 打开客户端渲染面板 = L` 并写 options.txt、重启读回关闭态、右键探照灯面板仍可用。证据 `docs/evidence/2026-12-10-client-render-panel.md`，契约 `client/docs/CLIENT-SETTINGS-PANEL.md`。
 - **探照灯吊装（数据包 26.27.0，D54）**：天花板框（`Facing 0`）放探照灯纸 → `convert_frame_ceiling` → `convert_search_ceiling`；吊装 = 地面姿态绕灯的水平朝向轴转 180°（底座贴格顶、灯头朝下、朝向不变），俯仰取补档（同一 `ptilt` 标签世界角度一致），默认持平；`search_apply_pose` 分派 `_floor`/`_ceiling` 各 112 套；吊装箱 `y=0.75`（面板尺寸不变）；pickup/repair 按安装方式分支；地面输出逐字节未变。实机：5 件 + 1 箱、灯罩 `Rx(180)`、转身/俯仰、回收/修复、天花板框放其它纸不转换、面板俯仰 0°、光柱正常。证据 `docs/evidence/2026-12-10-searchlight-ceiling-mount.md`。
 - **玻璃透光 + 染色（客户端 26.12.12，D53）**：`BeamOcclusion` 射线循环加玻璃白名单（`glass` / `*_stained_glass` / `glass_pane` / `*_stained_glass_pane`，**排除遮光玻璃 `tinted_glass`**）：命中后记交点轴向长度 + 染料色，从方块立方体出射点继续 clip；染色取 `DyeColor#getTextureDiffuseColor` 拉满亮度、多层相乘；`SearchlightCone.emitCone` 按交界面把扇区锥面切段——**玻璃前白色、过后乘颜色**，分界正好在玻璃上。实机：普通玻璃穿过、红色玻璃后整段变红、遮光玻璃照常挡、染色玻璃板同样生效、左红右蓝按扇区分别染色。证据 `docs/evidence/2026-12-10-searchlight-glass-tint.md`。
 - **探照灯光柱被方块截断（原任务 1，客户端 26.12.11，D52）**：新增 `client/.../client/BeamOcclusion.java`——玩家 96 格内每盏开着的灯每 4 tick 沿锥面 **32 个方向** `ClientLevel.clip(ClipContext.Block.COLLIDER, Fluid.NONE)`，按**轴向长度**逐扇区裁剪（三层共用），缓存 `pos → float[32]`；`SearchlightCone` 抽出 `radials()` / `radiusAt()` 给渲染与射线共用（`L = 射程` 时几何与 26.26.0 完全一致），`MinecraftTickMixin` TAIL 挂 `BeamOcclusion.tick`；只算已加载区块（`level.isLoaded`，空区块读作空气，不加载区块），**服务器零开销**；调试开关 `-Dmcoo.searchlight.occlusion=false`。
@@ -82,6 +84,7 @@
 | 新增灯型 | AGENTS 铁律三/四/八 + `gen_pedestrian.py` / `gen_warning.py` / `gen_block_signal.py` / `gen_entry_signal.py` / `gen_crossing.py` / `gen_extra_lamps.py` / `gen_searchlight.py` 模板 + REQUIREMENTS §3/§7 + DISPLAY-RENDERING §2 |
 | 改探照灯（25 号） | `tools/gen_searchlight.py` + `search_apply_pose`（分派）/ `search_apply_pose_floor` / `search_apply_pose_ceiling` / `search_set_tilt_*_lens` / `search_pickup_at` / `search_migrate_pitch` / `search_toggle*`；**吊装（天花板框）**看 `convert_frame_ceiling` / `convert_search_ceiling` / `airport_search_ceiling` 标签 + 证据 `docs/evidence/2026-12-10-searchlight-ceiling-mount.md`（D54）；**光束/射程张角**看 `client/src/main/java/dev/mcoo/lights/client/SearchlightCone.java` + `client/docs/SEARCHLIGHT-BEAM.md`；**每灯配置/残留清理**看 `client/.../client/BeamConfigStore.java` + `client/.../mixin/MinecraftTickMixin.java`；**光柱方块遮挡 / 玻璃透光染色**看 `client/.../client/BeamOcclusion.java` + `client/docs/SEARCHLIGHT-BEAM.md` §2.3 + 证据 `docs/evidence/2026-12-10-searchlight-beam-occlusion.md`、`...-glass-tint.md`；**光影兼容**看 `client/.../client/IrisCompat.java` + SEARCHLIGHT-BEAM §2.2；**面板**看 `client/.../ui/Searchlight{PanelScreen,Ui}.java` + `SearchlightPanelMixin` + 数据包 `ui_*.mcfunction` + `client/docs/SEARCHLIGHT-PANEL.md`；DISPLAY-RENDERING §4.13 |
 | 改客户端模组 / PAPI 覆盖 | `client/AGENTS.md` + `client/docs/PAPI-OVERRIDE.md` + `docs/PAPI-MOD-CONTRACT.md` + `client/src/main/java/dev/mcoo/lights/mixin/PapiDisplayMixin.java` |
+| 改 L 键客户端渲染面板 / 开关 | `client/.../ui/ClientRenderPanel{Screen,Ui}.java` + `client/.../client/RenderSettings.java` + `client/.../client/McooLightsKeys.java` + `client/.../mixin/{OptionsMixin,KeyboardHandlerMixin}.java` + `client/docs/CLIENT-SETTINGS-PANEL.md`（D55；**L 与「进度」同键**，tick 轮询会被 Vanilla 先消费） |
 | 发布 | `docs/DEPLOY.md` + `tools/build.py`；版本四处一致 |
 | 查历史 | `PLAN.md` §5/§6 + `docs/evidence/` 对应文件；**不要全读** |
 
@@ -113,10 +116,10 @@ python tools\check_transforms.py      # 机动车 16 + 黄闪 12 + 区间 16 + �
 ```powershell
 $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon"
 & "E:\Harness\_tools\gradle-9.9.1\bin\gradle.bat" -p "E:\Harness\Mcoo-Lights-Addition\client" build --no-daemon --console=plain
-# 产物 client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar（版本来自 client/VERSION，当前 26.12.12）
+# 产物 client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar（版本来自 client/VERSION，当前 26.12.13）
 # 装进实例（注意用 -LiteralPath，路径里有 [ ]）：
-Copy-Item -LiteralPath "client\build\libs\mcoo-lights-client-26.12.12+mc26.2.jar" `
-  -Destination "E:\Minecraft\PCL\.minecraft\versions\26.2-Fabric 0.19.3\mods\[Mcoo]mcoo-lights-client-26.12.12+mc26.2.jar" -Force
+Copy-Item -LiteralPath "client\build\libs\mcoo-lights-client-26.12.13+mc26.2.jar" `
+  -Destination "E:\Minecraft\PCL\.minecraft\versions\26.2-Fabric 0.19.3\mods\[Mcoo]mcoo-lights-client-26.12.13+mc26.2.jar" -Force
 # 只重启客户端（服务器窗口标题也含 Minecraft，别按标题杀）：
 Get-CimInstance Win32_Process -Filter "name='java.exe'" | Where-Object { $_.CommandLine -match 'KnotClient' } | Stop-Process -Force
 Start-Process -FilePath "cmd.exe" -ArgumentList '/c','"E:\Harness\_launch\launch-lights-test.bat"' -WorkingDirectory "E:\Harness\_launch"
@@ -198,6 +201,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 47. **光柱"穿墙"不是深度问题（D52 已实现，客户端 26.12.11）**：深度测试只保证不画在方块内部；锥面几何会继续延伸满射程，所以墙后会冒出来。现在由 `BeamOcclusion` 每 4 tick 做 32 条射线、按轴向长度逐扇区裁剪（玩家 96 格内、开着的、只算已加载区块）。改这块时注意：① 射线方向必须与渲染**共用** `SearchlightCone.radials()`，否则裁剪点和画出来的锥面对不齐；② 半径公式带 `(L + 0.5)` 顶点后缩量，`L = 射程` 时才和旧几何完全一致；③ 射程/张角变了就作废缓存（返回 `null` = 满射程），别拿旧长度配新射程；④ 灯灭或离开 96 格删条目，避免拿旧数据乱裁；⑤ 客户端空区块 `getBlockState` 读作空气、**不会加载区块**，射线进未加载区就是"没打到"；⑥ 验收时相机别站在光柱轴线/射程内（否则看到的是墙前那截），立墙后同机位开/拆墙对比最直观，侧面用一块刚好盖住锥面横截面的小石板更容易看出"齐平截止"。
 48. **玻璃透光/染色（D53 已实现，客户端 26.12.12）**：白名单按注册名匹配（`minecraft:glass` / `*_stained_glass` / `glass_pane` / `*_stained_glass_pane`），**`tinted_glass`（遮光玻璃）必须排除**；玻璃板碰撞箱只有 1/16 厚，命中后要按**方块立方体出射点**继续 clip（只 `hit + eps` 会立刻再次命中同一块玻璃）；染色必须**按交界面切段**（玻璃前白、过后乘色），整条光柱一起变色会让玻璃前那段也染色；颜色取 `DyeColor#getTextureDiffuseColor` 后按最大通道拉满亮度（否则深色玻璃把光柱压暗），多层相乘。
 49. **探照灯吊装（D54 已实现，数据包 26.27.0）**：天花板框 `Facing 0` → `convert_frame_ceiling`（**只认探照灯纸**，其它纸保持原样）→ `convert_search_ceiling`；`tick` 只多两条 Facing 0 扫描，别的灯型不受影响。**吊装不是镜像**（display 变换不能负 scale）：做法是地面姿态整体绕**灯的水平朝向轴**转 180°，俯仰取**补档**（`comp_pitch`），这样同一个 `airport_ptilt_*` 标签在两种安装下世界俯仰角一致（客户端面板读几何算角度，别搞反）；底座/立柱在轴上只需 y 镜像。吊装默认**持平**（上仰会顶天花板被遮挡裁掉）。`search_apply_pose` 必须按 `airport_search_ceiling` 分派到 `_floor`/`_ceiling` 两份，**不要合并**；吊装交互箱箱底 `y=0.75`，`search_repair_at` 要按安装方式补箱；`--check` 对吊装断言 `y_max=1`（贴顶）。
+50. **L 键客户端渲染面板（D55 已实现，客户端 26.12.13）**：`L` 同时是原版「进度」默认键，**不要用 tick `consumeClick()`**——`Gui.handleKeybinds()` 会先消费 `keyAdvancements` 打开进度，`setScreen` 的 `KeyMapping.releaseAll()` 又清掉 clickCount，实测只弹进度；改为 `KeyboardHandlerMixin` 在 `KeyboardHandler.keyPress(JILKeyEvent;)V` HEAD 拦截（只 PRESS、无界面、玩家存在、`matches`），**面板成功打开才 cancel**，HiOre 不可用要放行（否则进度也打不开）。按键进原版列表靠 `OptionsMixin` 注入 `Options.load()V` HEAD，用 `@Shadow @Final @Mutable` 重建 `keyMappings`（Fabric API 的 OptionsMixin 也在同一位置追加，两者可共存；本模组不依赖 Fabric API）。面板：`OreSurface(CARD)` + 两个半格 `OreToggle`（开关宽仍显式 28）。关 PAPI/探照灯三处门控：`PapiDisplayMixin` HEAD、`SearchlightCone.submit`/`cullingBox`、`BeamOcclusion.tick`；开关存 `config/mcoo_lights_render.txt`（默认全开）。**测试坑**：`sendkey.ps1` 的 ALT tap 会被「按键绑定」界面当成输入（把键绑成左 Alt），给绑定画面发键要用不带 ALT 的 `rawkey.ps1`。
 
 ## 7. 近期改动（26.13 → 26.26）
 
@@ -225,16 +229,16 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 | 26.24.2 | 点击箱改底面锚定：y 给箱底、整箱下移半个箱高（D39） |
 | 26.25.0 | 新增 25 号探照灯：地面 16 档朝向 + 15° 仰角，5 件全原版方块；v2 交互 + v3 客户端锥形光束 + 自建无雾管线（D41–D46） |
 | 26.26.0 | 探照灯 **7 档俯仰 ±45°**（角度标签 `airport_ptilt_*`，112 套姿态，旧标签自动迁移，D47）；**HiOre 六行面板**（开关/转向/俯仰/射程/张角，trigger 协议免 OP，D48）；**射程 10–100 无极、张角 15/30/45/60° 按灯存客户端配置**（`config/mcoo_lights_beam.txt`，默认 50/45，三层半径 1.00/0.88/0.74）；修客户端潜行判定与 `search_pickup` 被误删的命令；**光束配置残留清理**（面板打开校验 + 每 3 秒扫描 64 格内已加载条目、连续 2 次缺失才删，删除即落盘，D49）；**Iris 光影兼容**（光影下自动切原版自发光半透明 RenderType + 跳过阴影 pass，D50） |
-| 26.27.0 | 探照灯**吊装**：天花板框（`Facing 0`）放探照灯纸 → 吊装灯（底座贴格顶、灯头朝下，地面/吊装共用 112 套姿态，D54）；客户端 26.12.11/12 另有光柱方块遮挡 + 玻璃透光/染色（D52/D53） |
+| 26.27.0 | 探照灯**吊装**：天花板框（`Facing 0`）放探照灯纸 → 吊装灯（底座贴格顶、灯头朝下，地面/吊装共用 112 套姿态，D54）；客户端 26.12.11/12/13 另有光柱方块遮挡 + 玻璃透光/染色（D52/D53）、L 键客户端渲染面板（D55） |
 
-> 客户端模组版本独立于数据包：26.12.9 = 首版（PAPI 每帧着色），26.12.10 = HiOre 版本硬性检查（D51），26.12.11 = 光柱方块遮挡（D52），**26.12.12 = 玻璃透光/染色（D53）**。
+> 客户端模组版本独立于数据包：26.12.9 = 首版（PAPI 每帧着色），26.12.10 = HiOre 版本硬性检查（D51），26.12.11 = 光柱方块遮挡（D52），26.12.12 = 玻璃透光/染色（D53），**26.12.13 = L 键客户端渲染面板（D55）**。
 
 ## 8. 新会话开场提示（可直接粘）
 
 > 先只读 `docs/NEW-SESSION.md` 的 §0–§3，再运行 `python tools/brief.py`；不要通读 PLAN/REQUIREMENTS/evidence，按 §3 的表在需要时再读。
-> 当前状态：数据包 **26.27.0 已构建、未发布**（探照灯吊装 D54；dist SHA-1 `8e0354cb`，已同步测试服），客户端 **26.12.12**（光柱方块遮挡 / 玻璃透光染色 D52/D53，jar 已装进测试实例）。`main` 干净、领先 `origin/main` 5 个提交（**未推送**）。
-> 现场：测试服 25566 在跑；探照灯测试灯 地面 `(579,-43,272)`、吊装 `(579,-39,272)`（上方小吊顶 `577..581,-38,270..274`）；旧玻璃墙已清。
-> 本次任务：按用户指示（默认 §2 任务 1 面板实时刷新）。发布需用户明确指示（网络/代理见 §6 #45）。
+> 当前状态：数据包 **26.27.0 已构建、未发布**（探照灯吊装 D54；dist SHA-1 `8e0354cb`，已同步测试服），客户端 **26.12.13**（L 键客户端渲染面板 D55；另含 D52/D53，jar 已装进测试实例）。`main` 干净、领先 `origin/main` 6 个提交（**未推送**）。
+> 现场：测试服 25566 在跑；探照灯**只剩吊装灯** `(579,-39,272)`（上方小吊顶 `577..581,-38,270..274`；原地面 `(579,-43,272)` 当前不在）。
+> 本次任务：按用户指示。发布需用户明确指示（网络/代理见 §6 #45）。
 
 ## 9. 工作偏好
 
