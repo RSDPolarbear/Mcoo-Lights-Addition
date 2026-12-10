@@ -52,7 +52,7 @@ import org.joml.Vector3fc;
  * <p>几何：每层是一个"灯口顶点 → 射程处圆周"的锥面，顶点 alpha 高、圆周 alpha 0，
  * 多层嵌套出"中心亮、边缘淡"的体积感；用 QUADS 的退化四边形提交三角形。
  * 圆周 32 段的每一段各自有可画长度（由 {@link BeamOcclusion} 做方块遮挡裁剪，见该类），
- * 没有遮挡数据时每段都走满射程。</p>
+ * 没有遮挡数据时每段都走满射程；穿过玻璃的扇区还会按玻璃交界面切成几段、后段乘上玻璃的染色。</p>
  *
  * <p>识别只用客户端同步数据：灯罩 = 黄混凝土 + scale ≈ (0.3125, 0.3125, 0.0625)，
  * 亮度 ≥ 10 视为开着；方向 = 灯罩 left_rotation 的局部 −Z。</p>
@@ -128,6 +128,9 @@ public final class SearchlightCone {
             {0.88f, 0.11f},
             {0.74f, 0.12f},
     };
+    /** 没有遮挡数据（或该扇区没有玻璃）时用的空交界面、纯白颜色。 */
+    private static final float[] NO_CROSSINGS = new float[0];
+    private static final int[] WHITE_ONLY = {BeamOcclusion.WHITE};
     private static final float CULL_PADDING = 4.5f;
     private static final int FULL_BRIGHT = 0xF000F0;
 
@@ -336,39 +339,71 @@ public final class SearchlightCone {
 
     private static void emitCone(PoseStack.Pose pose, VertexConsumer consumer, BeamState beam) {
         Vector3f direction = new Vector3f(beam.direction());
-        Vector3f apex = new Vector3f(beam.origin()).fma(BEAM_START, direction);
         BeamConfigStore.BeamConfig config = configFor(beam.pos());
-        // 方块遮挡：32 个扇区的轴向可画长度，由 BeamOcclusion 每 4 tick 算一次；null = 满射程（老行为）。
-        float[] lengths = BeamOcclusion.lengthsFor(beam.pos(), config);
+        // 方块遮挡 + 玻璃透光/染色：32 个扇区的裁剪结果，由 BeamOcclusion 每 4 tick 算一次；
+        // null = 满射程的白色光柱（26.26.0 的老行为）。
+        BeamOcclusion.Sector[] sectors = BeamOcclusion.sectorsFor(beam.pos(), config);
         Vector3f[] radials = radials(direction);
         float range = config.range();
+        float tanHalf = (float) Math.tan(Math.toRadians(config.angleDeg() * 0.5f));
 
         for (float[] layer : LAYERS) {
+            float layerFactor = layer[0];
             float apexAlpha = Math.min(1.0f, layer[1] * ALPHA_SCALE);
-            Vector3f prev = null;
-            for (int i = 0; i <= SEGMENTS; i++) {
-                int index = i % SEGMENTS;
-                // 每个扇区在自己的轴向长度处收口（三层共用同一组长度）：rim = origin + axis*L + radial*tan(半角)*(L+0.5)。
-                float length = lengths == null ? range : lengths[index];
-                float radius = radiusAt(config, length) * layer[0];
-                Vector3f rim = new Vector3f(beam.origin()).fma(length, direction)
-                        .fma(radius, radials[index]);
-                if (prev != null) {
-                    // 退化四边形：三角形 (apex, apex, prev) 不可见，另一三角形 (apex, prev, rim) 可见
-                    vertex(consumer, pose, apex, direction, apexAlpha);
-                    vertex(consumer, pose, apex, direction, apexAlpha);
-                    vertex(consumer, pose, prev, direction, 0.0f);
-                    vertex(consumer, pose, rim, direction, 0.0f);
+            for (int i = 0; i < SEGMENTS; i++) {
+                BeamOcclusion.Sector sector = sectors == null ? null : sectors[i];
+                float cut = sector == null ? range : sector.length();
+                if (cut <= BEAM_START) {
+                    continue;
                 }
-                prev = rim;
+                // 这个扇区的凸面按玻璃交界面切成几段：玻璃前白色，过后乘上玻璃颜色。
+                float[] crossings = sector == null ? NO_CROSSINGS : sector.crossings();
+                int[] colors = sector == null ? WHITE_ONLY : sector.colors();
+                Vector3f right = radials[i];
+                Vector3f left = radials[(i + SEGMENTS - 1) % SEGMENTS];
+                float t0 = BEAM_START;
+                for (int k = 0; k < colors.length; k++) {
+                    float t1 = k < crossings.length ? crossings[k] : cut;
+                    if (t1 > t0) {
+                        band(consumer, pose, beam.origin(), direction, right, left, tanHalf, layerFactor,
+                                apexAlpha, cut, t0, t1, colors[k]);
+                        t0 = t1;
+                    }
+                }
             }
         }
     }
 
+    /** 锥面上的一个轴向区间（t0→t1）在角度 left→right 之间的一小片。t = −0.5 时收敛到灯口顶点。 */
+    private static void band(VertexConsumer consumer, PoseStack.Pose pose, Vector3f origin, Vector3f axis,
+                             Vector3f right, Vector3f left, float tanHalf, float layerFactor,
+                             float apexAlpha, float cut, float t0, float t1, int rgb) {
+        float alpha0 = alphaAt(apexAlpha, cut, t0);
+        float alpha1 = alphaAt(apexAlpha, cut, t1);
+        vertex(consumer, pose, conePoint(origin, axis, right, tanHalf, layerFactor, t0), axis, rgb, alpha0);
+        vertex(consumer, pose, conePoint(origin, axis, left, tanHalf, layerFactor, t0), axis, rgb, alpha0);
+        vertex(consumer, pose, conePoint(origin, axis, left, tanHalf, layerFactor, t1), axis, rgb, alpha1);
+        vertex(consumer, pose, conePoint(origin, axis, right, tanHalf, layerFactor, t1), axis, rgb, alpha1);
+    }
+
+    /** 轴向长度 axial 处的锥面点：origin + axis*t + radial*tan(半角)*(t+0.5)*层系数。 */
+    private static Vector3f conePoint(Vector3f origin, Vector3f axis, Vector3f radial,
+                                      float tanHalf, float layerFactor, float axial) {
+        float radius = tanHalf * (axial - BEAM_START) * layerFactor;
+        return new Vector3f(origin).fma(axial, axis).fma(radius, radial);
+    }
+
+    /** 灯口 alpha 到该扇区末端 0 的线性衰减（和 26.26.0 的单三角形插值一致）。 */
+    private static float alphaAt(float apexAlpha, float cut, float axial) {
+        float alpha = apexAlpha * (cut - axial) / (cut - BEAM_START);
+        return Math.max(0.0f, Math.min(1.0f, alpha));
+    }
+
     private static void vertex(VertexConsumer consumer, PoseStack.Pose pose, Vector3f p, Vector3f normal,
-                               float alpha) {
+                               int rgb, float alpha) {
         VertexConsumer vertex = consumer.addVertex(pose, p.x, p.y, p.z)
-                .setColor(1.0f, 1.0f, 1.0f, Math.max(0.0f, Math.min(1.0f, alpha)));
+                .setColor(((rgb >> 16) & 0xFF) / 255.0f, ((rgb >> 8) & 0xFF) / 255.0f,
+                        (rgb & 0xFF) / 255.0f, Math.max(0.0f, Math.min(1.0f, alpha)));
         if (!customActive) {
             // 回退的 entityTranslucent 需要 UV / overlay / 光照 / 法线；自建管线只有 Position + Color，
             // 多写的属性会被 BufferBuilder 当成不存在而跳过（这里直接不写，省一次判空）。
