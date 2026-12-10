@@ -50,8 +50,9 @@ import java.util.List;
  * {@code CustomName}（{@code "mcoo_beam <射程> <张角>"}），所有客户端读同一份（D61）。</p>
  *
  * <p><b>布局</b>：左列标签固定 {@link #LABEL_W}，右侧控件（开关/按钮/滑条/分段选择）从同一 x 开始、到同一右边距结束；
- * 面板尺寸 {@code 320×184}（HiOre 公开构造器只有 SizeToken 高度，这里用包私有 float 构造器精确指定，
- * 失败时回退 320×200）。<b>俯仰 7 档、张角 4 档、射程无极</b>：离散档位用 {@link OreSegmentedControl}
+ * 面板尺寸 {@code 320×156}（六行：电源 / 转向 / 俯仰 / 张角 / 射程 / 完成；HiOre 公开构造器只有 SizeToken 高度，
+ * 这里用包私有 float 构造器精确指定，失败时回退 320×200）。**26.12.19 起张角/射程不再有注释行**（全服共享后
+ * 不需要解释）。<b>俯仰 7 档、张角 4 档、射程无极</b>：离散档位用 {@link OreSegmentedControl}
  * （无 onChanged 回调，屏幕 tick 轮询），射程保留滑条。</p>
  */
 public final class SearchlightPanelScreen extends Screen {
@@ -70,7 +71,7 @@ public final class SearchlightPanelScreen extends Screen {
 
     /** 面板尺寸：左右/上下留白 SM(8)，行距 XS(4)。 */
     private static final float PANEL_W = 320f;
-    private static final float PANEL_H = 184f;
+    private static final float PANEL_H = 156f;
     /** 内容宽 = 320 - 左右 padding(SM=8) × 2。 */
     private static final float CONTENT_W = PANEL_W - 2 * 8f;
     /** 左列标签宽（三行滑条共用，保证右侧控件起点一致）。 */
@@ -80,8 +81,6 @@ public final class SearchlightPanelScreen extends Screen {
     private static final float ROW_H = 20f;
     /** 两个转向按钮并排：控件列宽减去中间 4px 间距后对半。 */
     private static final float ROTATE_BTN_W = (CONTROL_W - 4f) / 2f;
-    /** 注释行：LABEL 字号 8 / 行高 10，紧跟在射程/张角滑条下方。 */
-    private static final float NOTE_H = 10f;
     /**
      * 开关宽度：HiOre 的 {@code OreToggle} 绘制时按 {@code TAB_HEIGHT_LG}(28) 居中
      * （{@code x = bounds.x + (width - 28) / 2}），控件本身比 28 宽会让开关整体内缩、
@@ -126,9 +125,7 @@ public final class SearchlightPanelScreen extends Screen {
         widgets.add(this::rotateRow);
         widgets.add(this::tiltRow);
         widgets.add(this::coneRow);
-        widgets.add(context -> noteRow(context, "默认张角 45°，此调整全服共享。"));
         widgets.add(this::rangeRow);
-        widgets.add(context -> noteRow(context, "默认射程 100 格，此调整全服共享。"));
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
         HiOreHost.mount(this, sceneModel(widgets));
     }
@@ -166,7 +163,7 @@ public final class SearchlightPanelScreen extends Screen {
     }
 
     /**
-     * HiOre 公开构造器只接受 {@link SizeToken}（高度没有 184 这种值），所以用包私有 float 构造器
+     * HiOre 公开构造器只接受 {@link SizeToken}（高度没有 156 这种值），所以用包私有 float 构造器
      * 精确给出面板尺寸；失败时回退到公开 token（320×200，内容不会被裁掉）。
      */
     private static SceneModel sceneModel(List<IWidgetFactory<? extends OreWidget>> widgets) {
@@ -305,19 +302,6 @@ public final class SearchlightPanelScreen extends Screen {
                 .direction(dev.hiore.layout.LayoutStyle.Direction.ROW)
                 .alignItems(dev.hiore.layout.LayoutStyle.Align.CENTER)
                 .gap(4f);
-        return row;
-    }
-
-    /** 滑条下方的小字注释行（LABEL = 次要色小字，比正文矮一行）。 */
-    private static OreBox noteRow(ComponentContext context, String text) {
-        OreBox row = new OreBox(context);
-        row.style().width(CONTENT_W).height(NOTE_H)
-                .direction(dev.hiore.layout.LayoutStyle.Direction.ROW)
-                .alignItems(dev.hiore.layout.LayoutStyle.Align.CENTER);
-        OreLabel label = new OreLabel(context, new LiteralText(text), TypeRole.LABEL,
-                LabelOverflow.CLIP, (int) CONTENT_W);
-        label.style().width(CONTENT_W);
-        row.addChild(label);
         return row;
     }
 

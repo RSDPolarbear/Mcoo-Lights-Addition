@@ -30,12 +30,15 @@
 ## 3. 面板内容
 
 `SearchlightPanelScreen` **不用 SceneBuilder DSL**，而是低层 widget API：
-`SceneModel` + `HiOreHost.mount(screen, model)`。八行（含两行注释），没有单独的标题/状态行。
-离散档位（俯仰 7 档、张角 4 档）用 `OreSegmentedControl`；射程是无极滑条。
+`SceneModel` + `HiOreHost.mount(screen, model)`。**26.12.19 起六行**（电源 / 转向 / 俯仰 / 张角 / 射程 / 完成），
+没有单独的标题/状态行，张角/射程下面**不再有注释行**。离散档位（俯仰 7 档、张角 4 档）用
+`OreSegmentedControl`；射程是无极滑条。
 
-**尺寸**：`320×184`。HiOre 公开构造器只接受 `SizeToken`（高度只有 160/200 这种值），这里用
+**尺寸**：`320×156`（`8+8` padding + `6×20` 行 + `5×4` 行距；26.12.18 及更早是 320×184 八行）。
+HiOre 公开构造器只接受 `SizeToken`（高度只有 160/200 这种值），这里用
 **包私有 float 构造器**反射精确指定（`SceneModel(float w, float h, OreTheme, Space padding, Space gap, List)`，
 `setAccessible(true)`），失败时回退公开 token `320×200`。padding = `Space.SM`(8)、行距 = `Space.XS`(4)。
+**加/删行要按这个公式重算高度**，否则「完成」会被裁掉。
 
 **网格**：左列标签固定 `LABEL_W = 88`，右侧所有控件（开关/按钮/滑条/分段按钮）从同一 x 开始、
 到同一右边距结束（`CONTROL_W = 304 - 88 - 4 = 212`）；转向两个按钮各 `(212-4)/2 = 104` 宽并排。
@@ -44,8 +47,8 @@
 （`SizeToken.TAB_HEIGHT_LG.value()`）——HiOre 的 `OreToggle.renderBackground` 按 28 居中绘制
 （`x = bounds.x + (width - 28) / 2`），控件比 28 宽会导致开关整体内缩、右边缘对不齐滑条。
 
-**注释行实现**：`OreBox(ROW)` 里放一个 `OreLabel(TypeRole.LABEL)`；**不要把 label 直接作为
-`OreBox(COLUMN)` 的子项**——26.26.0 实测那种写法文字不显示（同一个 label 外面包一层 ROW 就正常）。
+> 注释行（`OreBox(ROW)` + `OreLabel(TypeRole.LABEL)`，行高 10）随 26.12.19 一起删了；
+> 如果以后再加小字说明，记得 label 外面要包一层 ROW——26.26.0 实测直接挂 `OreBox(COLUMN)` 不显示。
 
 | 控件 | 动作 id（`/trigger airport.ui set N`） |
 | :--- | :--- |
@@ -53,12 +56,11 @@
 | **转向行**：左"转向"标签 + 两个 `OreButton`，各 `style().width(104f)` | 左「逆时针旋转」= 3（−22.5°），右「顺时针旋转」= 2（+22.5°） |
 | **俯仰行**：左「俯仰」标签 + 右 **7 档 `OreSegmentedControl`**（-45° / -30° / -15° / 0° / +15° / +30° / +45°） | **10..16** = 直接设到第 0..6 档；**分段控件无 onChanged，屏幕 `tick()` 轮询选中项**，变化才发 trigger |
 | **张角行**：左「张角」标签 + 右 **4 档 `OreSegmentedControl`**（15° / 30° / 45° / 60°，外锥全角） | **全服共享**：`/trigger airport.fov set 15\|30\|45\|60`（面板先写本机乐观值，停手 10 tick 才发，见 §3.1） |
-| **张角注释行**：`默认张角 45°，此调整全服共享。` | 无动作（同上） |
 | **射程行**：左「射程：100 格」+ 右 `OreSlider`（10..200 格，**无极**） | **全服共享**：`/trigger airport.range set <10..200>`（与 fov 成对，**fov 先发**） |
-| **射程注释行**：`默认射程 100 格，此调整全服共享。` | 无动作（`TypeRole.LABEL` 小字，行高 10） |
 | **完成**（`ButtonVariant.PRIMARY`，绿色，满内容宽 304） | 直接 `onClose()`（不走 trigger） |
 
-**行顺序（26.12.16 起）**：电源 → 转向 → **俯仰 → 张角（+注释）→ 射程（+注释）** → 完成；张角与射程的位置已对调。
+**行顺序（26.12.16 起）**：电源 → 转向 → **俯仰 → 张角 → 射程** → 完成；张角与射程的位置已对调。
+**26.12.19 起**张角/射程的注释行已删除（全服共享后不需要解释），面板从八行收成六行。
 **选中条颜色（26.12.16 起）**：两个面板共用 `PanelTheme.DARK_GLOW`——在 `OreTokens.DARK` 基础上把
 `ColorRole.ACCENT_LIP` 覆盖成淡黄 `0xFFFFE08A`。HiOre 的 `OreSegmentedControl` 选中段下方 2px 条、
 以及 PRIMARY 按钮（"完成"）的下唇都读这个角色，所以会一起变淡黄；其余主色/文字不变。

@@ -9,7 +9,7 @@
 
 当前构建：数据包 **26.29.0**（**待发布**，`dist/Mcoo-Lights-addition-26.29.0-datapack.zip`，105 文件 93009 字节，SHA-1 `91497ddd24c97e30435abc06e119cb8969c6d68a`）
 最近发布：数据包 **26.27.0**（SHA-1 `8e0354cb144980a0227a5cdd36e91f537fbe0a9d`，2026-12-10）
-客户端附件：`mcoo-lights-client-26.12.18+mc26.2.jar`（**待发布**，85791 bytes，探照灯张角/射程全服共享；上一发布 26.12.17 = `2ce58523`，87406 bytes）
+客户端附件：`mcoo-lights-client-26.12.19+mc26.2.jar`（**待发布**，85486 bytes，D61 张角/射程全服共享 + D62 面板去注释；上一发布 26.12.17 = `2ce58523`，87406 bytes）
 数据包发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.27.0
 客户端发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.12.17
 
