@@ -21,6 +21,9 @@
 
 灯罩实体位置固定在**方块角**，世界坐标 = `pos + translation + R·(scale/2)`。
 
+> **地面 / 吊装两种安装方式客户端不用区分**（数据包 26.27.0，D54）：吊装灯罩只是 `transformation` 不同
+> （底座贴天花板、灯头朝下），光束起点/方向照旧从 `transformation` 现算；交互箱尺寸不变（0.5×0.25），面板照常识别。
+
 ## 2. 客户端做什么
 
 `dev.mcoo.lights.client.SearchlightCone` + 3 个 mixin：

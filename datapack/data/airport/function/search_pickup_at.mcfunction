@@ -1,9 +1,10 @@
 # 探照灯回收：执行位置 = 灯罩（方块角）
-# 底座箱固定偏移；老灯（≤26.26.0）另有灯头箱（0.5,0.25,0.5）和后盖俯仰箱（按姿态偏移，80 套）
+# 底座箱固定偏移（地面 y=0 / 吊装 y=0.75）；老灯（≤26.26.0）另有灯头箱（0.5,0.25,0.5）和后盖俯仰箱（按姿态偏移）
 # 俯仰箱必须按姿态精确删：相邻灯的俯仰箱最近只有 ~0.5 格，用 1.1 半径会连带删掉邻居的箱（2026-12-10 修）
 # 由 tools/gen_searchlight.py 生成，勿手改
 function airport:search_migrate_pitch
 execute positioned ~0.5 ~ ~0.5 run kill @e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]
+execute if entity @s[tag=airport_search_ceiling] positioned ~0.5 ~0.75 ~0.5 run kill @e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]
 execute positioned ~0.5 ~0.25 ~0.5 run kill @e[type=minecraft:interaction,tag=airport_search_aim,distance=..0.05]
 execute if entity @s[tag=airport_dir_0,tag=airport_ptilt_m45] positioned ~0.5 ~0.5239 ~0.3011 run kill @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..0.05]
 execute if entity @s[tag=airport_dir_0,tag=airport_ptilt_m30] positioned ~0.5 ~0.4656 ~0.2564 run kill @e[type=minecraft:interaction,tag=airport_search_pitch,distance=..0.05]

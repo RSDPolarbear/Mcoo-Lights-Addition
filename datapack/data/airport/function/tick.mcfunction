@@ -1,7 +1,9 @@
 # 每 tick 只检查"里面是纸"的展示框（避免对全服展示框逐个跑函数）
-# 朝上（Facing 1）→ 机场灯；墙面四向（2/3/4/5）→ 信号灯；朝下（0）不处理
+# 朝上（Facing 1）→ 机场灯；墙面四向（2/3/4/5）→ 信号灯；朝下（0）→ 只认探照灯（吊装）
 execute as @e[type=minecraft:item_frame,nbt={Facing:1b,Item:{id:"minecraft:paper"}}] at @s run function airport:convert_frame
 execute as @e[type=minecraft:glow_item_frame,nbt={Facing:1b,Item:{id:"minecraft:paper"}}] at @s run function airport:convert_frame
+execute as @e[type=minecraft:item_frame,nbt={Facing:0b,Item:{id:"minecraft:paper"}}] at @s run function airport:convert_frame_ceiling
+execute as @e[type=minecraft:glow_item_frame,nbt={Facing:0b,Item:{id:"minecraft:paper"}}] at @s run function airport:convert_frame_ceiling
 execute as @e[type=minecraft:item_frame,nbt={Facing:2b,Item:{id:"minecraft:paper"}}] at @s run function airport:convert_frame_wall
 execute as @e[type=minecraft:glow_item_frame,nbt={Facing:2b,Item:{id:"minecraft:paper"}}] at @s run function airport:convert_frame_wall
 execute as @e[type=minecraft:item_frame,nbt={Facing:3b,Item:{id:"minecraft:paper"}}] at @s run function airport:convert_frame_wall
