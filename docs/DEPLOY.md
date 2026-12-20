@@ -7,7 +7,7 @@
 - **数据包**：放服务器（决定"放纸变灯 / 潜行+右键回收"的逻辑，**唯一必需**的一侧）
 - **资源包**：**26.22.0 起停止更新**，仅保留历史资产。26.8.0 起全部灯具都用原版方块拼装，**不装也能正常显示**；只有旧存档里 26.8.0 之前摆下的旧灯才需要它
 
-当前构建：数据包 **26.32.0**（**已发布**，`dist/Mcoo-Lights-addition-26.32.0-datapack.zip`，129 文件 105602 字节，SHA-1 `e61b62a4a1bcd605c718229830f57cd01e58d907`）
+当前构建：数据包 **26.33.0**（**待发布**，`dist/Mcoo-Lights-addition-26.33.0-datapack.zip`，133 文件 107872 字节，SHA-1 `242445b6418c74b3d8190e6aeebeee4c14efee90`）
 最近发布：数据包 **26.32.0**（2026-12-11）；上一发布 **26.27.0**（SHA-1 `8e0354cb144980a0227a5cdd36e91f537fbe0a9d`）
 客户端附件：`mcoo-lights-client-26.12.22+mc26.2.jar`（**已发布**，96812 bytes，SHA-1 `240ca58e5c00657f7425a2984f4a41e296002323`；D61 张角/射程共享 + D62 面板去注释 + D63 亮度共享 + D64 改名光束灯 + D65 灯光参数复制器；上一发布 26.12.17 = `2ce58523`，87406 bytes）
 发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.32.0 （数据包 26.32.0 + 客户端 26.12.22）
@@ -15,10 +15,10 @@
 
 ## 1. 数据包（服务端）
 
-1. 把 `dist/Mcoo-Lights-addition-26.32.0-datapack.zip` 上传到服务器的**主世界**目录：
+1. 把 `dist/Mcoo-Lights-addition-26.33.0-datapack.zip` 上传到服务器的**主世界**目录：
 
    ```
-   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.32.0-datapack.zip
+   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.33.0-datapack.zip
    ```
 
    （直接放 zip 即可，不用解压。服务器用的是哪个世界目录，就放哪个。）
@@ -35,11 +35,11 @@
    /datapack list
    ```
 
-   能看到 `file/Mcoo-Lights-addition-26.32.0-datapack.zip` 且状态 enabled 就行。
+   能看到 `file/Mcoo-Lights-addition-26.33.0-datapack.zip` 且状态 enabled 就行。
    没有的话手动启用：
 
    ```
-   /datapack enable "file/Mcoo-Lights-addition-26.32.0-datapack.zip"
+   /datapack enable "file/Mcoo-Lights-addition-26.33.0-datapack.zip"
    ```
 
 4. 检查控制台有没有 `Failed to load function airport:...`，有的话说明包没装完整。
@@ -122,6 +122,7 @@
 12. **潜行 + 右键**回收信号灯：拿回纸 + 对应框；相邻两格各一盏时，回收一盏另一盏完好
 13. （可选）装了客户端模组 `mcoo_lights`：PAPI 灯 4 个灯头按**你自己**的视线高度变红白；两个玩家站在不同高度看同一台 PAPI，各自看到不同组合；日志里出现 `Mcoo Lights Client 已加载`
 14. 平放在地面的框放 `光束灯`：变成底座 + 立柱 + 铁块灯箱 + 黄灯罩；灯面朝你放下时看的方向（16 档）× 7 档俯仰（−45°..+45°）；**右键底座 = 开/关（装了客户端模组时弹控制面板），潜行 + 右键 = 回收**；装了客户端模组时画锥形光束（射程 10–200 格 / 张角 15/30/45/60°，默认 100 格 / 45°，Iris 光影下也可见），没装只看得到灯体。**26.32.0 起旧纸名「探照灯」不再转换**；客户端 26.12.22 起可用「灯光参数复制器」（紫水晶碎片铁砧改名，潜行+左键复制、普通左键粘贴）
+15. **EMP 清理雪球（26.33.0 起，仅管理员）**：`/tag <管理员玩家> add airport_cleaner`；铁砧把雪球改名 `EMP` 并扔出；雪球碎掉后，落点 32 格内的本模组灯光全部删除（不返还纸/框）。无标签/名字不对不触发。
 
 ## 6. 注意事项
 
