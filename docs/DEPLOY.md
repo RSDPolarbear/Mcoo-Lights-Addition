@@ -7,11 +7,11 @@
 - **数据包**：放服务器（决定"放纸变灯 / 潜行+右键回收"的逻辑，**唯一必需**的一侧）
 - **资源包**：**26.22.0 起停止更新**，仅保留历史资产。26.8.0 起全部灯具都用原版方块拼装，**不装也能正常显示**；只有旧存档里 26.8.0 之前摆下的旧灯才需要它
 
-当前构建：数据包 **26.33.0**（**待发布**，`dist/Mcoo-Lights-addition-26.33.0-datapack.zip`，133 文件 107872 字节，SHA-1 `242445b6418c74b3d8190e6aeebeee4c14efee90`）
-最近发布：数据包 **26.32.0**（2026-12-11）；上一发布 **26.27.0**（SHA-1 `8e0354cb144980a0227a5cdd36e91f537fbe0a9d`）
-客户端附件：`mcoo-lights-client-26.12.22+mc26.2.jar`（**已发布**，96812 bytes，SHA-1 `240ca58e5c00657f7425a2984f4a41e296002323`；D61 张角/射程共享 + D62 面板去注释 + D63 亮度共享 + D64 改名光束灯 + D65 灯光参数复制器；上一发布 26.12.17 = `2ce58523`，87406 bytes）
-发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.32.0 （数据包 26.32.0 + 客户端 26.12.22）
-客户端上一发布：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.12.17
+当前构建：数据包 **26.33.0**（**已发布**，`dist/Mcoo-Lights-addition-26.33.0-datapack.zip`，133 文件 107872 字节，SHA-1 `242445b6418c74b3d8190e6aeebeee4c14efee90`）
+最近发布：数据包 **26.33.0**（2026-12-21，仅数据包）；上一发布 **26.32.0**（2026-12-11，数据包 26.32.0 + 客户端 26.12.22）
+客户端附件：`mcoo-lights-client-26.12.22+mc26.2.jar`（**已发布**，96812 bytes，SHA-1 `240ca58e5c00657f7425a2984f4a41e296002323`；26.33.0 未改客户端，继续用 v26.32.0 的附件）
+发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.33.0 （数据包 26.33.0）
+客户端发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.32.0 （客户端 26.12.22）
 
 ## 1. 数据包（服务端）
 
