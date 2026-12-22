@@ -41,6 +41,7 @@ BODY = {
 }
 
 # 灯罩：tag -> (方块, 尺寸, 件心)，件心 y 从底板顶面往上长
+# 26.34.0：9/10 号大灯罩由 0.5px 加厚到 1px（底面不动，顶面抬高 0.5px）
 LENS = {
     # 立式灯罩：4×2×4px，坐在柱子顶（y 0.375..0.5）
     "airport_light_white_edge":   ("minecraft:white_concrete", (0.25, 0.125, 0.25), (0.5, 0.4375, 0.5)),
@@ -52,9 +53,9 @@ LENS = {
     "airport_light_red_center":   ("minecraft:red_concrete", (0.125, 0.03125, 0.125), (0.5, 0.046875, 0.5)),
     "airport_light_green_center": ("minecraft:lime_concrete", (0.125, 0.03125, 0.125), (0.5, 0.046875, 0.5)),
     "airport_light_yellow_retil": ("minecraft:yellow_concrete", (0.125, 0.03125, 0.125), (0.5, 0.046875, 0.5)),
-    # 扁平 centerline 灯罩：4×0.6×4px → 0.25²×0.03125
-    "airport_light_red_side":     ("minecraft:red_concrete", (0.25, 0.03125, 0.25), (0.5, 0.046875, 0.5)),
-    "airport_light_white_approach": ("minecraft:white_concrete", (0.25, 0.03125, 0.25), (0.5, 0.046875, 0.5)),
+    # 扁平大灯罩：4×4px 平面，9/10 号厚度 1px → 0.25²×0.0625（底面仍贴底板顶）
+    "airport_light_red_side":     ("minecraft:red_concrete", (0.25, 0.0625, 0.25), (0.5, 0.0625, 0.5)),
+    "airport_light_white_approach": ("minecraft:white_concrete", (0.25, 0.0625, 0.25), (0.5, 0.0625, 0.5)),
 }
 
 COMMON_BODY_TAGS = ["airport_lamp", "airport_body"]
