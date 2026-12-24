@@ -81,6 +81,8 @@ public final class SearchlightPanelScreen extends Screen {
     private static final float PANEL_W = 320f;
     private static final float PANEL_W_LARGE = 480f;
     private static final float PANEL_H = 180f;
+    /** 26 号激光灯没有“张角”一行：6 行 = 8+8 padding + 6×20 行 + 5×4 行距。 */
+    private static final float PANEL_H_LASER = 156f;
     /** 左列标签宽（三行滑条共用，保证右侧控件起点一致）。 */
     private static final float LABEL_W = 88f;
     private static final float ROW_H = 20f;
@@ -98,6 +100,9 @@ public final class SearchlightPanelScreen extends Screen {
     private float[] tiltDegrees = LEGACY_TILT_DEGREES;
     private float tiltStep = 15f;
     private boolean large;
+    /** 当前面板对应的灯是 26 号激光灯（白色石英灯罩）；隐藏张角行。 */
+    private boolean laser;
+    private float panelHeight = PANEL_H;
     private int tiltActionBase = ACTION_TILT_BASE;
     private float panelWidth = PANEL_W;
     private float contentWidth = PANEL_W - 2 * 8f;
@@ -141,6 +146,7 @@ public final class SearchlightPanelScreen extends Screen {
             BeamConfigStore.refreshAt(this.minecraft.level, this.lampPos);
         }
         readLampState();
+        this.panelHeight = this.laser ? PANEL_H_LASER : PANEL_H;
         // 射程/张角都从该灯的共享配置读一次；行顺序 = 俯仰 → 张角 → 射程（26.12.16 对调张角/射程）。
         BeamConfigStore.BeamConfig beamConfig = SearchlightCone.configFor(this.lampPos);
         this.rangeBlocks = Math.round(beamConfig.range());
@@ -150,7 +156,9 @@ public final class SearchlightPanelScreen extends Screen {
         widgets.add(this::powerRow);
         widgets.add(this::rotateRow);
         widgets.add(this::tiltRow);
-        widgets.add(this::coneRow);
+        if (!this.laser) {
+            widgets.add(this::coneRow);
+        }
         widgets.add(this::rangeRow);
         widgets.add(this::brightnessRow);
         widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, this.contentWidth, this::onClose));
@@ -201,7 +209,8 @@ public final class SearchlightPanelScreen extends Screen {
             Constructor<SceneModel> constructor = SceneModel.class.getDeclaredConstructor(
                     float.class, float.class, OreTheme.class, Space.class, Space.class, List.class);
             constructor.setAccessible(true);
-            return constructor.newInstance(this.panelWidth, PANEL_H, PanelTheme.DARK_GLOW, Space.SM, Space.XS, widgets);
+            return constructor.newInstance(this.panelWidth, this.panelHeight, PanelTheme.DARK_GLOW,
+                    Space.SM, Space.XS, widgets);
         } catch (Throwable throwable) {
             McooLightsClient.LOGGER.warn("探照灯面板自定义尺寸不可用，回退 320×200", throwable);
             return new SceneModel(SizeToken.MODAL_W_MD, SizeToken.TOOLTIP_MAX_WIDTH, PanelTheme.DARK_GLOW,
@@ -387,6 +396,7 @@ public final class SearchlightPanelScreen extends Screen {
      */
     private void readLampState() {
         try {
+            this.laser = false;
             if (this.minecraft == null || this.minecraft.level == null) {
                 return;
             }
@@ -402,7 +412,7 @@ public final class SearchlightPanelScreen extends Screen {
             for (Display.BlockDisplay display : this.minecraft.level.getEntitiesOfClass(
                     Display.BlockDisplay.class, new AABB(lampPos).inflate(2.5))) {
                 SearchlightCone.BeamState beam = SearchlightCone.extract(display);
-                if (beam == null || beam.laser()) {
+                if (beam == null) {
                     continue;
                 }
                 double dist = display.position().distanceToSqr(box.position());
@@ -423,9 +433,10 @@ public final class SearchlightPanelScreen extends Screen {
                 return;
             }
             SearchlightCone.BeamState beam = SearchlightCone.extract(best);
-            if (beam == null || beam.laser()) {
+            if (beam == null) {
                 return;
             }
+            this.laser = beam.laser();
             double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));
             this.lampOn = beam.on();
             int center = (this.tiltDegrees.length - 1) / 2;

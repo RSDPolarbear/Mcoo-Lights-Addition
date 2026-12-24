@@ -133,7 +133,7 @@ public final class SearchlightCopyTool {
         BlockPos pos = hit.blockPosition();
         if (hit instanceof Display.BlockDisplay display) {
             SearchlightCone.BeamState beam = SearchlightCone.extract(display);
-            if (beam != null && !beam.laser()) {
+            if (beam != null) {
                 return new Lamp(display.blockPosition(), display, beam);
             }
         }
@@ -146,7 +146,7 @@ public final class SearchlightCopyTool {
                 continue;
             }
             SearchlightCone.BeamState beam = SearchlightCone.extract(display);
-            if (beam == null || beam.laser()) {
+            if (beam == null) {
                 continue;
             }
             double distance = display.position().distanceToSqr(hit.position());
@@ -184,7 +184,7 @@ public final class SearchlightCopyTool {
             }
             BeamConfigStore.refreshAt(level, lamp.pos());
             SearchlightCone.BeamState beam = SearchlightCone.extract(lamp.lens());
-            if (beam == null || beam.laser()) {
+            if (beam == null) {
                 actionBar("目标不是光束灯");
                 return;
             }
@@ -219,7 +219,7 @@ public final class SearchlightCopyTool {
             }
             BeamConfigStore.refreshAt(level, lamp.pos());
             SearchlightCone.BeamState beam = SearchlightCone.extract(lamp.lens());
-            if (beam == null || beam.laser()) {
+            if (beam == null) {
                 actionBar("目标不是光束灯");
                 return;
             }

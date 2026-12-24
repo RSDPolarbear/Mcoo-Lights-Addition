@@ -72,16 +72,18 @@ public final class SearchlightCone {
     /** 25 号光束灯家族的三种整体缩放：旧光束灯 1.0× / 小光束灯 0.5× / 大光束灯 1.3×。 */
     private static final float[] MODEL_SCALES = {1.0f, 0.5f, 1.3f};
     /**
-     * 26 号激光灯（纸名「激光灯」）的灯罩：红染色玻璃 0.1875²×0.06。
-     * 客户端之外的数据包只负责灯体，光束固定 **0.8° 全角 / 100 格**（无面板、无共享总线）。
+     * 26 号激光灯（纸名「激光灯」）的灯罩：白色石英方块，尺寸与 25 号大光束灯灯罩完全相同
+     * （0.40625²×0.08125）；客户端用「quartz_block + 这个大灯灯罩 scale」区分它和光束灯的白玻璃灯罩。
+     * 光束是**无张角、1 像素粗的白色平行光**（宽 0.0625 格），不是锥面。
      */
-    private static final float LASER_LENS_SCALE_X = 0.1875f;
-    private static final float LASER_LENS_SCALE_Y = 0.1875f;
-    private static final float LASER_LENS_SCALE_Z = 0.06f;
-    public static final float LASER_RANGE = 100.0f;
-    public static final float LASER_ANGLE_DEG = 0.8f;
-    private static final BeamConfigStore.BeamConfig LASER_CONFIG =
-            new BeamConfigStore.BeamConfig(LASER_RANGE, LASER_ANGLE_DEG, 100.0f);
+    private static final float LASER_LENS_SCALE_X = 0.40625f;
+    private static final float LASER_LENS_SCALE_Y = 0.40625f;
+    private static final float LASER_LENS_SCALE_Z = 0.08125f;
+    /** 平行光束横截面边长 = 1 个 Minecraft 像素（1/16 格）。 */
+    private static final float LASER_WIDTH = 0.0625f;
+    private static final float LASER_HALF_WIDTH = LASER_WIDTH * 0.5f;
+    private static final float LASER_ALPHA = 0.85f;
+    private static final int LASER_COLOR = 0xFFFFFF;
     public static final int ON_BLOCK_LIGHT = 10;
 
     /**
@@ -114,7 +116,12 @@ public final class SearchlightCone {
      * 激光灯（26 号）用固定细光束参数（100 格 / 0.8° / 100%）。
      */
     public static BeamConfigStore.BeamConfig effectiveConfig(BeamState beam) {
-        return beam.laser() ? LASER_CONFIG : configFor(beam.pos());
+        if (!beam.laser()) {
+            return configFor(beam.pos());
+        }
+        BeamConfigStore.BeamConfig base = configFor(beam.pos());
+        // 激光灯没有张角；射程/亮度仍沿用同格共享总线（面板里只有射程/亮度两行可调）。
+        return new BeamConfigStore.BeamConfig(base.range(), 0.0f, base.brightness());
     }
 
     /**
@@ -168,14 +175,7 @@ public final class SearchlightCone {
             {0.88f, 0.11f},
             {0.74f, 0.12f},
     };
-    /** 激光灯的三层细光束：比光束灯亮得多，但半径仍按同一套锥面公式算（张角只有 0.8°）。 */
-    private static final float[][] LASER_LAYERS = {
-            {1.00f, 0.45f},
-            {0.62f, 0.60f},
-            {0.32f, 0.80f},
-    };
-    /** 激光颜色：正红（0xFF3030）；过染色玻璃时按现有规则相乘。 */
-    private static final int LASER_COLOR = 0xFF3030;
+    /** 激光颜色：白（0xFFFFFF）；过染色玻璃时按现有规则相乘。 */
     /** 没有遮挡数据（或该扇区没有玻璃）时用的空交界面、纯白颜色。 */
     private static final float[] NO_CROSSINGS = new float[0];
     private static final int[] WHITE_ONLY = {BeamOcclusion.WHITE};
@@ -341,12 +341,12 @@ public final class SearchlightCone {
                 translation.y() + half.y,
                 translation.z() + half.z);
         Vector3f direction = rotation.transform(new Vector3f(0.0f, 0.0f, -1.0f)).normalize();
-        return new BeamState(origin, direction, on, display.blockPosition(), laser ? 1.0f : modelScale, laser);
+        return new BeamState(origin, direction, on, display.blockPosition(), modelScale, laser);
     }
 
-    /** 26 号激光灯灯罩：红染色玻璃 + 固定 scale (0.1875, 0.1875, 0.06)。 */
+    /** 26 号激光灯灯罩：白色石英 + 大灯灯罩 scale (0.40625, 0.40625, 0.08125)。 */
     private static boolean isLaserLens(BlockState block, Vector3fc scale) {
-        return block.is(Blocks.STAINED_GLASS.red())
+        return block.is(Blocks.QUARTZ_BLOCK)
                 && Math.abs(scale.x() - LASER_LENS_SCALE_X) <= SCALE_EPSILON
                 && Math.abs(scale.y() - LASER_LENS_SCALE_Y) <= SCALE_EPSILON
                 && Math.abs(scale.z() - LASER_LENS_SCALE_Z) <= SCALE_EPSILON;
@@ -403,8 +403,13 @@ public final class SearchlightCone {
         if (beam == null || !beam.on())
             return;
         try {
-            collector.submitCustomGeometry(poseStack, renderType(),
-                    (pose, consumer) -> emitCone(pose, consumer, beam));
+            if (beam.laser()) {
+                collector.submitCustomGeometry(poseStack, renderType(),
+                        (pose, consumer) -> emitLaser(pose, consumer, beam));
+            } else {
+                collector.submitCustomGeometry(poseStack, renderType(),
+                        (pose, consumer) -> emitCone(pose, consumer, beam));
+            }
             if (!announced) {
                 announced = true;
                 McooLightsClient.LOGGER.info("探照灯锥形光束已绘制（{}）",
@@ -433,9 +438,7 @@ public final class SearchlightCone {
             return;
         }
 
-        float[][] layers = beam.laser() ? LASER_LAYERS : LAYERS;
-        int baseColor = beam.laser() ? LASER_COLOR : BeamOcclusion.WHITE;
-        for (float[] layer : layers) {
+        for (float[] layer : LAYERS) {
             float layerFactor = layer[0];
             float apexAlpha = Math.min(1.0f, layer[1] * ALPHA_SCALE * brightness);
             for (int i = 0; i < segments; i++) {
@@ -454,12 +457,83 @@ public final class SearchlightCone {
                     float t1 = k < crossings.length ? crossings[k] : cut;
                     if (t1 > t0) {
                         band(consumer, pose, beam.origin(), direction, right, left, tanHalf, layerFactor,
-                                apexAlpha, cut, t0, t1, beamStart, multiplyColor(colors[k], baseColor));
+                                apexAlpha, cut, t0, t1, beamStart, colors[k]);
                         t0 = t1;
                     }
                 }
             }
         }
+    }
+
+    /**
+     * 26 号激光灯：无张角、1 像素粗的平行光束。
+     *
+     * <p>不是锥面：用 4 个侧面拼成横截面 0.0625×0.0625 格的细方柱，从灯罩前表面沿方向延伸到
+     * 共享射程；遮挡/玻璃交界面/染色读 {@link BeamOcclusion} 的单射线结果（激光灯的
+     * {@link BeamOcclusion} 路径只做 1 条沿轴射线，不再按锥面扇区采样）。</p>
+     */
+    private static void emitLaser(PoseStack.Pose pose, VertexConsumer consumer, BeamState beam) {
+        BeamConfigStore.BeamConfig config = effectiveConfig(beam);
+        BeamOcclusion.Sector[] sectors = BeamOcclusion.sectorsFor(beam.pos(), config);
+        BeamOcclusion.Sector sector = sectors == null || sectors.length == 0 ? null : sectors[0];
+        float range = config.range();
+        float cut = sector == null ? range : sector.length();
+        float brightness = config.brightness() / 100.0f;
+        float start = LASER_LENS_SCALE_Z * 0.5f;
+        if (cut <= start || brightness <= 0.0f || Float.isNaN(brightness)) {
+            return;
+        }
+        float alpha = Math.min(1.0f, LASER_ALPHA * ALPHA_SCALE * brightness);
+        Vector3f axis = new Vector3f(beam.direction()).normalize();
+        Vector3f up = Math.abs(axis.y) > 0.9f ? new Vector3f(1.0f, 0.0f, 0.0f) : new Vector3f(0.0f, 1.0f, 0.0f);
+        Vector3f side = new Vector3f(axis).cross(up).normalize();
+        Vector3f side2 = new Vector3f(axis).cross(side).normalize();
+        float[] crossings = sector == null ? NO_CROSSINGS : sector.crossings();
+        int[] colors = sector == null ? WHITE_ONLY : sector.colors();
+        float t0 = start;
+        for (int k = 0; k < colors.length; k++) {
+            float t1 = k < crossings.length ? crossings[k] : cut;
+            if (t1 > t0) {
+                prism(consumer, pose, beam.origin(), axis, side, side2, t0, t1, alpha,
+                        multiplyColor(colors[k], LASER_COLOR));
+                t0 = t1;
+            }
+        }
+    }
+
+    private static void prism(VertexConsumer consumer, PoseStack.Pose pose, Vector3f origin, Vector3f axis,
+                              Vector3f side, Vector3f side2, float t0, float t1, float alpha, int rgb) {
+        Vector3f a0 = corner(origin, axis, side, side2, t0, 1f, 1f);
+        Vector3f b0 = corner(origin, axis, side, side2, t0, 1f, -1f);
+        Vector3f c0 = corner(origin, axis, side, side2, t0, -1f, -1f);
+        Vector3f d0 = corner(origin, axis, side, side2, t0, -1f, 1f);
+        Vector3f a1 = corner(origin, axis, side, side2, t1, 1f, 1f);
+        Vector3f b1 = corner(origin, axis, side, side2, t1, 1f, -1f);
+        Vector3f c1 = corner(origin, axis, side, side2, t1, -1f, -1f);
+        Vector3f d1 = corner(origin, axis, side, side2, t1, -1f, 1f);
+        Vector3f negativeSide = new Vector3f(side).negate();
+        Vector3f negativeSide2 = new Vector3f(side2).negate();
+        quad(consumer, pose, a0, b0, b1, a1, side, rgb, alpha);
+        quad(consumer, pose, b0, c0, c1, b1, side2, rgb, alpha);
+        quad(consumer, pose, c0, d0, d1, c1, negativeSide, rgb, alpha);
+        quad(consumer, pose, d0, a0, a1, d1, negativeSide2, rgb, alpha);
+    }
+
+    private static Vector3f corner(Vector3f origin, Vector3f axis, Vector3f side, Vector3f side2,
+                                   float t, float sideSign, float side2Sign) {
+        return new Vector3f(origin)
+                .fma(t, axis)
+                .fma(LASER_HALF_WIDTH * sideSign, side)
+                .fma(LASER_HALF_WIDTH * side2Sign, side2);
+    }
+
+    private static void quad(VertexConsumer consumer, PoseStack.Pose pose,
+                             Vector3f a, Vector3f b, Vector3f c, Vector3f d,
+                             Vector3f normal, int rgb, float alpha) {
+        vertex(consumer, pose, a, normal, rgb, alpha);
+        vertex(consumer, pose, b, normal, rgb, alpha);
+        vertex(consumer, pose, c, normal, rgb, alpha);
+        vertex(consumer, pose, d, normal, rgb, alpha);
     }
 
     /** 两个 0xRRGGBB 颜色逐通道相乘；白光（0xFFFFFF）与任何色相乘不变。 */

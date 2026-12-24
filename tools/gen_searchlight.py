@@ -27,6 +27,9 @@
   落变换按安装方式分派到 `search_apply_pose_floor` / `search_apply_pose_ceiling`。
 * 光束由客户端模组画（`client/SearchlightCone`，跟随灯罩 left_rotation）；
   `search_beam_one` 是 26.25.0 的服务端粒子兜底，已不在 tick 里调用，仅保留历史。
+* 26 号**激光灯**（纸名 `激光灯`）与 25 号大光束灯共用 17 件移动头模型、16 朝向 × 13 俯仰、
+  地面/吊装姿态表、面板/红石/共享总线，只把灯罩方块换成白色石英（`airport_light_laser`）；
+  客户端按 `quartz_block` + 大灯灯罩 scale 识别并画 1 像素粗的白色平行光束（无张角）。
 """
 
 import io
@@ -68,6 +71,11 @@ def convert_path(mount, variant):
         return CONVERT_SEARCH_CEILING if mount == MOUNT_CEILING else CONVERT_SEARCH
     suffix = "_ceiling" if mount == MOUNT_CEILING else ""
     return os.path.join(FUNC, f"convert_search{variant.suffix}{suffix}.mcfunction")
+
+
+def convert_laser_path(mount):
+    suffix = "_ceiling" if mount == MOUNT_CEILING else ""
+    return os.path.join(FUNC, f"convert_search_laser{suffix}.mcfunction")
 
 
 def apply_pose_path(mount, variant):
@@ -210,7 +218,14 @@ VARIANTS = (
     Variant("large", 1.3, "airport_search_size_large", "_large", "大光束灯", "moving"),
 )
 LEGACY = VARIANTS[0]
+LARGE = VARIANTS[2]
 PITCH_BOX_W, PITCH_BOX_H = 0.375, 0.25
+
+# 26 号激光灯：复用大光束灯模型/姿态，只换纸名、标签与灯罩方块
+LASER_PAPER = "激光灯"
+LASER_TAG = "airport_laser"
+LASER_LIGHT_TAG = "airport_light_laser"
+LASER_LENS_BLOCK = "minecraft:quartz_block"
 
 BEAM_STEPS = 8
 BEAM_SPACING = 1.4                 # 格
@@ -522,6 +537,23 @@ def summon(index, pitch_index, piece, predicate, src=None, mount=MOUNT_FLOOR, va
             f'right_rotation:[0f,0f,0f,1f],scale:{vf(size)}}},{b}view_range:8.0f}}')
 
 
+def summon_laser_lens(index, pitch_index, predicate, mount=MOUNT_FLOOR):
+    """26 号激光灯灯罩：复用大光束灯灯罩的几何/标签，只把方块换成白色石英。"""
+    piece = piece_by_name(LARGE, "lens")
+    t, q = placement_mount(mount, LARGE, index, pitch_index, piece)
+    tags = ["airport_lamp", "airport_lens", "airport_light_search", LASER_LIGHT_TAG,
+            "airport_search_head", "airport_search_rot", f"airport_dir_{index}",
+            "airport_search_size_large", tilt_tag(LARGE, pitch_index)]
+    if mount == MOUNT_CEILING:
+        tags.append(CEILING_TAG)
+    tagstr = '["' + '","'.join(tags) + '"]'
+    return (f'execute if entity @s[{predicate}] align xyz run summon minecraft:block_display ~ ~ ~ '
+            f'{{block_state:{{Name:"{LASER_LENS_BLOCK}"}},Tags:{tagstr},'
+            f'transformation:{{translation:{vf(t)},left_rotation:{vf(q)},'
+            f'right_rotation:[0f,0f,0f,1f],scale:{vf(piece.size)}}},'
+            f'brightness:{{block:15,sky:15}},view_range:8.0f}}')
+
+
 def interaction(index, pitch_index, predicate, mount=MOUNT_FLOOR, variant=LEGACY):
     """只留一个交互箱：底座（开关/开面板）；灯头转向、后盖俯仰改由客户端面板做（26.26.0）。
 
@@ -557,6 +589,11 @@ def piece_lines(mount, variant, default_pitch, note):
                     for src in ("glow", "plain"):
                         out.append(summon(i, default_pitch, piece,
                                           f"{pred},tag=airport_src_{src}", src, mount, variant))
+                elif variant.key == "large" and piece.name == "lens":
+                    # 同一套大灯区域：普通大光束灯用白玻璃灯罩；激光灯（frame 带 airport_laser）用白石英灯罩
+                    out.append(summon(i, default_pitch, piece, f"{pred},tag=!{LASER_TAG}",
+                                      mount=mount, variant=variant))
+                    out.append(summon_laser_lens(i, default_pitch, f"{pred},tag={LASER_TAG}", mount))
                 else:
                     out.append(summon(i, default_pitch, piece, pred, mount=mount, variant=variant))
             elif piece.role == "body":
@@ -920,6 +957,55 @@ def convert_lines(mount=MOUNT_FLOOR, variant=LEGACY):
     return out
 
 
+def convert_laser_lines(mount=MOUNT_FLOOR):
+    """26 号激光灯：与 25 号大光束灯共用模型/姿态/面板，只多一个 airport_laser 标签选石英灯罩。"""
+    default_label = pitches_for(LARGE)[default_pitch_for(LARGE, mount)][1]
+    if mount == MOUNT_CEILING:
+        out = [
+            "# 激光灯（26 号）吊装：天花板框（Facing 0）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
+            "# 由 tools/gen_searchlight.py 生成，勿手改",
+            "# 与 25 号大光束灯共用移动头模型/姿态/面板/共享总线；灯罩为白色石英（airport_light_laser）；"
+            f"默认{default_label}",
+            "tag @s add airport_kind_search_large_ceiling",
+            "tag @s add airport_search_size_large",
+            "tag @s add airport_search_ceiling",
+            f"tag @s add {LASER_TAG}",
+        ]
+    else:
+        out = [
+            "# 激光灯（26 号）：地面框（Facing 1）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
+            "# 由 tools/gen_searchlight.py 生成，勿手改",
+            "# 默认档 0（南）：8 格内没有玩家时也能出灯，不会吞掉框和纸",
+            "# 与 25 号大光束灯共用移动头模型/姿态/面板/共享总线；灯罩为白色石英（airport_light_laser）；"
+            f"默认{default_label}",
+            "tag @s add airport_kind_search_large",
+            "tag @s add airport_search_size_large",
+            f"tag @s add {LASER_TAG}",
+        ]
+    for i in range(DIR_COUNT):
+        out.append(f"tag @s remove airport_dir_{i}")
+    out.append("")
+    out.append("tag @s add airport_dir_0")
+    for i in range(1, DIR_COUNT):
+        center = ((i * STEP + 180.0) % 360.0) - 180.0
+        lo, hi = center - STEP / 2, center + STEP / 2
+        if lo < -180.0:
+            ranges = [(lo + 360.0, 180.0), (-180.0, hi - 0.01)]
+        elif hi > 180.0:
+            ranges = [(lo, 180.0), (-180.0, hi - 360.0 - 0.01)]
+        else:
+            ranges = [(lo, hi - 0.01)]
+        for a, b in ranges:
+            out.append(f"execute if entity @p[distance=..8,y_rotation={fnum(a, 2)}..{fnum(b, 2)}] "
+                       f"run tag @s add airport_dir_{i}")
+    out.append("")
+    for i in range(1, DIR_COUNT):
+        out.append(f"execute if entity @s[tag=airport_dir_{i}] run tag @s remove airport_dir_0")
+    out.append("")
+    out.append("function airport:convert_now")
+    return out
+
+
 def check_mount(mount, variant):
     errors = []
     label = "吊装" if mount == MOUNT_CEILING else "地面"
@@ -986,6 +1072,17 @@ def check():
     for variant in VARIANTS:
         errors += check_mount(MOUNT_FLOOR, variant)
         errors += check_mount(MOUNT_CEILING, variant)
+    # 26 号激光灯：复用大灯区域，只多石英灯罩；检查每种安装方式 16 个激光灯罩、白光灯罩都排除 airport_laser
+    laser_lens = [line for line in region_lines() if LASER_LIGHT_TAG in line]
+    plain_lens = [line for line in region_lines() if "white_stained_glass" in line and '"airport_lens"' in line]
+    if len(laser_lens) != DIR_COUNT * 2 or any(LASER_LENS_BLOCK not in line for line in laser_lens):
+        errors.append(f"激光灯罩行数/方块不对：{len(laser_lens)} 行（期望 {DIR_COUNT * 2} 行、{LASER_LENS_BLOCK}）")
+    if len(plain_lens) != DIR_COUNT * 2 or any(f"tag=!{LASER_TAG}" not in line for line in plain_lens):
+        errors.append(f"普通大灯白玻璃灯罩未排除 airport_laser：{len(plain_lens)} 行（期望 {DIR_COUNT * 2}）")
+    for mount in (MOUNT_FLOOR, MOUNT_CEILING):
+        lines = convert_laser_lines(mount)
+        if f"tag @s add {LASER_TAG}" not in lines or lines[-1] != "function airport:convert_now":
+            errors.append(f"激光灯 {mount} 转换函数缺少 {LASER_TAG} 或 convert_now")
     if errors:
         for e in errors:
             print("ERROR", e)
@@ -1060,6 +1157,8 @@ def write():
         write_text(convert_path(MOUNT_CEILING, variant), convert_lines(MOUNT_CEILING, variant))
         write_text(apply_pose_path(MOUNT_FLOOR, variant), apply_pose_lines(MOUNT_FLOOR, variant))
         write_text(apply_pose_path(MOUNT_CEILING, variant), apply_pose_lines(MOUNT_CEILING, variant))
+    write_text(convert_laser_path(MOUNT_FLOOR), convert_laser_lines(MOUNT_FLOOR))
+    write_text(convert_laser_path(MOUNT_CEILING), convert_laser_lines(MOUNT_CEILING))
     write_text(PICKUP_AT, pickup_at_lines())
     write_text(MIGRATE, migrate_lines())
     for p, _name, _deg in PITCHES:
@@ -1072,6 +1171,8 @@ def write():
         f"{os.path.basename(convert_path(mount, variant))} {len(convert_lines(mount, variant))} 行"
         for variant in VARIANTS for mount in (MOUNT_FLOOR, MOUNT_CEILING))
     print(f"已写入：探照灯区域 {len(region_lines())} 行（3 尺寸 × 地面/吊装）；{convert_desc}；"
+          f"激光灯 convert_search_laser(_ceiling) {len(convert_laser_lines(MOUNT_FLOOR))}/"
+          f"{len(convert_laser_lines(MOUNT_CEILING))} 行；"
           f"search_beam_one.mcfunction {len(beam_lines())} 行；"
           f"search_rotate_at.mcfunction {len(rotate_lines())} 行；"
           f"search_pitch_at.mcfunction {len(pitch_lines())} 行；"

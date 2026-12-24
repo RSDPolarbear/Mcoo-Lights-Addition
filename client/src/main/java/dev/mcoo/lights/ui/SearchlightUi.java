@@ -128,9 +128,8 @@ public final class SearchlightUi {
                 Display.BlockDisplay.class, new AABB(pos).inflate(1.0))) {
             if (display.blockPosition().equals(pos)) {
                 SearchlightCone.BeamState beam = SearchlightCone.extract(display);
-                // 26 号激光灯也用同一个光束渲染器，但它不是光束灯家族：别让通用 0.5×0.5
-                // 点击箱在激光灯上弹出光束灯面板（D72 的同类误判）。
-                if (beam != null && !beam.laser()) {
+                // 光束灯家族与 26 号激光灯都用同一个光束渲染器/面板；普通灯/PAPI 不会命中。
+                if (beam != null) {
                     return true;
                 }
             }
@@ -146,6 +145,9 @@ public final class SearchlightUi {
         }
         Entity entity = minecraft.level.getEntity(boxEntityId);
         if (entity instanceof Interaction) {
+            if (hasLaserLampInBlock(entity)) {
+                return "激光灯控制";
+            }
             float w = entity.getBbWidth();
             float h = entity.getBbHeight();
             if (size(w, 0.25f) && size(h, 0.125f)) {
@@ -156,6 +158,25 @@ public final class SearchlightUi {
             }
         }
         return "光束灯控制";
+    }
+
+    /** 与被点交互箱同格是否有 26 号激光灯（白色石英灯罩）。 */
+    private static boolean hasLaserLampInBlock(Entity box) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.level == null) {
+            return false;
+        }
+        BlockPos pos = box.blockPosition();
+        for (Display.BlockDisplay display : minecraft.level.getEntitiesOfClass(
+                Display.BlockDisplay.class, new AABB(pos).inflate(1.0))) {
+            if (display.blockPosition().equals(pos)) {
+                SearchlightCone.BeamState beam = SearchlightCone.extract(display);
+                if (beam != null && beam.laser()) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     /** 大光束灯（26.36.0 移动头模型，26.37.0 起俯仰 ±90° 每 15° 共 13 档）的底座箱是 0.65×0.325。 */

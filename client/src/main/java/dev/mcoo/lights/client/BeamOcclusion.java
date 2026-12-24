@@ -219,6 +219,14 @@ public final class BeamOcclusion {
                 display.getY() + beam.origin().y(),
                 display.getZ() + beam.origin().z());
         Sector[] sectors = new Sector[segments];
+        if (beam.laser()) {
+            // 26 号激光灯是平行光：只沿轴线打一条射线（不按锥面扇区采样），所有扇区共用同一条结果。
+            Sector line = castRay(level, origin, axis, new Vector3f(0.0f, 0.0f, 0.0f), 0.0f, range);
+            for (int i = 0; i < sectors.length; i++) {
+                sectors[i] = line;
+            }
+            return sectors;
+        }
         for (int i = 0; i < sectors.length; i++) {
             sectors[i] = castRay(level, origin, axis, radials[i], tanHalf, range);
         }

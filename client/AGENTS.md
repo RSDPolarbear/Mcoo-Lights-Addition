@@ -72,7 +72,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.28+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `26.12.29+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -96,8 +96,10 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 **26.12.27 = 单灯面板只对光束灯家族打开**（D72：`SearchlightUi.isSearchlightBox` 尺寸匹配后要求同格有
 `SearchlightCone.extract` 可识别灯罩，普通灯/PAPI 的 0.5×0.5 通用箱不再误弹面板；老灯的 0.5×0.5/0.375×0.25
 额外箱保留）。数据包 26.38.0 的大光束灯 17 件分层配色只是外观改动，灯罩 scale/位置不变，客户端 26.12.27 不需要升级。
-**26.12.28 = 26 号激光灯细光束**（D74：数据包 26.39.0；`SearchlightCone` 识别 `red_stained_glass` + scale
-`[0.1875,0.1875,0.06]`，固定 0.8°/100 格红色光束，复用遮挡/玻璃/光影；激光灯明确排除出光束灯面板与复制器；
+**26.12.28 = 26 号激光灯细光束初版**（D74：数据包 26.39.0，已被 26.40.0 的定稿替代），
+**26.12.29 = 26 号激光灯改大光束灯移动头**（D74：数据包 26.40.0；`SearchlightCone` 识别
+`quartz_block` + 大灯灯罩 scale `[0.40625,0.40625,0.08125]`，画 1/16 格宽、无张角的白色平行方柱；
+遮挡用 `BeamOcclusion` 单条轴向射线；面板隐藏张角行（6 行/480×156）；与大光束灯共用模型/姿态/总线/复制器；
 L 面板「光束灯」开关同时控制激光光束）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
@@ -112,16 +114,16 @@ L 面板「光束灯」开关同时控制激光光束）。
 ```text
 src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
-  client/SearchlightCone.java      光束灯客户端锥形光束 + 26 号激光灯细光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口；光束精度段数（16..128，默认 32）的运行时读取点；灯罩识别 = 黄混凝土 1.0/0.5× 或白染色玻璃（兼容白混凝土）1.3×（D70）+ 激光灯 red_stained_glass 0.1875²×0.06（D74，固定 0.8°/100 格红色光束）
+  client/SearchlightCone.java      光束灯客户端锥形光束 + 26 号激光灯平行光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口；光束精度段数（16..128，默认 32）的运行时读取点；灯罩识别 = 黄混凝土 1.0/0.5× 或白染色玻璃（兼容白混凝土）1.3×（D70）+ 激光灯 quartz_block 0.40625²×0.08125（D74，`emitLaser` 画 0.0625 格宽白色平行方柱、无张角）
   client/BeamConfigStore.java      探照灯每灯射程/张角/亮度：**读服务端两条共享总线**（0 尺寸交互箱 `CustomName`：`mcoo_beam <射程> <张角>` + `mcoo_beam_light <百分比>`，每 20 tick 扫玩家 208 格并**按方块坐标合并**，射程 10..200 / 张角 5..80 / 亮度 10..150，默认 100 格 / 45° / 100%）+ 内存缓存；面板打开 `refreshAt` 即时读、改值 `setLocal` 乐观写
   client/BeamOcclusion.java        探照灯**光柱方块遮挡 + 玻璃透光/染色**：每 4 tick 对 208 格内每盏灯沿锥面 N 个方向（光束精度，默认 32）做 CPU 射线（ClientLevel.clip，COLLIDER）；玻璃/玻璃板（排除遮光玻璃）穿过并记染色，缓存 pos→Sector[N]（长度 + 玻璃交界面 + 每段颜色），只算已加载区块
-  client/SearchlightCopyTool.java  「灯光参数复制器」（D65）：紫水晶碎片 + 铁砧改名识别；潜行左键复制整灯六参数、普通左键覆盖粘贴；内存剪贴板（俯仰存角度，粘贴按目标尺寸量化/夹取）、按字段差异发 `/trigger`、动作条反馈；按住左键去抖；明确忽略 26 号激光灯（`beam.laser()`）
+  client/SearchlightCopyTool.java  「灯光参数复制器」（D65）：紫水晶碎片 + 铁砧改名识别；潜行左键复制整灯六参数、普通左键覆盖粘贴；内存剪贴板（俯仰存角度，粘贴按目标尺寸量化/夹取）、按字段差异发 `/trigger`、动作条反馈；按住左键去抖；26 号激光灯按大灯 1.3× 13 档处理（张角字段对激光灯无视觉效果）
   client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
   client/RenderSettings.java       客户端渲染设置（L 键面板）：PAPI灯 / 探照灯 / 光束精度六档，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
-  ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别（含大灯 0.65×0.325 判定）+ 同格光束灯灯罩校验（D72，排除普通灯 0.5×0.5 通用箱与 26 号激光灯）、反射打开屏幕
+  ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别（含大灯/激光灯 0.65×0.325 判定）+ 同格光束灯/激光灯灯罩校验（D72，排除普通灯 0.5×0.5 通用箱）、激光灯标题「激光灯控制」、反射打开屏幕
   ui/PanelTheme.java               两个面板共用主题：OreTokens.DARK.derive() + ACCENT_LIP 淡黄 0xFFFFE08A（选中段下唇 / PRIMARY 按钮下唇）
-  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰分段按钮（大灯 13 档 -90..+90 每 15°、其余 7 档 -45..+45 每 15°）/ 张角 4 档分段按钮 / 射程 10..200 滑条 / **亮度 10..150% 无极滑条** / 完成；**旧/小 320×180，大灯 480×180** 七行网格对齐，26.12.19 起删掉张角/射程注释行）；张角/射程走 `/trigger airport.fov` + `airport.range`（先 fov 后 range），亮度走 `/trigger airport.beamlight`；两条通道各自 10 tick 防抖、都是全服共享
+  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰分段按钮（大灯/激光灯 13 档 -90..+90 每 15°、其余 7 档 -45..+45 每 15°）/ 张角 4 档分段按钮 / 射程 10..200 滑条 / **亮度 10..150% 无极滑条** / 完成；**旧/小 320×180，大灯 480×180，26 号激光灯 480×156 且隐藏张角行**；26.12.19 起删掉张角/射程注释行）；张角/射程走 `/trigger airport.fov` + `airport.range`（先 fov 后 range），亮度走 `/trigger airport.beamlight`；两条通道各自 10 tick 防抖、都是全服共享
   ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化；返回 boolean 给按键层决定是否放行
   ui/ClientRenderPanelScreen.java  客户端渲染面板（320×250：标题行 汉堡 + 模组名；下一行 OreTabs「⚙ 设置/ⓘ 关于」；设置页 = 客户端渲染两个并排 OreToggle / 探照灯光束精度六档 / 完成；关于页 = 版本/简介/GPL-3.0/致谢/作者/Copyright，无完成按钮；FitPolicy.CONTAIN）
   ui/PanelIcons.java               页签图标：IconRegistry 注册 8×8 `mcoo_lights:gear` / `mcoo_lights:info`（HiOre 内置没有齿轮/info）
@@ -149,7 +151,7 @@ docs/SEARCHLIGHT-BEAM.md           探照灯光束契约（识别字段 / 开关
 docs/SEARCHLIGHT-COPY.md           「灯光参数复制器」契约（工具 / 手势 / 六字段 / trigger 协议 / 剪贴板 / 限制）
 docs/SEARCHLIGHT-PANEL.md          探照灯 HiOre 控制面板契约（入口 / 动作 id / trigger 协议 / 行顺序 / 选中条颜色 / 复用）
 docs/CLIENT-SETTINGS-PANEL.md      L 键客户端渲染面板契约（按键 / 布局 / 开关+光束精度语义 / 持久化 / 复用）
-docs/LASER-BEAM.md                 26 号激光灯客户端光束契约（识别 red_stained_glass + scale / 固定 0.8°·100 格 / 不复用面板与共享总线）
+docs/LASER-BEAM.md                 26 号激光灯客户端光束契约（识别 quartz_block + 大灯 scale / 1 像素白色平行光束 / 面板隐藏张角 / 复用共享总线与复制器）
 ```
 
 **可选依赖 HiOre**（Java 25，LGPL-3.0）：`client/build.gradle` 用 `compileOnly` 引它（默认取客户端

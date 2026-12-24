@@ -552,37 +552,33 @@ T_ceil = C_ceil − R_ceil·(S/2)
 - 管线必须在客户端 init **登记**进 `RenderPipelines`（`@Invoker("register")`），否则 `ShaderManager` 不编译 program；
 - `DisplayCullingMixin` 把灯罩剔除盒扩成"整条光束 + 4.5 格余量"（世界坐标），灯在身后时光束不会消失。
 
-### 4.14 案例：26 号激光灯（26.39.0 新增，D74）
+### 4.14 案例：26 号激光灯（26.40.0 定稿，D74；复用大光束灯移动头）
 
-**件表**（规范布局灯面朝 −Z，16 档只绕方块竖直中轴做水平旋转，无俯仰）：
+**件表 / 姿态 = §4.13 的大光束灯 17 件移动头模型**（16 档水平 × 13 档俯仰 × 地面/吊装），不再单独建模：
+唯一几何差异是**灯罩方块从 `white_stained_glass` 换成 `quartz_block`**，尺寸/位置/scale 完全不变
+（`0.40625²×0.08125`，`left_rotation` 同 §4.13 的 `qy(φ)⊗qx(θ)`），灯罩额外带 `airport_light_laser`
+标签，便于回收返还 `激光灯` 纸。转换函数 `convert_search_laser(_ceiling)` 打
+`airport_kind_search_large(_ceiling)` / `airport_search_size_large` / `airport_laser`，
+因此所有姿态表（`search_apply_pose_large_*`）、13 档俯仰、16 向、0.65×0.325 底座箱、面板、红石、
+共享总线与复制器全部按大光束灯处理；`convert_now` 大灯区域里白玻璃灯罩行带 `tag=!airport_laser`，
+只有 `airport_laser` 帧才生成石英灯罩行。
 
-| 件 | 方块 | 尺寸 S | 规范件心 C | 角色 |
-| :--- | :--- | :--- | :--- | :--- |
-| 底座 | `gray_concrete` | (0.5, 0.0625, 0.5) | (0.5, 0.03125, 0.5) | body（来源框件） |
-| 灯体 | `black_concrete` | (0.375, 0.25, 0.375) | (0.5, 0.1875, 0.5) | body |
-| 顶盖 | `light_gray_concrete` | (0.25, 0.03125, 0.25) | (0.5, 0.328125, 0.5) | body |
-| 镜筒 | `iron_block` | (0.25, 0.25, 0.125) | (0.5, 0.1875, 0.25) | body |
-| 红衬板 | `red_concrete` | (0.1875, 0.1875, 0.01) | (0.5, 0.1875, 0.1825) | body |
-| 灯罩 | `red_stained_glass` | (0.1875, 0.1875, 0.06) | (0.5, 0.1875, 0.1475) | lens（`airport_light_laser`） |
+**交互箱**：大光束灯同款 `0.65×0.325`（地面箱底 y=0、吊装箱底 y=0.675）；普通右键 = 开关/面板，
+潜行 + 右键 → `search_pickup` → 普通灯回收；`take_lamp_corner` 的激光灯行按 `airport_light_laser`
+返还 `激光灯` 纸，大灯行用 `tag=!airport_light_laser` 排除。墙面框不转换、不吞纸。
 
-坐标推导（`tools/gen_laser.py`）：
+**客户端光束**：`SearchlightCone.extract` 识别 `quartz_block` + scale `(0.40625,0.40625,0.08125)`
+（`laser=true`，`modelScale=1.3`），方向取灯罩 `left_rotation` 的局部 −Z。激光灯不走锥面：
+`emitLaser` 用 4 个侧面组成**横截面 0.0625×0.0625 格（1 个 Minecraft 像素）的细方柱**，
+从灯罩前表面沿方向延伸到共享射程；**无张角**、宽度不随距离变化（平行光）；颜色白色 `0xFFFFFF`，
+alpha `0.85×亮度`。遮挡/玻璃交界面/染色读 `BeamOcclusion` 的激光分支——只沿轴打 **1 条射线**
+（`castRay` 零径向、零张角），扇区数组都填同一条结果，供 `emitLaser` 取 `sectors[0]`。
+`effectiveConfig` 对激光灯返回共享总线里的射程/亮度 + 固定角 0°。
 
-```text
-φ(i) = 180° − i·22.5°      i = 0..15（0 = 南；与 25 号光束灯同一套 yaw 分档）
-q_i  = qy(φ(i))            // 只有水平旋转，没有俯仰
-C'   = CENTER + R_i·(C − CENTER)      CENTER = (0.5, 0.5, 0.5)
-T    = C' − R_i·(S/2)                  left_rotation = q_i
-```
-
-灯罩前表面中心 = `C' + R_i·(0,0,−S_z/2)`；客户端从灯罩中心（`T + R_i·(S/2)`）沿
-`R_i·(0,0,−1)` 画光束。灯罩 scale 用 `(0.1875, 0.1875, 0.06)`，是客户端识别激光灯的唯一契约：
-`SearchlightCone.extract` 先匹配该 `red_stained_glass` + scale，再复用光束灯的三层锥面管线——
-固定 0.8° 全角、100 格、红色 `0xFF3030`，没有张角/射程/亮度共享总线，也不扩展成可调面板。
-
-**包围盒与交互箱**：16 朝向最大 `0.716 × 0.34375 × 0.716` 格，全部贴地且在 0..1 格内。
-交互箱不是本灯专属件，而是 `convert_now` 末尾的普通灯全局 0.5×0.5 箱（`airport_lamp`，
-格子中心、箱底 y=0）；`take_lamp_step` 走普通灯回收，`take_lamp_corner` 按 `airport_light_laser`
-返还 `激光灯` 纸。`python tools/gen_laser.py --check` 校验上述件表、贴地/越界、16 档方向单位向量与灯罩前表面在格内。
+**面板**：激光灯与光束灯共用 `SearchlightPanelScreen`，标题「激光灯控制」，但**隐藏张角行**：
+480×156、6 行（电源 / 转向 / 俯仰 / 射程 / 亮度 / 完成）；俯仰 13 档仍发 `airport.ui 17..29`。
+`SearchlightUi.panelTitle` 通过同格石英灯罩识别激光灯；`hasSearchlightLampInBlock` 对激光灯返回 true，
+所以它的 0.65×0.325 箱也能正常开面板。
 
 ## 5. 载体方块与档位
 
