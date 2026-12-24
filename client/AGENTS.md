@@ -103,7 +103,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 L 面板「光束灯」开关同时控制激光光束），
 **26.12.30 = 26 号激光灯独立外观**（D75：数据包 26.41.0；激光灯改为 13 件扁灯箱/细灯弓/小石英灯孔，
 `SearchlightCone` 识别 `quartz_block` + scale `[0.125,0.125,0.0625]`，`modelScale` 固定 1.3 供 13 档面板/复制器；
-数据包 26.42.0（D76）进一步把底座简化为黑色单底板、灯弓降矮变细，共 10 件；数据包 26.43.0（D77）把灯弓材质改为灰色混凝土；客户端均无需再升级）。
+数据包 26.42.0（D76）进一步把底座简化为黑色单底板、灯弓降矮变细，共 10 件；数据包 26.43.0（D77）把灯弓材质改为灰色混凝土；数据包 26.44.0（D78）把灯弓厚度恢复、宽度收窄；客户端均无需再升级）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -117,7 +117,7 @@ L 面板「光束灯」开关同时控制激光光束），
 ```text
 src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
-  client/SearchlightCone.java      光束灯客户端锥形光束 + 26 号激光灯平行光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口；光束精度段数（16..128，默认 32）的运行时读取点；灯罩识别 = 黄混凝土 1.0/0.5× 或白染色玻璃（兼容白混凝土）1.3×（D70）+ 激光灯 quartz_block 0.125²×0.0625（D75/D76/D77，独立 10 件外观；`emitLaser` 画 0.0625 格宽白色平行方柱、无张角；modelScale 固定 1.3）
+  client/SearchlightCone.java      光束灯客户端锥形光束 + 26 号激光灯平行光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口；光束精度段数（16..128，默认 32）的运行时读取点；灯罩识别 = 黄混凝土 1.0/0.5× 或白染色玻璃（兼容白混凝土）1.3×（D70）+ 激光灯 quartz_block 0.125²×0.0625（D75–D78，独立 10 件外观；`emitLaser` 画 0.0625 格宽白色平行方柱、无张角；modelScale 固定 1.3）
   client/BeamConfigStore.java      探照灯每灯射程/张角/亮度：**读服务端两条共享总线**（0 尺寸交互箱 `CustomName`：`mcoo_beam <射程> <张角>` + `mcoo_beam_light <百分比>`，每 20 tick 扫玩家 208 格并**按方块坐标合并**，射程 10..200 / 张角 5..80 / 亮度 10..150，默认 100 格 / 45° / 100%）+ 内存缓存；面板打开 `refreshAt` 即时读、改值 `setLocal` 乐观写
   client/BeamOcclusion.java        探照灯**光柱方块遮挡 + 玻璃透光/染色**：每 4 tick 对 208 格内每盏灯沿锥面 N 个方向（光束精度，默认 32）做 CPU 射线（ClientLevel.clip，COLLIDER）；玻璃/玻璃板（排除遮光玻璃）穿过并记染色，缓存 pos→Sector[N]（长度 + 玻璃交界面 + 每段颜色），只算已加载区块
   client/SearchlightCopyTool.java  「灯光参数复制器」（D65）：紫水晶碎片 + 铁砧改名识别；潜行左键复制整灯六参数、普通左键覆盖粘贴；内存剪贴板（俯仰存角度，粘贴按目标尺寸量化/夹取）、按字段差异发 `/trigger`、动作条反馈；按住左键去抖；26 号激光灯按大灯 1.3× 13 档处理（张角字段对激光灯无视觉效果）
