@@ -71,6 +71,17 @@ public final class SearchlightCone {
     public static final float SCALE_EPSILON = 0.01f;
     /** 25 号光束灯家族的三种整体缩放：旧光束灯 1.0× / 小光束灯 0.5× / 大光束灯 1.3×。 */
     private static final float[] MODEL_SCALES = {1.0f, 0.5f, 1.3f};
+    /**
+     * 26 号激光灯（纸名「激光灯」）的灯罩：红染色玻璃 0.1875²×0.06。
+     * 客户端之外的数据包只负责灯体，光束固定 **0.8° 全角 / 100 格**（无面板、无共享总线）。
+     */
+    private static final float LASER_LENS_SCALE_X = 0.1875f;
+    private static final float LASER_LENS_SCALE_Y = 0.1875f;
+    private static final float LASER_LENS_SCALE_Z = 0.06f;
+    public static final float LASER_RANGE = 100.0f;
+    public static final float LASER_ANGLE_DEG = 0.8f;
+    private static final BeamConfigStore.BeamConfig LASER_CONFIG =
+            new BeamConfigStore.BeamConfig(LASER_RANGE, LASER_ANGLE_DEG, 100.0f);
     public static final int ON_BLOCK_LIGHT = 10;
 
     /**
@@ -99,6 +110,14 @@ public final class SearchlightCone {
     }
 
     /**
+     * 这束光实际使用的参数：光束灯读同格的共享总线（{@link BeamConfigStore}），
+     * 激光灯（26 号）用固定细光束参数（100 格 / 0.8° / 100%）。
+     */
+    public static BeamConfigStore.BeamConfig effectiveConfig(BeamState beam) {
+        return beam.laser() ? LASER_CONFIG : configFor(beam.pos());
+    }
+
+    /**
      * 面板调参后的乐观写入（射程 10..200 格、张角 5..80°、亮度 10..150%）：本机光柱立刻按新值画，
      * 权威值仍由数据包写进交互箱 {@code CustomName}（见 {@link BeamConfigStore}、D61/D63）。
      */
@@ -106,15 +125,20 @@ public final class SearchlightCone {
         BeamConfigStore.setLocal(lampPos, range, angleDeg, brightness);
     }
 
+    /** 光源顶点相对灯罩中心的轴向后缩量：光束灯在灯罩后方，激光灯从灯罩中心直接射出。 */
+    private static float backOffset(BeamState beam) {
+        return beam.laser() ? 0.0f : beamBack(beam.modelScale()) * beam.modelScale();
+    }
+
     /** 轴向长度 {@code axialLength} 处的锥面半径 = tan(半角) ×（长度 + 顶点后缩量）。 */
-    static float radiusAt(BeamConfigStore.BeamConfig config, float axialLength, float modelScale) {
+    static float radiusAt(BeamConfigStore.BeamConfig config, float axialLength, float backOffset) {
         return (float) (Math.tan(Math.toRadians(config.angleDeg() * 0.5f))
-                * (axialLength + beamBack(modelScale) * modelScale));
+                * (axialLength + backOffset));
     }
 
     /** 远端圆环半径 = tan(半角) ×（射程 + 顶点后缩量）；旧/小灯与 26.26.0 的几何一致。 */
-    private static float outerRadius(BeamConfigStore.BeamConfig config, float modelScale) {
-        return radiusAt(config, config.range(), modelScale);
+    private static float outerRadius(BeamConfigStore.BeamConfig config, BeamState beam) {
+        return radiusAt(config, config.range(), backOffset(beam));
     }
 
     /**
@@ -144,6 +168,14 @@ public final class SearchlightCone {
             {0.88f, 0.11f},
             {0.74f, 0.12f},
     };
+    /** 激光灯的三层细光束：比光束灯亮得多，但半径仍按同一套锥面公式算（张角只有 0.8°）。 */
+    private static final float[][] LASER_LAYERS = {
+            {1.00f, 0.45f},
+            {0.62f, 0.60f},
+            {0.32f, 0.80f},
+    };
+    /** 激光颜色：正红（0xFF3030）；过染色玻璃时按现有规则相乘。 */
+    private static final int LASER_COLOR = 0xFF3030;
     /** 没有遮挡数据（或该扇区没有玻璃）时用的空交界面、纯白颜色。 */
     private static final float[] NO_CROSSINGS = new float[0];
     private static final int[] WHITE_ONLY = {BeamOcclusion.WHITE};
@@ -287,15 +319,16 @@ public final class SearchlightCone {
             return null;
         Vector3fc scale = transformation.scale();
         float modelScale = modelScaleOf(scale);
-        if (modelScale == 0.0f)
-            return null;
         BlockState block = state.blockState();
+        boolean laser = isLaserLens(block, scale);
+        if (modelScale == 0.0f && !laser)
+            return null;
         boolean yellow = block.is(Blocks.CONCRETE.yellow());
         // 大光束灯（26.36.0 移动头模型）灯罩用白染色玻璃；白混凝土是同一版旧材质，保留兼容。
         // 两者都只认 1.3× 这一档，避免误认其它白灯。
         boolean whiteLarge = (block.is(Blocks.STAINED_GLASS.white()) || block.is(Blocks.CONCRETE.white()))
                 && modelScale > 1.0f;
-        if (!yellow && !whiteLarge)
+        if (!yellow && !whiteLarge && !laser)
             return null;
         int packed = renderState.brightnessOverride();
         boolean on = packed >= 0 && Brightness.unpack(packed).block() >= ON_BLOCK_LIGHT;
@@ -308,7 +341,15 @@ public final class SearchlightCone {
                 translation.y() + half.y,
                 translation.z() + half.z);
         Vector3f direction = rotation.transform(new Vector3f(0.0f, 0.0f, -1.0f)).normalize();
-        return new BeamState(origin, direction, on, display.blockPosition(), modelScale);
+        return new BeamState(origin, direction, on, display.blockPosition(), laser ? 1.0f : modelScale, laser);
+    }
+
+    /** 26 号激光灯灯罩：红染色玻璃 + 固定 scale (0.1875, 0.1875, 0.06)。 */
+    private static boolean isLaserLens(BlockState block, Vector3fc scale) {
+        return block.is(Blocks.STAINED_GLASS.red())
+                && Math.abs(scale.x() - LASER_LENS_SCALE_X) <= SCALE_EPSILON
+                && Math.abs(scale.y() - LASER_LENS_SCALE_Y) <= SCALE_EPSILON
+                && Math.abs(scale.z() - LASER_LENS_SCALE_Z) <= SCALE_EPSILON;
     }
 
     /** 灯罩 scale → 模型整体缩放（1.0× / 0.5× / 1.3×）；不是光束灯返回 0。 */
@@ -331,14 +372,14 @@ public final class SearchlightCone {
         BeamState beam = extract(display);
         if (beam == null)
             return null;
-        BeamConfigStore.BeamConfig config = configFor(display.blockPosition());
+        BeamConfigStore.BeamConfig config = effectiveConfig(beam);
         Vector3f start = beam.origin();
         Vector3f end = new Vector3f(start).fma(config.range(), beam.direction());
         // cullingBox 的坐标系是"世界坐标"：extract 给的是实体局部坐标，这里补上实体位置
         double ex = display.getX();
         double ey = display.getY();
         double ez = display.getZ();
-        float radius = outerRadius(config, beam.modelScale());
+        float radius = outerRadius(config, beam);
         double minX = ex + Math.min(start.x, end.x) - CULL_PADDING - radius;
         double minY = ey + Math.min(start.y, end.y) - CULL_PADDING - radius;
         double minZ = ez + Math.min(start.z, end.z) - CULL_PADDING - radius;
@@ -377,7 +418,7 @@ public final class SearchlightCone {
 
     private static void emitCone(PoseStack.Pose pose, VertexConsumer consumer, BeamState beam) {
         Vector3f direction = new Vector3f(beam.direction());
-        BeamConfigStore.BeamConfig config = configFor(beam.pos());
+        BeamConfigStore.BeamConfig config = effectiveConfig(beam);
         // 方块遮挡 + 玻璃透光/染色：N 个扇区的裁剪结果，由 BeamOcclusion 每 4 tick 算一次；
         // null = 满射程的白色光柱（26.26.0 的老行为）。
         BeamOcclusion.Sector[] sectors = BeamOcclusion.sectorsFor(beam.pos(), config);
@@ -385,14 +426,16 @@ public final class SearchlightCone {
         int segments = radials.length;
         float range = config.range();
         float tanHalf = (float) Math.tan(Math.toRadians(config.angleDeg() * 0.5f));
-        float beamStart = -beamBack(beam.modelScale()) * beam.modelScale();
+        float beamStart = -backOffset(beam);
         // 亮度是全服共享的每灯参数（D63）：直接乘在灯口 alpha 上，10..150%（100 = 原效果）。
         float brightness = config.brightness() / 100.0f;
         if (brightness <= 0.0f || Float.isNaN(brightness)) {
             return;
         }
 
-        for (float[] layer : LAYERS) {
+        float[][] layers = beam.laser() ? LASER_LAYERS : LAYERS;
+        int baseColor = beam.laser() ? LASER_COLOR : BeamOcclusion.WHITE;
+        for (float[] layer : layers) {
             float layerFactor = layer[0];
             float apexAlpha = Math.min(1.0f, layer[1] * ALPHA_SCALE * brightness);
             for (int i = 0; i < segments; i++) {
@@ -411,12 +454,20 @@ public final class SearchlightCone {
                     float t1 = k < crossings.length ? crossings[k] : cut;
                     if (t1 > t0) {
                         band(consumer, pose, beam.origin(), direction, right, left, tanHalf, layerFactor,
-                                apexAlpha, cut, t0, t1, beamStart, colors[k]);
+                                apexAlpha, cut, t0, t1, beamStart, multiplyColor(colors[k], baseColor));
                         t0 = t1;
                     }
                 }
             }
         }
+    }
+
+    /** 两个 0xRRGGBB 颜色逐通道相乘；白光（0xFFFFFF）与任何色相乘不变。 */
+    private static int multiplyColor(int a, int b) {
+        int r = ((a >> 16) & 0xFF) * ((b >> 16) & 0xFF) / 255;
+        int g = ((a >> 8) & 0xFF) * ((b >> 8) & 0xFF) / 255;
+        int bl = (a & 0xFF) * (b & 0xFF) / 255;
+        return (r << 16) | (g << 8) | bl;
     }
 
     /** 锥面上的一个轴向区间（t0→t1）在角度 left→right 之间的一小片；t = 顶点后缩量时收敛到灯口顶点。 */
@@ -471,8 +522,13 @@ public final class SearchlightCone {
         }
     }
 
-    /** 实体局部坐标下的光束参数。 */
-    public record BeamState(Vector3f origin, Vector3f direction, boolean on, BlockPos pos, float modelScale) {
+    /**
+     * 实体局部坐标下的光束参数。
+     *
+     * @param laser true = 26 号激光灯（固定细红光束、不走共享总线）；false = 25 号光束灯家族
+     */
+    public record BeamState(Vector3f origin, Vector3f direction, boolean on, BlockPos pos,
+                            float modelScale, boolean laser) {
     }
 
     /** 由 {@code DisplayEntityRenderStateMixin} 实现，用来把 extract 结果带到 submit。 */

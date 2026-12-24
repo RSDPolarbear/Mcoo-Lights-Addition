@@ -179,7 +179,8 @@ public final class BeamOcclusion {
                 }
                 long key = pos.asLong();
                 nearby.add(key);
-                BeamConfigStore.BeamConfig config = SearchlightCone.configFor(pos);
+                // 激光灯（26 号）用固定细光束参数；光束灯读同格共享总线（effectiveConfig 内部分派）。
+                BeamConfigStore.BeamConfig config = SearchlightCone.effectiveConfig(beam);
                 CACHE.put(key, new Entry(cast(level, display, beam, config, segments),
                         config.range(), config.angleDeg(), segments));
             } catch (Throwable throwable) {

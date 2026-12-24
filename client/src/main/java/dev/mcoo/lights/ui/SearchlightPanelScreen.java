@@ -401,7 +401,8 @@ public final class SearchlightPanelScreen extends Screen {
             double nearestDist = Double.MAX_VALUE;
             for (Display.BlockDisplay display : this.minecraft.level.getEntitiesOfClass(
                     Display.BlockDisplay.class, new AABB(lampPos).inflate(2.5))) {
-                if (SearchlightCone.extract(display) == null) {
+                SearchlightCone.BeamState beam = SearchlightCone.extract(display);
+                if (beam == null || beam.laser()) {
                     continue;
                 }
                 double dist = display.position().distanceToSqr(box.position());
@@ -422,7 +423,7 @@ public final class SearchlightPanelScreen extends Screen {
                 return;
             }
             SearchlightCone.BeamState beam = SearchlightCone.extract(best);
-            if (beam == null) {
+            if (beam == null || beam.laser()) {
                 return;
             }
             double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));

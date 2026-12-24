@@ -51,3 +51,6 @@ execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:cus
 execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"小光束灯"}}}} run function airport:convert_search_small
 execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"大光束灯"}}} run function airport:convert_search_large
 execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"大光束灯"}}}} run function airport:convert_search_large
+
+execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":"激光灯"}}} run function airport:convert_laser
+execute if entity @s run execute if data entity @s {Item:{id:"minecraft:paper",components:{"minecraft:custom_name":{text:"激光灯"}}}} run function airport:convert_laser

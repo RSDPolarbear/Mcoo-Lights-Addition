@@ -126,8 +126,13 @@ public final class SearchlightUi {
         BlockPos pos = box.blockPosition();
         for (Display.BlockDisplay display : minecraft.level.getEntitiesOfClass(
                 Display.BlockDisplay.class, new AABB(pos).inflate(1.0))) {
-            if (display.blockPosition().equals(pos) && SearchlightCone.extract(display) != null) {
-                return true;
+            if (display.blockPosition().equals(pos)) {
+                SearchlightCone.BeamState beam = SearchlightCone.extract(display);
+                // 26 号激光灯也用同一个光束渲染器，但它不是光束灯家族：别让通用 0.5×0.5
+                // 点击箱在激光灯上弹出光束灯面板（D72 的同类误判）。
+                if (beam != null && !beam.laser()) {
+                    return true;
+                }
             }
         }
         return false;
