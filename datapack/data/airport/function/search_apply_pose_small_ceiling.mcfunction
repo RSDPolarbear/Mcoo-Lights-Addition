@@ -1,6 +1,6 @@
 # 探照灯落姿态（吊装）：@s（灯罩）带 airport_target_d* + airport_target_p*；
-# 尺寸变体：小光束灯（0.5×）
-# 按 target 写三个转动件的 transformation，最后换 dir/tilt 标签。
+# 尺寸变体：小光束灯（0.5×，旧模型）
+# 按 target 写转动件的 transformation，最后换 dir/tilt 标签。
 # 由 tools/gen_searchlight.py 生成，勿手改
 execute if entity @s[tag=airport_target_d0,tag=airport_target_p0] as @e[tag=airport_search_box,distance=..0.2,limit=1] run data merge entity @s {transformation:{translation:[0.4062f,0.7529f,0.6547f],left_rotation:[-0.9239f,0f,0f,0.3827f],right_rotation:[0f,0f,0f,1f],scale:[0.1875f,0.1875f,0.25f]}}
 execute if entity @s[tag=airport_target_d0,tag=airport_target_p0] as @e[tag=airport_search_rear,distance=..0.2,limit=1] run data merge entity @s {transformation:{translation:[0.4375f,0.9076f,0.4558f],left_rotation:[-0.9239f,0f,0f,0.3827f],right_rotation:[0f,0f,0f,1f],scale:[0.125f,0.125f,0.0312f]}}

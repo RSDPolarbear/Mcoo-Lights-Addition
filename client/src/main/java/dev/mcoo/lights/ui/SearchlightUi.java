@@ -93,7 +93,7 @@ public final class SearchlightUi {
     /**
      * 只认光束灯家族的交互箱尺寸：
      * 旧 1.0× 底座 0.5×0.25（老灯另有灯头 0.5×0.5、后盖 0.375×0.25）；
-     * 新小 0.5× 底座 0.25×0.125；新大 1.3× 底座 0.65×0.325。
+     * 新小 0.5× 底座 0.25×0.125；新大 1.3× 底座 0.65×0.325（26.36.0 起大灯为移动头模型）。
      */
     public static boolean isSearchlightBox(Entity entity) {
         if (!(entity instanceof Interaction)) {
@@ -125,6 +125,19 @@ public final class SearchlightUi {
             }
         }
         return "光束灯控制";
+    }
+
+    /** 大光束灯（26.36.0 移动头模型，俯仰 ±90° 每 30° 一档）的底座箱是 0.65×0.325。 */
+    public static boolean isLargeBox(int boxEntityId) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.level == null) {
+            return false;
+        }
+        Entity entity = minecraft.level.getEntity(boxEntityId);
+        if (!(entity instanceof Interaction)) {
+            return false;
+        }
+        return size(entity.getBbWidth(), 0.65f) && size(entity.getBbHeight(), 0.325f);
     }
 
     private static boolean size(float actual, float expected) {

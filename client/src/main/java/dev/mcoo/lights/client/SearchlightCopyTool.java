@@ -29,7 +29,7 @@ import java.util.Locale;
  * <ul>
  *   <li>张角/射程 → {@code /trigger airport.fov} + {@code airport.range}（<b>先 fov 后 range</b>，D61）；</li>
  *   <li>亮度 → {@code /trigger airport.beamlight}（D63）；</li>
- *   <li>俯仰 → {@code /trigger airport.ui set 10..16}（现有 7 档直设）；</li>
+ *   <li>俯仰 → {@code /trigger airport.ui set 10..16}（7 档直设；大灯 30°/档、其余 15°/档）；</li>
  *   <li>绝对朝向 → {@code /trigger airport.dir set 1..16}（D65 新增）；</li>
  *   <li>绝对电源 → {@code /trigger airport.power set 1/2}（D65 新增，1=开 / 2=关）。</li>
  * </ul>
@@ -42,9 +42,11 @@ public final class SearchlightCopyTool {
     public static final String TOOL_NAME = "灯光参数复制器";
     /** 同格反查灯罩时的包围盒余量（灯罩 position 在方块角，blockPosition 与交互箱同格）。 */
     private static final double LAMP_SEARCH_INFLATE = 1.0;
-    /** 俯仰 7 档：索引 0..6 = -45°..+45°。 */
+    /** 俯仰 7 档：索引 0..6；旧模型 -45°..+45° 每 15°，大光束灯 -90°..+90° 每 30°。 */
     private static final int TILT_MIDDLE = 3;
     private static final int TILT_COUNT = 7;
+    private static final int TILT_STEP_LEGACY = 15;
+    private static final int TILT_STEP_LARGE = 30;
     /** 与服务端 airport.dir 的 1..16 对应：档位 0..15。 */
     private static final int DIR_COUNT = 16;
     /** 每档 22.5°。 */
@@ -65,10 +67,9 @@ public final class SearchlightCopyTool {
     }
 
     /** 整灯快照：方向档 / 俯仰档 / 开关 / 射程 / 张角 / 亮度。 */
-    public record Snapshot(int dir, int tilt, boolean on, int range, int angle, int brightness) {
+    public record Snapshot(int dir, int pitch, boolean on, int range, int angle, int brightness) {
         String summary() {
-            int pitch = (this.tilt - TILT_MIDDLE) * 15;
-            String pitchText = (pitch > 0 ? "+" : "") + pitch + "°";
+            String pitchText = (this.pitch > 0 ? "+" : "") + this.pitch + "°";
             return this.angle + "°/" + this.range + "格/" + this.brightness + "%"
                     + " 朝向" + halfDegrees(this.dir * DIR_STEP_DEGREES) + "°"
                     + " 俯仰" + pitchText + " " + (this.on ? "开" : "关");
@@ -187,7 +188,7 @@ public final class SearchlightCopyTool {
             BeamConfigStore.BeamConfig config = SearchlightCone.configFor(lamp.pos());
             Snapshot snapshot = new Snapshot(
                     dirIndex(beam.direction()),
-                    tiltIndex(beam.direction()),
+                    pitchDegrees(beam.direction()),
                     beam.on(),
                     Math.round(config.range()),
                     Math.round(config.angleDeg()),
@@ -221,7 +222,9 @@ public final class SearchlightCopyTool {
             }
             BeamConfigStore.BeamConfig config = SearchlightCone.configFor(lamp.pos());
             int targetDir = dirIndex(beam.direction());
-            int targetTilt = tiltIndex(beam.direction());
+            int targetPitch = pitchDegrees(beam.direction());
+            int targetTiltStep = tiltStep(beam.modelScale());
+            int wantedPitch = clampPitch(clipboard.pitch(), targetTiltStep);
             int targetRange = Math.round(config.range());
             int targetAngle = Math.round(config.angleDeg());
             int targetBrightness = Math.round(config.brightness());
@@ -230,8 +233,8 @@ public final class SearchlightCopyTool {
             if (clipboard.dir() != targetDir) {
                 commands.add("trigger airport.dir set " + (clipboard.dir() + 1));
             }
-            if (clipboard.tilt() != targetTilt) {
-                commands.add("trigger airport.ui set " + (10 + clipboard.tilt()));
+            if (wantedPitch != targetPitch) {
+                commands.add("trigger airport.ui set " + (10 + tiltIndexForPitch(wantedPitch, targetTiltStep)));
             }
             if (clipboard.on() != beam.on()) {
                 commands.add("trigger airport.power set " + (clipboard.on() ? 1 : 2));
@@ -264,10 +267,26 @@ public final class SearchlightCopyTool {
         return ((int) Math.round(yaw / DIR_STEP_DEGREES)) % DIR_COUNT;
     }
 
-    /** 世界俯仰角 → 0..6 档（0 = -45°，3 = 0°，6 = +45°；地面/吊装同一标签同一世界角度）。 */
-    static int tiltIndex(Vector3f direction) {
+    /** 世界俯仰角（度，取整；地面/吊装同一标签同一世界角度）。 */
+    static int pitchDegrees(Vector3f direction) {
         double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, direction.y()))));
-        int index = (int) Math.round(pitch / 15.0) + TILT_MIDDLE;
+        return (int) Math.round(pitch);
+    }
+
+    /** 大光束灯 1.3× 使用 30°/档；旧 1.0× / 小 0.5× 使用 15°/档。 */
+    private static int tiltStep(float modelScale) {
+        return modelScale > 1.0f ? TILT_STEP_LARGE : TILT_STEP_LEGACY;
+    }
+
+    /** 把复制来的俯仰角夹到目标灯支持的 7 档范围内（大灯 ±90°，其余 ±45°）。 */
+    private static int clampPitch(int pitch, int step) {
+        int index = (int) Math.round(pitch / (double) step) + TILT_MIDDLE;
+        index = Math.max(0, Math.min(TILT_COUNT - 1, index));
+        return (index - TILT_MIDDLE) * step;
+    }
+
+    private static int tiltIndexForPitch(int pitch, int step) {
+        int index = (int) Math.round(pitch / (double) step) + TILT_MIDDLE;
         return Math.max(0, Math.min(TILT_COUNT - 1, index));
     }
 

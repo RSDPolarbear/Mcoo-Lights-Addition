@@ -59,10 +59,12 @@ public final class SearchlightPanelScreen extends Screen {
     private static final int ACTION_TOGGLE = 1;
     private static final int ACTION_ROTATE_CW = 2;
     private static final int ACTION_ROTATE_CCW = 3;
-    /** 俯仰直接设档：10..16 = -45° / -30° / -15° / 0° / +15° / +30° / +45°。 */
+    /** 俯仰直接设档：10..16 = 第 0..6 档（大光束灯 -90..+90 每 30°；其余 -45..+45 每 15°）。 */
     private static final int ACTION_TILT_BASE = 10;
-    /** 俯仰档位（-45° .. +45°，每 15° 一档），与数据包 airport_ptilt_* 一一对应。 */
-    private static final float[] TILT_DEGREES = {-45f, -30f, -15f, 0f, 15f, 30f, 45f};
+    /** 旧 1.0× / 小 0.5×：俯仰 7 档 -45°..+45°，每 15° 一档。 */
+    private static final float[] LEGACY_TILT_DEGREES = {-45f, -30f, -15f, 0f, 15f, 30f, 45f};
+    /** 大光束灯（26.36.0 移动头模型）：俯仰 7 档 -90°..+90°，每 30° 一档。 */
+    private static final float[] LARGE_TILT_DEGREES = {-90f, -60f, -30f, 0f, 30f, 60f, 90f};
 
     /** 张角四档（外锥全角，度）。 */
     private static final float[] CONE_ANGLES = {15f, 30f, 45f, 60f};
@@ -95,6 +97,8 @@ public final class SearchlightPanelScreen extends Screen {
     private net.minecraft.core.BlockPos lampPos;
     private boolean lampOn = true;
     private int tiltIndex = 3;
+    private float[] tiltDegrees = LEGACY_TILT_DEGREES;
+    private float tiltStep = 15f;
     private int coneIndex = 0;
     private int rangeBlocks = 100;
     private int brightnessPercent = 100;
@@ -119,6 +123,10 @@ public final class SearchlightPanelScreen extends Screen {
     @Override
     protected void init() {
         resolveLampPos();
+        // 大光束灯（底座箱 0.65×0.325）用 -90..+90 每 30°；旧/小灯保持 -45..+45 每 15°。
+        boolean large = SearchlightUi.isLargeBox(this.boxEntityId);
+        this.tiltDegrees = large ? LARGE_TILT_DEGREES : LEGACY_TILT_DEGREES;
+        this.tiltStep = large ? 30f : 15f;
         // 面板打开时立刻读一次"这一格"的交互箱：拿到的是数据包写进去的全服共享值（D61）。
         if (this.lampPos != null && this.minecraft != null && this.minecraft.level != null) {
             BeamConfigStore.refreshAt(this.minecraft.level, this.lampPos);
@@ -142,7 +150,7 @@ public final class SearchlightPanelScreen extends Screen {
 
     /**
      * `OreSegmentedControl` 没有 onChanged 回调：每 tick 轮询选中项，变化才处理。
-     * 俯仰走 {@code /trigger airport.ui set 10..16}；张角/射程走共享通道
+     * 俯仰走 {@code /trigger airport.ui set 10..16}（按尺寸映射到 15°/30° 档）；张角/射程走共享通道
      * （{@link #applyBeamConfig()} 先乐观写本机，停手后 {@code /trigger airport.range|airport.fov}）。
      */
     @Override
@@ -226,17 +234,17 @@ public final class SearchlightPanelScreen extends Screen {
         return row;
     }
 
-    /** 「俯仰」标签 + 7 档分段按钮（-45°..+45°，每 15° 一档），选中即发 trigger。 */
+    /** 「俯仰」标签 + 7 档分段按钮（大灯 -90°..+90° 每 30°；其余 -45°..+45° 每 15°），选中即发 trigger。 */
     private OreBox tiltRow(ComponentContext context) {
         OreBox row = row(context);
         row.addChild(label(context, "俯仰", LABEL_W));
         List<IText> labels = new ArrayList<>();
-        for (float degree : TILT_DEGREES) {
+        for (float degree : this.tiltDegrees) {
             labels.add(new LiteralText(degreeLabel(degree)));
         }
         OreSegmentedControl control = new OreSegmentedControl(context, Orientation.HORIZONTAL, labels);
         control.style().width(CONTROL_W).height(ROW_H);
-        this.tiltIndex = Math.max(0, Math.min(TILT_DEGREES.length - 1, this.tiltIndex));
+        this.tiltIndex = Math.max(0, Math.min(this.tiltDegrees.length - 1, this.tiltIndex));
         control.select(this.tiltIndex);
         this.tiltControl = control;
         row.addChild(control);
@@ -409,8 +417,8 @@ public final class SearchlightPanelScreen extends Screen {
             }
             double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));
             this.lampOn = beam.on();
-            int index = (int) Math.round(pitch / 15.0) + 3;
-            this.tiltIndex = Math.max(0, Math.min(TILT_DEGREES.length - 1, index));
+            int index = (int) Math.round(pitch / this.tiltStep) + 3;
+            this.tiltIndex = Math.max(0, Math.min(this.tiltDegrees.length - 1, index));
         } catch (Throwable throwable) {
             // 面板显示不能因为读状态失败而崩
         }

@@ -7,18 +7,18 @@
 - **数据包**：放服务器（决定"放纸变灯 / 潜行+右键回收"的逻辑，**唯一必需**的一侧）
 - **资源包**：**26.22.0 起停止更新**，仅保留历史资产。26.8.0 起全部灯具都用原版方块拼装，**不装也能正常显示**；只有旧存档里 26.8.0 之前摆下的旧灯才需要它
 
-当前构建：数据包 **26.35.0**（**本地构建，未发布**，`dist/Mcoo-Lights-addition-26.35.0-datapack.zip`，141 文件 149763 字节，SHA-1 `e050ab415d0bfee8293dfb6b140eca842abe98ee`）
+当前构建：数据包 **26.36.0**（**本地构建，未发布**，`dist/Mcoo-Lights-addition-26.36.0-datapack.zip`，141 文件 163852 字节，SHA-1 `8d3f6b5eaeea46e6d5ee24cea0ffa76d793ee833`）
 最近发布：数据包 **26.34.0**（2026-12-22，仅数据包）；上一发布 **26.33.0**（2026-12-21，仅数据包；客户端 26.12.22 见 v26.32.0）
-客户端：本地构建 **26.12.24**（`client/build/libs/mcoo-lights-client-26.12.24+mc26.2.jar`，97532 bytes，SHA-1 `07fcdde7320ea782ebc648e9d647fcf8852ddc25`，**未发布**）；上次发布附件 `mcoo-lights-client-26.12.22+mc26.2.jar`（已发布，96812 bytes，SHA-1 `240ca58e5c00657f7425a2984f4a41e296002323`；随 v26.32.0）
+客户端：本地构建 **26.12.25**（`client/build/libs/mcoo-lights-client-26.12.25+mc26.2.jar`，98262 bytes，SHA-1 `3e1b4aef24b22bfeda0670a287e21190d33d576d`，**未发布**）；上次发布附件 `mcoo-lights-client-26.12.22+mc26.2.jar`（已发布，96812 bytes，SHA-1 `240ca58e5c00657f7425a2984f4a41e296002323`；随 v26.32.0）
 发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.34.0 （数据包 26.34.0）
 客户端发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.32.0 （客户端 26.12.22）
 
 ## 1. 数据包（服务端）
 
-1. 把 `dist/Mcoo-Lights-addition-26.35.0-datapack.zip` 上传到服务器的**主世界**目录：
+1. 把 `dist/Mcoo-Lights-addition-26.36.0-datapack.zip` 上传到服务器的**主世界**目录：
 
    ```
-   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.35.0-datapack.zip
+   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.36.0-datapack.zip
    ```
 
    （直接放 zip 即可，不用解压。服务器用的是哪个世界目录，就放哪个。）
@@ -35,11 +35,11 @@
    /datapack list
    ```
 
-   能看到 `file/Mcoo-Lights-addition-26.35.0-datapack.zip` 且状态 enabled 就行。
+   能看到 `file/Mcoo-Lights-addition-26.36.0-datapack.zip` 且状态 enabled 就行。
    没有的话手动启用：
 
    ```
-   /datapack enable "file/Mcoo-Lights-addition-26.35.0-datapack.zip"
+   /datapack enable "file/Mcoo-Lights-addition-26.36.0-datapack.zip"
    ```
 
 4. 检查控制台有没有 `Failed to load function airport:...`，有的话说明包没装完整。
@@ -89,7 +89,7 @@
    client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar
    ```
 
-   客户端版本独立维护（`client/VERSION`，当前 `26.12.24`），不跟随数据包 `VERSION`，不用手改。
+   客户端版本独立维护（`client/VERSION`，当前 `26.12.25`），不跟随数据包 `VERSION`，不用手改。
 
 2. 把 jar 放进玩家客户端 `mods/`。要求：**Minecraft 26.2 + Fabric Loader ≥ 0.19.2 + Java 25**；
    本模组自身不需要 Fabric API；使用 HiOre 面板/跨模组切换时需要 **HiOre ≥ 26.52.57**（HiOre 自身依赖 Fabric API）。
@@ -102,7 +102,7 @@
 |---|---|---|
 | 数据包 | `pack_format 107`，min/max `[107,1]` | 随版本更新 |
 | 资源包 | `pack_format 88`，min/max `[88,0]` | **冻结在 26.22.0**，不再更新 |
-| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `26.12.24`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
+| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `26.12.25`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
 
 服务器和客户端都要和测试时**同一个 Minecraft 版本**（26.2）。数据包版本不匹配时会提示格式不符（可强制加载，但函数可能报错）。
 
@@ -124,6 +124,7 @@
 14. 平放在地面的框放 `光束灯`：变成底座 + 立柱 + 铁块灯箱 + 黄灯罩；灯面朝你放下时看的方向（16 档）× 7 档俯仰（−45°..+45°）；**右键底座 = 开/关（装了客户端模组时弹控制面板），潜行 + 右键 = 回收**；装了客户端模组时画锥形光束（射程 10–200 格 / 张角 15/30/45/60°，默认 100 格 / 45°，Iris 光影下也可见），没装只看得到灯体。**26.32.0 起旧纸名「探照灯」不再转换**；客户端 26.12.22 起可用「灯光参数复制器」（紫水晶碎片铁砧改名，潜行+左键复制、普通左键粘贴）
 15. **EMP 清理雪球（26.33.0 起，仅管理员）**：`/tag <管理员玩家> add airport_cleaner`；铁砧把雪球改名 `EMP` 并扔出；雪球碎掉后，落点 32 格内的本模组灯光全部删除（不返还纸/框）。无标签/名字不对不触发。
 16. **25 号光束灯三尺寸（26.35.0 起）**：地面/天花板框分别放 `小光束灯`、`大光束灯`，应生成 0.5× / 1.3× 模型和 `0.25×0.125` / `0.65×0.325` 底座箱；旧纸名 `光束灯` 仍生成 1.0× 模型。回收返还对应纸名。
+17. **大光束灯移动头（26.36.0 起）**：`大光束灯` 应生成 12 件黑色外壳 + 内嵌白染色玻璃灯罩（前框四条、窄 U 型支架，无后盖、灯箱与前后框同高）和 `0.65×0.325` 底座箱；俯仰 7 档 `-90/-60/-30/0/+30/+60/+90°`，地面/吊装同一标签世界角度一致；回收返还 `大光束灯` 纸。旧 `光束灯` / `小光束灯` 仍为旧模型与 ±45° 俯仰。**26.35.0 本地构建里摆下的旧大灯需回收重放**（26.35.0 未发布）。
 
 ## 6. 注意事项
 

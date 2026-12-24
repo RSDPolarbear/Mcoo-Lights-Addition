@@ -55,8 +55,8 @@ import org.joml.Vector3fc;
  * 段数由 L 键面板「探照灯 → 光束精度」决定（{@link RenderSettings#SEGMENT_OPTIONS}，默认 32）：
  * 没有遮挡数据时每段都走满射程；穿过玻璃的扇区还会按玻璃交界面切成几段、后段乘上玻璃的染色。</p>
  *
- * <p>识别只用客户端同步数据：灯罩 = 黄混凝土 + 三种模型缩放之一
- * （旧 1.0× / 小 0.5× / 大 1.3×，基准 scale = (0.3125, 0.3125, 0.0625)），
+ * <p>识别只用客户端同步数据：灯罩 = 黄混凝土（旧 1.0× / 小 0.5×）或白染色玻璃 / 白混凝土
+ * （大光束灯 1.3× 移动头）+ 三种模型缩放之一（基准 scale = (0.3125, 0.3125, 0.0625)），
  * 亮度 ≥ 10 视为开着；方向 = 灯罩 left_rotation 的局部 −Z。</p>
  *
  * <p>光影兼容：Iris 正在用 shaderpack 时，自建管线不在 shaderpack 的 program 映射里（日志报
@@ -81,8 +81,17 @@ public final class SearchlightCone {
     public static int segments() {
         return RenderSettings.segments();
     }
-    /** 1.0× 模型的锥面顶点在灯罩中心后方 0.5 格；小/大灯按模型缩放同步缩放。 */
+    /** 旧 1.0× 模型的锥面顶点在灯罩中心后方 0.5 格；小灯按模型缩放同步缩放。 */
     private static final float BEAM_BACK = 0.50f;
+    /**
+     * 大光束灯（26.36.0 移动头）灯罩内嵌更深，顶点后缩改成 0.32×模型缩放，
+     * 让锥面顶点落在灯箱体内部，避免从背面看到光束光源。
+     */
+    private static final float BEAM_BACK_LARGE = 0.32f;
+
+    private static float beamBack(float modelScale) {
+        return modelScale > 1.0f ? BEAM_BACK_LARGE : BEAM_BACK;
+    }
 
     /** 某盏灯的射程/张角；服务端还没给值就是默认值（共享总线缓存见 {@link BeamConfigStore}）。 */
     public static BeamConfigStore.BeamConfig configFor(BlockPos lampPos) {
@@ -100,10 +109,10 @@ public final class SearchlightCone {
     /** 轴向长度 {@code axialLength} 处的锥面半径 = tan(半角) ×（长度 + 顶点后缩量）。 */
     static float radiusAt(BeamConfigStore.BeamConfig config, float axialLength, float modelScale) {
         return (float) (Math.tan(Math.toRadians(config.angleDeg() * 0.5f))
-                * (axialLength + BEAM_BACK * modelScale));
+                * (axialLength + beamBack(modelScale) * modelScale));
     }
 
-    /** 远端圆环半径 = tan(半角) ×（射程 + 顶点后缩量）；与 26.26.0 的几何完全一致。 */
+    /** 远端圆环半径 = tan(半角) ×（射程 + 顶点后缩量）；旧/小灯与 26.26.0 的几何一致。 */
     private static float outerRadius(BeamConfigStore.BeamConfig config, float modelScale) {
         return radiusAt(config, config.range(), modelScale);
     }
@@ -273,15 +282,20 @@ public final class SearchlightCone {
         Display.BlockDisplay.BlockRenderState state = blockDisplay.blockRenderState();
         if (state == null)
             return null;
-        BlockState block = state.blockState();
-        if (!block.is(Blocks.CONCRETE.yellow()))
-            return null;
         Transformation transformation = transformation(renderState);
         if (transformation == null)
             return null;
         Vector3fc scale = transformation.scale();
         float modelScale = modelScaleOf(scale);
         if (modelScale == 0.0f)
+            return null;
+        BlockState block = state.blockState();
+        boolean yellow = block.is(Blocks.CONCRETE.yellow());
+        // 大光束灯（26.36.0 移动头模型）灯罩用白染色玻璃；白混凝土是同一版旧材质，保留兼容。
+        // 两者都只认 1.3× 这一档，避免误认其它白灯。
+        boolean whiteLarge = (block.is(Blocks.STAINED_GLASS.white()) || block.is(Blocks.CONCRETE.white()))
+                && modelScale > 1.0f;
+        if (!yellow && !whiteLarge)
             return null;
         int packed = renderState.brightnessOverride();
         boolean on = packed >= 0 && Brightness.unpack(packed).block() >= ON_BLOCK_LIGHT;
@@ -371,7 +385,7 @@ public final class SearchlightCone {
         int segments = radials.length;
         float range = config.range();
         float tanHalf = (float) Math.tan(Math.toRadians(config.angleDeg() * 0.5f));
-        float beamStart = -BEAM_BACK * beam.modelScale();
+        float beamStart = -beamBack(beam.modelScale()) * beam.modelScale();
         // 亮度是全服共享的每灯参数（D63）：直接乘在灯口 alpha 上，10..150%（100 = 原效果）。
         float brightness = config.brightness() / 100.0f;
         if (brightness <= 0.0f || Float.isNaN(brightness)) {
@@ -405,7 +419,7 @@ public final class SearchlightCone {
         }
     }
 
-    /** 锥面上的一个轴向区间（t0→t1）在角度 left→right 之间的一小片。t = −0.5×模型缩放 时收敛到灯口顶点。 */
+    /** 锥面上的一个轴向区间（t0→t1）在角度 left→right 之间的一小片；t = 顶点后缩量时收敛到灯口顶点。 */
     private static void band(VertexConsumer consumer, PoseStack.Pose pose, Vector3f origin, Vector3f axis,
                              Vector3f right, Vector3f left, float tanHalf, float layerFactor,
                              float apexAlpha, float cut, float t0, float t1, float beamStart, int rgb) {
@@ -421,7 +435,7 @@ public final class SearchlightCone {
                 axis, rgb, alpha1);
     }
 
-    /** 轴向长度 axial 处的锥面点：origin + axis*t + radial*tan(半角)*(t+0.5×模型缩放)*层系数。 */
+    /** 轴向长度 axial 处的锥面点：origin + axis*t + radial*tan(半角)*(t+顶点后缩量)*层系数。 */
     private static Vector3f conePoint(Vector3f origin, Vector3f axis, Vector3f radial,
                                       float tanHalf, float layerFactor, float axial, float beamStart) {
         float radius = tanHalf * (axial - beamStart) * layerFactor;

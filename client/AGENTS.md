@@ -72,7 +72,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.24+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `26.12.25+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -88,7 +88,9 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 数据包 26.32.0 新增 `airport.dir` 绝对朝向 + `airport.power` 绝对电源 trigger，D65），
 **26.12.24 = 光束灯三尺寸**（数据包 26.35.0：旧「光束灯」1.0× / 「小光束灯」0.5× / 「大光束灯」1.3×；
 客户端按灯罩 scale 识别三档、锥面灯内顶点后缩量 `0.5×模型缩放`；三种底座箱尺寸都能开面板，
-小/大单灯面板标题按箱尺寸显示，D69）。
+小/大单灯面板标题按箱尺寸显示，D69），
+**26.12.25 = 大光束灯移动头**（数据包 26.36.0，D70：白染色玻璃灯罩（兼容白混凝土）识别、面板俯仰按底座箱尺寸在
+-90..+90° 每 30° / -45..+45° 每 15° 间切换，复制器按尺寸量化/夹取俯仰角）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -102,16 +104,16 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 ```text
 src/main/java/dev/mcoo/lights/
   McooLightsClient.java            入口点、MOD_ID、日志；init 里登记探照灯自建管线
-  client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口；光束精度段数（16..128，默认 32）的运行时读取点
+  client/SearchlightCone.java      探照灯客户端锥形光束（3 层锥面 / 剔除盒扩展 / 自建 position_color 管线 + entityTranslucent 回退）；每灯配置的读取入口；光束精度段数（16..128，默认 32）的运行时读取点；灯罩识别 = 黄混凝土 1.0/0.5× 或白染色玻璃（兼容白混凝土）1.3×（D70）
   client/BeamConfigStore.java      探照灯每灯射程/张角/亮度：**读服务端两条共享总线**（0 尺寸交互箱 `CustomName`：`mcoo_beam <射程> <张角>` + `mcoo_beam_light <百分比>`，每 20 tick 扫玩家 208 格并**按方块坐标合并**，射程 10..200 / 张角 5..80 / 亮度 10..150，默认 100 格 / 45° / 100%）+ 内存缓存；面板打开 `refreshAt` 即时读、改值 `setLocal` 乐观写
   client/BeamOcclusion.java        探照灯**光柱方块遮挡 + 玻璃透光/染色**：每 4 tick 对 208 格内每盏灯沿锥面 N 个方向（光束精度，默认 32）做 CPU 射线（ClientLevel.clip，COLLIDER）；玻璃/玻璃板（排除遮光玻璃）穿过并记染色，缓存 pos→Sector[N]（长度 + 玻璃交界面 + 每段颜色），只算已加载区块
-  client/SearchlightCopyTool.java  「灯光参数复制器」（D65）：紫水晶碎片 + 铁砧改名识别；潜行左键复制整灯六参数、普通左键覆盖粘贴；内存剪贴板、按字段差异发 `/trigger`、动作条反馈；按住左键去抖
+  client/SearchlightCopyTool.java  「灯光参数复制器」（D65）：紫水晶碎片 + 铁砧改名识别；潜行左键复制整灯六参数、普通左键覆盖粘贴；内存剪贴板（俯仰存角度，粘贴按目标尺寸量化/夹取）、按字段差异发 `/trigger`、动作条反馈；按住左键去抖
   client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
   client/RenderSettings.java       客户端渲染设置（L 键面板）：PAPI灯 / 探照灯 / 光束精度六档，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
-  ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别、反射打开屏幕
+  ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别（含大灯 0.65×0.325 判定）、反射打开屏幕
   ui/PanelTheme.java               两个面板共用主题：OreTokens.DARK.derive() + ACCENT_LIP 淡黄 0xFFFFE08A（选中段下唇 / PRIMARY 按钮下唇）
-  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰 7 档分段按钮 / 张角 4 档分段按钮 / 射程 10..200 滑条 / **亮度 10..150% 无极滑条** / 完成；**320×180 七行**网格对齐，26.12.19 起删掉张角/射程注释行）；张角/射程走 `/trigger airport.fov` + `airport.range`（先 fov 后 range），亮度走 `/trigger airport.beamlight`；两条通道各自 10 tick 防抖、都是全服共享
+  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰 7 档分段按钮（大灯 -90..+90 每 30°、其余 -45..+45 每 15°）/ 张角 4 档分段按钮 / 射程 10..200 滑条 / **亮度 10..150% 无极滑条** / 完成；**320×180 七行**网格对齐，26.12.19 起删掉张角/射程注释行）；张角/射程走 `/trigger airport.fov` + `airport.range`（先 fov 后 range），亮度走 `/trigger airport.beamlight`；两条通道各自 10 tick 防抖、都是全服共享
   ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化；返回 boolean 给按键层决定是否放行
   ui/ClientRenderPanelScreen.java  客户端渲染面板（320×250：标题行 汉堡 + 模组名；下一行 OreTabs「⚙ 设置/ⓘ 关于」；设置页 = 客户端渲染两个并排 OreToggle / 探照灯光束精度六档 / 完成；关于页 = 版本/简介/GPL-3.0/致谢/作者/Copyright，无完成按钮；FitPolicy.CONTAIN）
   ui/PanelIcons.java               页签图标：IconRegistry 注册 8×8 `mcoo_lights:gear` / `mcoo_lights:info`（HiOre 内置没有齿轮/info）
