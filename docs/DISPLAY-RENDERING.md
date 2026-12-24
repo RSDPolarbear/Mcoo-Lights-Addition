@@ -552,24 +552,40 @@ T_ceil = C_ceil − R_ceil·(S/2)
 - 管线必须在客户端 init **登记**进 `RenderPipelines`（`@Invoker("register")`），否则 `ShaderManager` 不编译 program；
 - `DisplayCullingMixin` 把灯罩剔除盒扩成"整条光束 + 4.5 格余量"（世界坐标），灯在身后时光束不会消失。
 
-### 4.14 案例：26 号激光灯（26.40.0 定稿，D74；复用大光束灯移动头）
+### 4.14 案例：26 号激光灯（26.41.0 外观定稿，D75；独立 13 件移动头）
 
-**件表 / 姿态 = §4.13 的大光束灯 17 件移动头模型**（16 档水平 × 13 档俯仰 × 地面/吊装），不再单独建模：
-唯一几何差异是**灯罩方块从 `white_stained_glass` 换成 `quartz_block`**，尺寸/位置/scale 完全不变
-（`0.40625²×0.08125`，`left_rotation` 同 §4.13 的 `qy(φ)⊗qx(θ)`），灯罩额外带 `airport_light_laser`
-标签，便于回收返还 `激光灯` 纸。转换函数 `convert_search_laser(_ceiling)` 打
-`airport_kind_search_large(_ceiling)` / `airport_search_size_large` / `airport_laser`，
-因此所有姿态表（`search_apply_pose_large_*`）、13 档俯仰、16 向、0.65×0.325 底座箱、面板、红石、
-共享总线与复制器全部按大光束灯处理；`convert_now` 大灯区域里白玻璃灯罩行带 `tag=!airport_laser`，
-只有 `airport_laser` 帧才生成石英灯罩行。
+**模型**：激光灯不再复用大灯的 17 件，而是有自己的 `LASER_PIECES`（13 件），沿大灯底座/提手/枢轴
+`P=(0.5,0.57,0.5)` 与 13 档俯仰；南向规范布局（yaw 0，灯面朝 −Z）：
+
+| 件 | 方块 | 尺寸 S | 规范件心 C | 角色 / 备注 |
+| :--- | :--- | :--- | :--- | :--- |
+| base / base_trim / handle_l / handle_r | 同大灯 | 同大灯 | 同大灯 | mount；与大灯共用底座/提手 |
+| yoke | `iron_block` | (0.566, 0.05, 0.42) | (0.5, 0.15, 0.5) | pan；横梁更细 |
+| arm_l / arm_r | `iron_block` | (0.018, 0.55, 0.42) | (0.238/0.762, 0.45, 0.5) | pan；臂厚 0.018 |
+| axle_l / axle_r | `gray_concrete` | (0.02, 0.10, 0.14) | (0.222/0.778, 0.57, 0.5) | pan；转轴盖 |
+| body | `black_concrete` | (0.46, 0.22, 0.38) | (0.5, 0.57, 0.55) | head；**扁长方体灯箱** |
+| rear_panel | `light_gray_concrete` | (0.40, 0.16, 0.02) | (0.5, 0.57, 0.75) | head；浅灰后盖 |
+| front_plate | `gray_concrete` | (0.20, 0.18, 0.02) | (0.5, 0.57, 0.35) | head；**小前板** |
+| lens | `quartz_block` | (0.125, 0.125, 0.0625) | (0.5, 0.57, 0.33) | head / lens；**小石英灯孔**，带 `airport_light_laser` |
+
+相比大灯：去掉前框四件与白衬板；灯箱高度 0.50→0.22、深度 0.54→0.38；灯弓横梁 0.085→0.05、
+臂厚 0.03→0.018、深度 0.5→0.42。头件/支架仍按 §4.13 的同一套旋转公式 `qy(φ)⊗qx(θ)` 与
+`C' = CENTER + R·(C−CENTER)`，`--check` 验证所有 16×13×2 姿态都在 0..1 格内
+（激光最大 0.912×0.842×0.912，地面最大高 0.8418，交互箱底部 y=0 / 0.675）。
+
+**标签与姿态分派**：`gen_searchlight.py` 现在 4 个纸名变体；激光灯转换打
+`airport_kind_search_laser(_ceiling)` + `airport_search_size_large` + `airport_laser`，所有零件带
+`airport_laser`。姿态由独立的 `search_apply_pose_laser_{floor,ceiling}` 落；`search_apply_pose` 先按
+`airport_laser` 分派，再走小/大/旧。面板、0.65×0.325 箱、回收、红石、共享总线与复制器仍按
+`airport_search_size_large` 与大灯共用。大灯区域恢复为普通 17 件，不再按 `airport_laser` 切灯罩。
 
 **交互箱**：大光束灯同款 `0.65×0.325`（地面箱底 y=0、吊装箱底 y=0.675）；普通右键 = 开关/面板，
 潜行 + 右键 → `search_pickup` → 普通灯回收；`take_lamp_corner` 的激光灯行按 `airport_light_laser`
 返还 `激光灯` 纸，大灯行用 `tag=!airport_light_laser` 排除。墙面框不转换、不吞纸。
 
-**客户端光束**：`SearchlightCone.extract` 识别 `quartz_block` + scale `(0.40625,0.40625,0.08125)`
-（`laser=true`，`modelScale=1.3`），方向取灯罩 `left_rotation` 的局部 −Z。激光灯不走锥面：
-`emitLaser` 用 4 个侧面组成**横截面 0.0625×0.0625 格（1 个 Minecraft 像素）的细方柱**，
+**客户端光束**：`SearchlightCone.extract` 识别 `quartz_block` + scale `(0.125,0.125,0.0625)`
+（`laser=true`；`modelScale` 固定 `1.3` 供面板/复制器 13 档），方向取灯罩 `left_rotation` 的局部 −Z。
+激光灯不走锥面：`emitLaser` 用 4 个侧面组成**横截面 0.0625×0.0625 格（1 个 Minecraft 像素）的细方柱**，
 从灯罩前表面沿方向延伸到共享射程；**无张角**、宽度不随距离变化（平行光）；颜色白色 `0xFFFFFF`，
 alpha `0.85×亮度`。遮挡/玻璃交界面/染色读 `BeamOcclusion` 的激光分支——只沿轴打 **1 条射线**
 （`castRay` 零径向、零张角），扇区数组都填同一条结果，供 `emitLaser` 取 `sectors[0]`。

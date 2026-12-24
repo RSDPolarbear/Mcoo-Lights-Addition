@@ -72,13 +72,15 @@ public final class SearchlightCone {
     /** 25 号光束灯家族的三种整体缩放：旧光束灯 1.0× / 小光束灯 0.5× / 大光束灯 1.3×。 */
     private static final float[] MODEL_SCALES = {1.0f, 0.5f, 1.3f};
     /**
-     * 26 号激光灯（纸名「激光灯」）的灯罩：白色石英方块，尺寸与 25 号大光束灯灯罩完全相同
-     * （0.40625²×0.08125）；客户端用「quartz_block + 这个大灯灯罩 scale」区分它和光束灯的白玻璃灯罩。
+     * 26 号激光灯（纸名「激光灯」，26.41.0 独立外观）的灯罩：白色石英小灯孔
+     * （0.125×0.125×0.0625）；客户端用「quartz_block + 这个小灯孔 scale」区分它和光束灯的白玻璃灯罩。
      * 光束是**无张角、1 像素粗的白色平行光**（宽 0.0625 格），不是锥面。
      */
-    private static final float LASER_LENS_SCALE_X = 0.40625f;
-    private static final float LASER_LENS_SCALE_Y = 0.40625f;
-    private static final float LASER_LENS_SCALE_Z = 0.08125f;
+    // 26.41.0 起激光灯是独立外观：扁灯箱 + 小石英灯孔（0.125×0.125×0.0625）。
+    private static final float LASER_LENS_SCALE_X = 0.125f;
+    private static final float LASER_LENS_SCALE_Y = 0.125f;
+    private static final float LASER_LENS_SCALE_Z = 0.0625f;
+    private static final float LASER_MODEL_SCALE = 1.3f;
     /** 平行光束横截面边长 = 1 个 Minecraft 像素（1/16 格）。 */
     private static final float LASER_WIDTH = 0.0625f;
     private static final float LASER_HALF_WIDTH = LASER_WIDTH * 0.5f;
@@ -318,9 +320,9 @@ public final class SearchlightCone {
         if (transformation == null)
             return null;
         Vector3fc scale = transformation.scale();
-        float modelScale = modelScaleOf(scale);
         BlockState block = state.blockState();
         boolean laser = isLaserLens(block, scale);
+        float modelScale = laser ? LASER_MODEL_SCALE : modelScaleOf(scale);
         if (modelScale == 0.0f && !laser)
             return null;
         boolean yellow = block.is(Blocks.CONCRETE.yellow());
@@ -344,7 +346,7 @@ public final class SearchlightCone {
         return new BeamState(origin, direction, on, display.blockPosition(), modelScale, laser);
     }
 
-    /** 26 号激光灯灯罩：白色石英 + 大灯灯罩 scale (0.40625, 0.40625, 0.08125)。 */
+    /** 26 号激光灯灯罩：白色石英 + 小灯孔 scale (0.125, 0.125, 0.0625)。 */
     private static boolean isLaserLens(BlockState block, Vector3fc scale) {
         return block.is(Blocks.QUARTZ_BLOCK)
                 && Math.abs(scale.x() - LASER_LENS_SCALE_X) <= SCALE_EPSILON

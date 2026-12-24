@@ -1,8 +1,8 @@
 # 激光灯（26 号）：地面框（Facing 1）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向
 # 由 tools/gen_searchlight.py 生成，勿手改
 # 默认档 0（南）：8 格内没有玩家时也能出灯，不会吞掉框和纸
-# 与 25 号大光束灯共用移动头模型/姿态/面板/共享总线；灯罩为白色石英（airport_light_laser）；默认持平
-tag @s add airport_kind_search_large
+# 俯仰默认持平；放置后可用客户端面板调俯仰；激光灯移动头模型（灰底座/细灯弓/扁黑灯箱 + 小石英灯孔，俯仰 ±90°）
+tag @s add airport_kind_search_laser
 tag @s add airport_search_size_large
 tag @s add airport_laser
 tag @s remove airport_dir_0

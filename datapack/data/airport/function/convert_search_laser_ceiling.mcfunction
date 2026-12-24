@@ -1,7 +1,7 @@
 # 激光灯（26 号）吊装：天花板框（Facing 0）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向
 # 由 tools/gen_searchlight.py 生成，勿手改
-# 与 25 号大光束灯共用移动头模型/姿态/面板/共享总线；灯罩为白色石英（airport_light_laser）；默认持平
-tag @s add airport_kind_search_large_ceiling
+# 吊装 = 地面姿态绕灯的水平朝向轴转 180°（底座贴天花板）；默认持平；激光灯移动头模型（灰底座/细灯弓/扁黑灯箱 + 小石英灯孔，俯仰 ±90°）
+tag @s add airport_kind_search_laser_ceiling
 tag @s add airport_search_size_large
 tag @s add airport_search_ceiling
 tag @s add airport_laser

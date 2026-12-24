@@ -73,11 +73,6 @@ def convert_path(mount, variant):
     return os.path.join(FUNC, f"convert_search{variant.suffix}{suffix}.mcfunction")
 
 
-def convert_laser_path(mount):
-    suffix = "_ceiling" if mount == MOUNT_CEILING else ""
-    return os.path.join(FUNC, f"convert_search_laser{suffix}.mcfunction")
-
-
 def apply_pose_path(mount, variant):
     if variant.key == "legacy":
         return APPLY_POSE_CEILING if mount == MOUNT_CEILING else APPLY_POSE_FLOOR
@@ -206,6 +201,34 @@ MOVING_PIECES = [
     Piece("lens", "minecraft:white_stained_glass", (0.40625, 0.40625, 0.08125),
           (0.5, 0.57, 0.240625), "head", "lens", ("airport_search_head",)),
 ]
+
+# 26 号激光灯（26.41.0，D74 外观改版）：沿用大灯的底座/提手/枢轴与 13 档俯仰，
+# 灯箱改成扁长方体（0.46×0.22×0.38），灯弓更细（横梁 0.05、臂厚 0.018），
+# 灯罩缩成前脸小石英孔（0.125×0.125×0.0625，外加 0.20×0.18 小前框）。
+LASER_PIECES = [
+    Piece("base", "minecraft:gray_concrete", (0.75, 0.115, 0.5), (0.5, 0.0575, 0.5), "mount", "body", ()),
+    Piece("base_trim", "minecraft:light_gray_concrete", (0.77, 0.01, 0.52), (0.5, 0.12, 0.5), "mount", "body", ()),
+    Piece("handle_l", "minecraft:iron_block", (0.0625, 0.0625, 0.25), (0.09375, 0.0625, 0.5), "mount", "body", ()),
+    Piece("handle_r", "minecraft:iron_block", (0.0625, 0.0625, 0.25), (0.90625, 0.0625, 0.5), "mount", "body", ()),
+    Piece("yoke", "minecraft:iron_block", (0.566, 0.05, 0.42), (0.5, 0.15, 0.5), "pan", "body",
+          ("airport_search_yoke",)),
+    Piece("arm_l", "minecraft:iron_block", (0.018, 0.55, 0.42), (0.238, 0.45, 0.5), "pan", "body",
+          ("airport_search_arm_l",)),
+    Piece("arm_r", "minecraft:iron_block", (0.018, 0.55, 0.42), (0.762, 0.45, 0.5), "pan", "body",
+          ("airport_search_arm_r",)),
+    Piece("axle_l", "minecraft:gray_concrete", (0.02, 0.10, 0.14), (0.222, 0.57, 0.5), "pan", "body",
+          ("airport_search_axle_l",)),
+    Piece("axle_r", "minecraft:gray_concrete", (0.02, 0.10, 0.14), (0.778, 0.57, 0.5), "pan", "body",
+          ("airport_search_axle_r",)),
+    Piece("body", "minecraft:black_concrete", (0.46, 0.22, 0.38), (0.5, 0.57, 0.55), "head", "body",
+          ("airport_search_box",)),
+    Piece("rear_panel", "minecraft:light_gray_concrete", (0.40, 0.16, 0.02), (0.5, 0.57, 0.75), "head", "body",
+          ("airport_search_rear_panel",)),
+    Piece("front_plate", "minecraft:gray_concrete", (0.20, 0.18, 0.02), (0.5, 0.57, 0.35), "head", "body",
+          ("airport_search_front",)),
+    Piece("lens", "minecraft:quartz_block", (0.125, 0.125, 0.0625), (0.5, 0.57, 0.33), "head", "lens",
+          ("airport_search_head", "airport_light_laser")),
+]
 # 新移动头模型只有底座需要按来源框类型各召一份（返框用），其余件只召一份（减少实体数）。
 SOURCE_PIECE = "base"
 
@@ -216,13 +239,14 @@ VARIANTS = (
     Variant("legacy", 1.0, None, "", "光束灯", "classic"),
     Variant("small", 0.5, "airport_search_size_small", "_small", "小光束灯", "classic"),
     Variant("large", 1.3, "airport_search_size_large", "_large", "大光束灯", "moving"),
+    Variant("laser", 1.3, "airport_search_size_large", "_laser", "激光灯", "laser"),
 )
 LEGACY = VARIANTS[0]
 LARGE = VARIANTS[2]
+LASER = VARIANTS[3]
 PITCH_BOX_W, PITCH_BOX_H = 0.375, 0.25
 
 # 26 号激光灯：复用大光束灯模型/姿态，只换纸名、标签与灯罩方块
-LASER_PAPER = "激光灯"
 LASER_TAG = "airport_laser"
 LASER_LIGHT_TAG = "airport_light_laser"
 LASER_LENS_BLOCK = "minecraft:quartz_block"
@@ -242,11 +266,11 @@ def kind_for(mount, variant):
 
 
 def pitches_for(variant):
-    return LARGE_PITCHES if variant.model == "moving" else PITCHES
+    return LARGE_PITCHES if variant.model in ("moving", "laser") else PITCHES
 
 
 def default_pitch_for(variant, mount):
-    if variant.model == "moving":
+    if variant.model in ("moving", "laser"):
         return DEFAULT_PITCH_LARGE_CEILING if mount == MOUNT_CEILING else DEFAULT_PITCH_LARGE
     return DEFAULT_PITCH_CEILING if mount == MOUNT_CEILING else DEFAULT_PITCH
 
@@ -268,6 +292,8 @@ def all_tilt_tags():
 
 def pieces_for(variant):
     """旧模型按整体缩放；移动头模型尺寸已按 1 格设计，直接返回。"""
+    if variant.model == "laser":
+        return list(LASER_PIECES)
     if variant.model == "moving":
         return list(MOVING_PIECES)
     out = []
@@ -291,7 +317,7 @@ def piece_by_name(variant, name):
 
 
 def pivot_for(variant):
-    if variant.model == "moving":
+    if variant.model in ("moving", "laser"):
         return PIVOT_MOVING
     return (0.5, PIVOT[1] * variant.scale, 0.5)
 
@@ -520,6 +546,8 @@ def summon(index, pitch_index, piece, predicate, src=None, mount=MOUNT_FLOOR, va
         tags += ["airport_lens", "airport_light_search"]
         brightness = "brightness:{block:15,sky:15},"
     tags += extra_tags
+    if variant.key == "laser":
+        tags.append(LASER_TAG)
     if group in ("pan", "head"):
         tags.append("airport_search_rot")
     tags.append(f"airport_dir_{index}")
@@ -537,23 +565,6 @@ def summon(index, pitch_index, piece, predicate, src=None, mount=MOUNT_FLOOR, va
             f'right_rotation:[0f,0f,0f,1f],scale:{vf(size)}}},{b}view_range:8.0f}}')
 
 
-def summon_laser_lens(index, pitch_index, predicate, mount=MOUNT_FLOOR):
-    """26 号激光灯灯罩：复用大光束灯灯罩的几何/标签，只把方块换成白色石英。"""
-    piece = piece_by_name(LARGE, "lens")
-    t, q = placement_mount(mount, LARGE, index, pitch_index, piece)
-    tags = ["airport_lamp", "airport_lens", "airport_light_search", LASER_LIGHT_TAG,
-            "airport_search_head", "airport_search_rot", f"airport_dir_{index}",
-            "airport_search_size_large", tilt_tag(LARGE, pitch_index)]
-    if mount == MOUNT_CEILING:
-        tags.append(CEILING_TAG)
-    tagstr = '["' + '","'.join(tags) + '"]'
-    return (f'execute if entity @s[{predicate}] align xyz run summon minecraft:block_display ~ ~ ~ '
-            f'{{block_state:{{Name:"{LASER_LENS_BLOCK}"}},Tags:{tagstr},'
-            f'transformation:{{translation:{vf(t)},left_rotation:{vf(q)},'
-            f'right_rotation:[0f,0f,0f,1f],scale:{vf(piece.size)}}},'
-            f'brightness:{{block:15,sky:15}},view_range:8.0f}}')
-
-
 def interaction(index, pitch_index, predicate, mount=MOUNT_FLOOR, variant=LEGACY):
     """只留一个交互箱：底座（开关/开面板）；灯头转向、后盖俯仰改由客户端面板做（26.26.0）。
 
@@ -562,6 +573,8 @@ def interaction(index, pitch_index, predicate, mount=MOUNT_FLOOR, variant=LEGACY
     power_offset = (1.0 - height) if mount == MOUNT_CEILING else 0.0
     power_y = "~" if abs(power_offset) < 1e-9 else "~" + fnum(power_offset)
     tags = ["airport_lamp", "airport_search_interact", "airport_search_power", f"airport_dir_{index}"]
+    if variant.key == "laser":
+        tags.append(LASER_TAG)
     if mount == MOUNT_CEILING:
         tags.append(CEILING_TAG)
     if variant.size_tag:
@@ -584,16 +597,11 @@ def piece_lines(mount, variant, default_pitch, note):
         if variant.size_tag:
             pred += f",tag={variant.size_tag}"
         for piece in pieces:
-            if variant.model == "moving":
+            if variant.model in ("moving", "laser"):
                 if piece.name == SOURCE_PIECE:
                     for src in ("glow", "plain"):
                         out.append(summon(i, default_pitch, piece,
                                           f"{pred},tag=airport_src_{src}", src, mount, variant))
-                elif variant.key == "large" and piece.name == "lens":
-                    # 同一套大灯区域：普通大光束灯用白玻璃灯罩；激光灯（frame 带 airport_laser）用白石英灯罩
-                    out.append(summon(i, default_pitch, piece, f"{pred},tag=!{LASER_TAG}",
-                                      mount=mount, variant=variant))
-                    out.append(summon_laser_lens(i, default_pitch, f"{pred},tag={LASER_TAG}", mount))
                 else:
                     out.append(summon(i, default_pitch, piece, pred, mount=mount, variant=variant))
             elif piece.role == "body":
@@ -615,8 +623,16 @@ def region_lines():
                            "天花板框 Facing 0"))
     for variant in VARIANTS[1:]:
         out.append("")
-        model_note = "移动头模型（灰底座/铁灰灯弓/黑灯箱 + 白玻璃灯罩，俯仰 ±90°）" if variant.model == "moving" else "旧模型"
-        out.append(f"# ---- {variant.paper}（25 号 {variant.scale:g}×，{model_note}）：独立纸名与尺寸；"
+        if variant.key == "large":
+            model_note = "移动头模型（灰底座/铁灰灯弓/黑灯箱 + 白玻璃灯罩，俯仰 ±90°）"
+            number = "25"
+        elif variant.key == "laser":
+            model_note = "激光移动头模型（灰底座/细灯弓/扁黑灯箱 + 小石英灯孔，俯仰 ±90°）"
+            number = "26"
+        else:
+            model_note = "旧模型"
+            number = "25"
+        out.append(f"# ---- {variant.paper}（{number} 号 {variant.scale:g}×，{model_note}）：独立纸名与尺寸；"
                    "地面 + 吊装 ----")
         out.extend(piece_lines(MOUNT_FLOOR, variant, default_pitch_for(variant, MOUNT_FLOOR),
                                f"地面框 Facing 1（{variant.paper}）"))
@@ -646,7 +662,12 @@ def apply_pose_lines(mount=MOUNT_FLOOR, variant=LEGACY):
            "# 按 target 写转动件的 transformation，最后换 dir/tilt 标签。",
            "# 由 tools/gen_searchlight.py 生成，勿手改"]
     if variant.key != "legacy":
-        model_note = "移动头模型" if variant.model == "moving" else "旧模型"
+        if variant.model == "moving":
+            model_note = "移动头模型"
+        elif variant.model == "laser":
+            model_note = "激光移动头模型"
+        else:
+            model_note = "旧模型"
         out.insert(1, f"# 尺寸变体：{variant.paper}（{variant.scale:g}×，{model_note}）")
     pieces = pieces_for(variant)
     pitches = pitches_for(variant)
@@ -691,12 +712,21 @@ def apply_pose_lines(mount=MOUNT_FLOOR, variant=LEGACY):
 
 
 def apply_pose_dispatch_lines():
-    out = ["# 探照灯落姿态分派：按尺寸/安装方式走各自的姿态表（旧/小 112 套，大灯 208 套）",
+    out = ["# 光束灯/激光灯落姿态分派：按尺寸/安装方式走各自的姿态表（旧/小 112 套，大灯 208 套，激光灯 208 套）",
            "# 由 tools/gen_searchlight.py 生成，勿手改"]
+    # 激光灯带 airport_search_size_large（复用大灯 13 档/箱/UI），必须先按 airport_laser 分派
+    out.append(f"execute if entity @s[tag={LASER_TAG},tag={CEILING_TAG}] "
+               f"run function airport:search_apply_pose_laser_ceiling")
+    out.append(f"execute if entity @s[tag={LASER_TAG}] unless entity @s[tag={CEILING_TAG}] "
+               f"run function airport:search_apply_pose_laser_floor")
     for variant in VARIANTS[1:]:
-        out.append(f"execute if entity @s[tag={variant.size_tag},tag={CEILING_TAG}] "
+        if variant.key == "laser":
+            continue
+        out.append(f"execute if entity @s[tag={variant.size_tag}] unless entity @s[tag={LASER_TAG}] "
+                   f"if entity @s[tag={CEILING_TAG}] "
                    f"run function airport:search_apply_pose{variant.suffix}_ceiling")
-        out.append(f"execute if entity @s[tag={variant.size_tag}] unless entity @s[tag={CEILING_TAG}] "
+        out.append(f"execute if entity @s[tag={variant.size_tag}] unless entity @s[tag={LASER_TAG}] "
+                   f"unless entity @s[tag={CEILING_TAG}] "
                    f"run function airport:search_apply_pose{variant.suffix}_floor")
     out.append(f"execute unless entity @s[tag={VARIANTS[1].size_tag}] "
                f"unless entity @s[tag={VARIANTS[2].size_tag}] if entity @s[tag={CEILING_TAG}] "
@@ -860,6 +890,16 @@ def set_dir_lines(dir_index):
 
 def pickup_at_lines():
     """回收：执行位置 = 灯罩（方块角）。只删本灯的交互箱，**不按大半径**——相邻灯只隔 1 格。"""
+    ceiling_boxes = []
+    seen_boxes = set()
+    for variant in VARIANTS[1:]:
+        if (variant.size_tag, variant.scale) in seen_boxes:
+            continue
+        seen_boxes.add((variant.size_tag, variant.scale))
+        ceiling_boxes.append(
+            f"execute if entity @s[tag={CEILING_TAG},tag={variant.size_tag}] "
+            f"positioned ~0.5 ~{fnum(1.0 - 0.25 * variant.scale)} ~0.5 run kill "
+            f"@e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]")
     out = ["# 探照灯回收：执行位置 = 灯罩（方块角）",
            "# 底座箱偏移：地面 y=0；吊装按尺寸 y=1-0.25×缩放（旧 1.0×=0.75 / 小 0.5×=0.875 / 大 1.3×=0.675）",
            "# 老灯（≤26.26.0）另有灯头箱（0.5,0.25,0.5）和后盖俯仰箱（按姿态偏移）",
@@ -871,10 +911,7 @@ def pickup_at_lines():
            "@e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]",
            "execute if entity @s[tag=airport_search_ceiling] positioned ~0.5 ~0.75 ~0.5 run kill "
            "@e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]",
-           *[f"execute if entity @s[tag={CEILING_TAG},tag={variant.size_tag}] "
-             f"positioned ~0.5 ~{fnum(1.0 - 0.25 * variant.scale)} ~0.5 run kill "
-             f"@e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]"
-             for variant in VARIANTS[1:]],
+           *ceiling_boxes,
            "execute positioned ~0.5 ~0.25 ~0.5 run kill "
            "@e[type=minecraft:interaction,tag=airport_search_aim,distance=..0.05]",
            "execute positioned ~0.5 ~ ~0.5 run kill "
@@ -914,9 +951,15 @@ def beam_lines():
 
 def convert_lines(mount=MOUNT_FLOOR, variant=LEGACY):
     default_label = pitches_for(variant)[default_pitch_for(variant, mount)][1]
-    model_note = "；大光束灯移动头模型（灰底座/铁灰灯弓/黑灯箱 + 白玻璃灯罩，俯仰 ±90°）" if variant.model == "moving" else ""
+    if variant.model == "moving":
+        model_note = "；大光束灯移动头模型（灰底座/铁灰灯弓/黑灯箱 + 白玻璃灯罩，俯仰 ±90°）"
+    elif variant.model == "laser":
+        model_note = "；激光灯移动头模型（灰底座/细灯弓/扁黑灯箱 + 小石英灯孔，俯仰 ±90°）"
+    else:
+        model_note = ""
+    title = "激光灯（26 号）" if variant.key == "laser" else "探照灯（25 号）"
     if mount == MOUNT_CEILING:
-        out = ["# 探照灯（25 号）吊装：天花板框（Facing 0）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
+        out = [f"# {title}吊装：天花板框（Facing 0）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
                "# 由 tools/gen_searchlight.py 生成，勿手改",
                "# 吊装 = 地面姿态绕灯的水平朝向轴转 180°（底座贴天花板）；"
                f"默认{default_label}{model_note}",
@@ -924,69 +967,24 @@ def convert_lines(mount=MOUNT_FLOOR, variant=LEGACY):
         if variant.size_tag:
             out.append(f"tag @s add {variant.size_tag}")
         out.append(f"tag @s add {CEILING_TAG}")
+        if variant.key == "laser":
+            out.append(f"tag @s add {LASER_TAG}")
     else:
-        out = ["# 探照灯（25 号）：地面框（Facing 1）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
+        out = [f"# {title}：地面框（Facing 1）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
                "# 由 tools/gen_searchlight.py 生成，勿手改",
                "# 默认档 0（南）：8 格内没有玩家时也能出灯，不会吞掉框和纸",
                f"# 俯仰默认{default_label}；放置后可用客户端面板调俯仰{model_note}",
                f"tag @s add {kind_for(mount, variant)}"]
         if variant.size_tag:
             out.append(f"tag @s add {variant.size_tag}")
+        if variant.key == "laser":
+            out.append(f"tag @s add {LASER_TAG}")
     for i in range(DIR_COUNT):
         out.append(f"tag @s remove airport_dir_{i}")
     out.append("")
     out.append("tag @s add airport_dir_0")
     for i in range(1, DIR_COUNT):
         # yaw 档心先归一到 (-180, 180]，再按需要跨 ±180 拆成两段；右端减 0.01 防止边界双命中
-        center = ((i * STEP + 180.0) % 360.0) - 180.0
-        lo, hi = center - STEP / 2, center + STEP / 2
-        if lo < -180.0:
-            ranges = [(lo + 360.0, 180.0), (-180.0, hi - 0.01)]
-        elif hi > 180.0:
-            ranges = [(lo, 180.0), (-180.0, hi - 360.0 - 0.01)]
-        else:
-            ranges = [(lo, hi - 0.01)]
-        for a, b in ranges:
-            out.append(f"execute if entity @p[distance=..8,y_rotation={fnum(a, 2)}..{fnum(b, 2)}] "
-                       f"run tag @s add airport_dir_{i}")
-    out.append("")
-    for i in range(1, DIR_COUNT):
-        out.append(f"execute if entity @s[tag=airport_dir_{i}] run tag @s remove airport_dir_0")
-    out.append("")
-    out.append("function airport:convert_now")
-    return out
-
-
-def convert_laser_lines(mount=MOUNT_FLOOR):
-    """26 号激光灯：与 25 号大光束灯共用模型/姿态/面板，只多一个 airport_laser 标签选石英灯罩。"""
-    default_label = pitches_for(LARGE)[default_pitch_for(LARGE, mount)][1]
-    if mount == MOUNT_CEILING:
-        out = [
-            "# 激光灯（26 号）吊装：天花板框（Facing 0）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
-            "# 由 tools/gen_searchlight.py 生成，勿手改",
-            "# 与 25 号大光束灯共用移动头模型/姿态/面板/共享总线；灯罩为白色石英（airport_light_laser）；"
-            f"默认{default_label}",
-            "tag @s add airport_kind_search_large_ceiling",
-            "tag @s add airport_search_size_large",
-            "tag @s add airport_search_ceiling",
-            f"tag @s add {LASER_TAG}",
-        ]
-    else:
-        out = [
-            "# 激光灯（26 号）：地面框（Facing 1）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
-            "# 由 tools/gen_searchlight.py 生成，勿手改",
-            "# 默认档 0（南）：8 格内没有玩家时也能出灯，不会吞掉框和纸",
-            "# 与 25 号大光束灯共用移动头模型/姿态/面板/共享总线；灯罩为白色石英（airport_light_laser）；"
-            f"默认{default_label}",
-            "tag @s add airport_kind_search_large",
-            "tag @s add airport_search_size_large",
-            f"tag @s add {LASER_TAG}",
-        ]
-    for i in range(DIR_COUNT):
-        out.append(f"tag @s remove airport_dir_{i}")
-    out.append("")
-    out.append("tag @s add airport_dir_0")
-    for i in range(1, DIR_COUNT):
         center = ((i * STEP + 180.0) % 360.0) - 180.0
         lo, hi = center - STEP / 2, center + STEP / 2
         if lo < -180.0:
@@ -1072,17 +1070,21 @@ def check():
     for variant in VARIANTS:
         errors += check_mount(MOUNT_FLOOR, variant)
         errors += check_mount(MOUNT_CEILING, variant)
-    # 26 号激光灯：复用大灯区域，只多石英灯罩；检查每种安装方式 16 个激光灯罩、白光灯罩都排除 airport_laser
-    laser_lens = [line for line in region_lines() if LASER_LIGHT_TAG in line]
+    # 26 号激光灯：独立模型/区域；检查每种安装方式 16 个石英灯罩、普通大灯白玻璃灯罩仍为 32 行
+    laser_lens = [line for line in region_lines() if LASER_LIGHT_TAG in line and LASER_LENS_BLOCK in line]
     plain_lens = [line for line in region_lines() if "white_stained_glass" in line and '"airport_lens"' in line]
-    if len(laser_lens) != DIR_COUNT * 2 or any(LASER_LENS_BLOCK not in line for line in laser_lens):
-        errors.append(f"激光灯罩行数/方块不对：{len(laser_lens)} 行（期望 {DIR_COUNT * 2} 行、{LASER_LENS_BLOCK}）")
-    if len(plain_lens) != DIR_COUNT * 2 or any(f"tag=!{LASER_TAG}" not in line for line in plain_lens):
-        errors.append(f"普通大灯白玻璃灯罩未排除 airport_laser：{len(plain_lens)} 行（期望 {DIR_COUNT * 2}）")
+    if len(laser_lens) != DIR_COUNT * 2 or any(LASER_TAG not in line for line in laser_lens):
+        errors.append(f"激光灯罩行数/标签不对：{len(laser_lens)} 行（期望 {DIR_COUNT * 2} 行、{LASER_LENS_BLOCK}+{LASER_TAG}）")
+    if len(plain_lens) != DIR_COUNT * 2:
+        errors.append(f"普通大灯白玻璃灯罩行数不对：{len(plain_lens)} 行（期望 {DIR_COUNT * 2}）")
     for mount in (MOUNT_FLOOR, MOUNT_CEILING):
-        lines = convert_laser_lines(mount)
+        lines = convert_lines(mount, LASER)
         if f"tag @s add {LASER_TAG}" not in lines or lines[-1] != "function airport:convert_now":
             errors.append(f"激光灯 {mount} 转换函数缺少 {LASER_TAG} 或 convert_now")
+    dispatch = apply_pose_dispatch_lines()
+    if (not any("search_apply_pose_laser_floor" in line for line in dispatch)
+            or not any("search_apply_pose_laser_ceiling" in line for line in dispatch)):
+        errors.append("search_apply_pose 分派缺少激光灯姿态表")
     if errors:
         for e in errors:
             print("ERROR", e)
@@ -1157,8 +1159,6 @@ def write():
         write_text(convert_path(MOUNT_CEILING, variant), convert_lines(MOUNT_CEILING, variant))
         write_text(apply_pose_path(MOUNT_FLOOR, variant), apply_pose_lines(MOUNT_FLOOR, variant))
         write_text(apply_pose_path(MOUNT_CEILING, variant), apply_pose_lines(MOUNT_CEILING, variant))
-    write_text(convert_laser_path(MOUNT_FLOOR), convert_laser_lines(MOUNT_FLOOR))
-    write_text(convert_laser_path(MOUNT_CEILING), convert_laser_lines(MOUNT_CEILING))
     write_text(PICKUP_AT, pickup_at_lines())
     write_text(MIGRATE, migrate_lines())
     for p, _name, _deg in PITCHES:
@@ -1170,16 +1170,14 @@ def write():
     convert_desc = "、".join(
         f"{os.path.basename(convert_path(mount, variant))} {len(convert_lines(mount, variant))} 行"
         for variant in VARIANTS for mount in (MOUNT_FLOOR, MOUNT_CEILING))
-    print(f"已写入：探照灯区域 {len(region_lines())} 行（3 尺寸 × 地面/吊装）；{convert_desc}；"
-          f"激光灯 convert_search_laser(_ceiling) {len(convert_laser_lines(MOUNT_FLOOR))}/"
-          f"{len(convert_laser_lines(MOUNT_CEILING))} 行；"
+    print(f"已写入：探照灯/激光灯区域 {len(region_lines())} 行（{len(VARIANTS)} 个纸名 × 地面/吊装）；{convert_desc}；"
           f"search_beam_one.mcfunction {len(beam_lines())} 行；"
           f"search_rotate_at.mcfunction {len(rotate_lines())} 行；"
           f"search_pitch_at.mcfunction {len(pitch_lines())} 行；"
-          f"search_apply_pose 分派 + {len(VARIANTS)} 尺寸 × 地面/吊装姿态表；"
+          f"search_apply_pose 分派 + {len(VARIANTS)} 个纸名 × 地面/吊装姿态表；"
           f"search_pickup_at.mcfunction {len(pickup_at_lines())} 行；"
           f"search_migrate_pitch + 7 个旧 set_tilt + 13 个大灯 set_tilt_large + 16 个 set_dir；"
-          f"全局交互箱已跳过全部探照灯 kind")
+          f"全局交互箱已跳过全部探照灯/激光灯 kind")
 
 
 def main():

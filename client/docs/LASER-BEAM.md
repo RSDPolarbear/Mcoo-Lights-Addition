@@ -1,37 +1,41 @@
-# 激光灯客户端光束契约（26 号，客户端 26.12.29 / 数据包 26.40.0）
+# 激光灯客户端光束契约（26 号，客户端 26.12.30 / 数据包 26.41.0）
 
 > 本文是 `client/` 与 **Mcoo-Lights-Addition** 数据包之间关于 26 号激光灯的识别/渲染契约。
-> 数据包规格：`../../REQUIREMENTS.md` §3.16、D74；渲染/姿态：`../../docs/DISPLAY-RENDERING.md` §4.14（复用 §4.13 大灯）。
+> 数据包规格：`../../REQUIREMENTS.md` §3.16、D75；几何/姿态：`../../docs/DISPLAY-RENDERING.md` §4.14。
 > 状态：本地构建实机通过（2026-12-24）；证据 `../../docs/evidence/2026-12-24-laser-lamp.md`。
-> **26.39.0 的 6 件红激光初版已废弃**；26.40.0 起激光灯 = 大光束灯移动头模型的同款变体。
+> **26.39.0 的 6 件红激光、26.40.0 的“大灯 17 件共用外观”均已废弃**；
+> 26.41.0 起激光灯是独立的 13 件移动头模型（扁灯箱 + 细灯弓 + 小石英灯孔）。
 
 ## 1. 数据包提供什么
 
-26 号激光灯（纸名 `激光灯`）复用 25 号大光束灯的 **17 件移动头模型**（16 向 × 13 俯仰 × 地面/吊装），
-唯一几何差异是**灯罩方块**；客户端只认**灯罩**这一件：
+26 号激光灯（纸名 `激光灯`）是独立外观的移动头：沿用大灯底座/提手/枢轴，灯弓更细，
+灯箱为扁长方体，灯罩缩成前脸的小石英灯孔；仍支持 16 向 × 13 俯仰 × 地面/吊装。
+客户端只认**灯罩**这一件：
 
 | 字段 | 值 | 用途 |
 | :--- | :--- | :--- |
 | `block_state` | `minecraft:quartz_block`（白色石英） | 识别（与光束灯的白玻璃/白混凝土区分） |
-| `transformation.scale` | `(0.40625, 0.40625, 0.08125)`（大灯灯罩 scale，容差 0.01） | 识别（同时得到 `modelScale=1.3`） |
+| `transformation.scale` | `(0.125, 0.125, 0.0625)`（小灯孔，容差 0.01） | 识别 |
 | `transformation.left_rotation` | 16 档水平 × 13 档俯仰的合成四元数 | 光束方向：局部 **−Z** 为灯面法线 |
 | `transformation.translation` | 方块角到灯罩的偏移 | 光束起点 |
 | `brightness` | 开 = 15 / 关 = 2 | 开/关状态（服务端 `data merge` 后客户端同步） |
 
 灯罩实体带 `airport_light_laser`（回收还 `激光灯` 纸）与 `airport_light_search`（搜索灯拾取路径找灯罩），
-并带大灯的 `airport_search_head` / `airport_search_rot` / `airport_search_size_large` / `airport_ptilt_*`
-（以及吊装 `airport_search_ceiling`），所以大灯的 16×13 姿态表、13 档俯仰、0.65×0.325 底座箱、
-红石联动、共享总线与面板动作全部直接复用；帧上额外带 `airport_laser` 让大灯区域只换灯罩方块。
-交互箱是大灯同款 0.65×0.325 底座箱（地面 y=0 / 吊装 y=0.675），不是普通灯 0.5×0.5 箱。
+并带 `airport_search_head` / `airport_search_rot` / `airport_search_size_large` / `airport_ptilt_*`
+（以及吊装 `airport_search_ceiling`）和 `airport_laser`。整个灯 13 件，转换标签是
+`airport_kind_search_laser(_ceiling)` + `airport_search_size_large` + `airport_laser`；
+姿态由独立的 `search_apply_pose_laser_{floor,ceiling}` 落，其余面板/交互箱/红石/共享总线/复制器仍按
+`airport_search_size_large` 复用大灯体系。交互箱是 0.65×0.325 底座箱（地面 y=0 / 吊装 y=0.675）。
 
 ## 2. 客户端做什么
 
-1. `SearchlightCone.extract` 先匹配 `quartz_block` + scale `(0.40625,0.40625,0.08125)`，
-   命中返回 `BeamState(..., modelScale=1.3, laser=true)`；普通大光束灯仍按白玻璃（兼容旧白混凝土）+ 1.3× 识别。
+1. `SearchlightCone.extract` 匹配 `quartz_block` + scale `(0.125,0.125,0.0625)`，
+   命中返回 `BeamState(..., modelScale=1.3, laser=true)`；`modelScale` 固定 1.3 只为让面板/复制器按
+   大灯 13 档处理，灯罩本身不是大灯灯罩尺寸。普通大光束灯仍按白玻璃（兼容旧白混凝土）+ 1.3× 识别。
 2. `effectiveConfig(beam)`：激光灯读同格共享总线的**射程 / 亮度**，张角强制为 **0°**
    （`BeamConfigStore` 的 `mcoo_beam` 总线仍可能存在，但激光灯忽略角度；面板也不显示张角行）。
 3. 渲染：`SearchlightCone.emitLaser` 不走锥面，画 **4 个侧面组成的细方柱**，
-   横截面 **0.0625×0.0625 格（1 个 Minecraft 像素）**、沿 `left_rotation` 局部 −Z 从灯罩前表面
+   横截面 **0.0625×0.0625 格（1 个 Minecraft 像素）**、沿 `left_rotation` 局部 −Z 从小灯孔前表面
    延伸到共享射程；白色 `0xFFFFFF`、alpha `0.85×亮度`，宽度不随距离变化（**平行光、无张角**）。
    仍复用自建无雾 `position_color` 管线 / Iris 回退。
 4. 遮挡/玻璃染色：`BeamOcclusion` 对激光灯只沿轴打 **1 条射线**（`castRay` 零径向、零张角），
@@ -46,12 +50,12 @@
 - L 面板「光束灯」开关（`RenderSettings.isSearchlightEnabled()`）同时控制激光光束；
   关掉后激光灯只剩灯体，与没装模组时一致。
 - Iris 开了 shaderpack 时与光束灯一样改用原版 `entity_translucent_emissive`，阴影 pass 跳过。
-- 没装模组的玩家只看到灯体和白色石英灯罩；数据包不依赖客户端。
+- 没装模组的玩家只看到扁灯箱、细灯弓和小白石英灯孔；数据包不依赖客户端。
 
 ## 4. 版本配套与已验证
 
-- 客户端 **26.12.29+** 需要数据包 **26.40.0+**；旧客户端（<=26.12.28）看到激光灯灯体但不会画光束
-  （不会把 `quartz_block` 误认成光束灯灯罩；初版 `red_stained_glass` 识别已移除）。
-- 实机（2026-12-24，隔离客户端 26.12.29 + HiOre 26.56.79 + 测试服 26.40.0）：
-  地面/吊装各 17 展示 + 0.65×0.325 箱；单盏地面灯白墙前 1 像素白色平行光束；地面 +30°/吊装 −30° 同时可见；
-  激光灯面板 6 行无张角；大光束灯面板 7 行（含张角）回归正常。
+- 客户端 **26.12.30+** 需要数据包 **26.41.0+**；旧客户端（<=26.12.29）只认识大灯共用灯罩的
+  quartz + 大灯 scale，看到新激光灯不会画光束。
+- 实机（2026-12-24，隔离客户端 26.12.30 + HiOre 26.56.79 + 测试服 26.41.0）：
+  独立 13 件外观、地面/吊装、16 档 yaw 16/16、13 档俯仰（p90）、白墙截断、激光灯面板 6 行无张角；
+  大光束灯面板 7 行回归正常。
