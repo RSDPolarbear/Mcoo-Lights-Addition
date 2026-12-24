@@ -55,7 +55,8 @@ import org.joml.Vector3fc;
  * 段数由 L 键面板「探照灯 → 光束精度」决定（{@link RenderSettings#SEGMENT_OPTIONS}，默认 32）：
  * 没有遮挡数据时每段都走满射程；穿过玻璃的扇区还会按玻璃交界面切成几段、后段乘上玻璃的染色。</p>
  *
- * <p>识别只用客户端同步数据：灯罩 = 黄混凝土 + scale ≈ (0.3125, 0.3125, 0.0625)，
+ * <p>识别只用客户端同步数据：灯罩 = 黄混凝土 + 三种模型缩放之一
+ * （旧 1.0× / 小 0.5× / 大 1.3×，基准 scale = (0.3125, 0.3125, 0.0625)），
  * 亮度 ≥ 10 视为开着；方向 = 灯罩 left_rotation 的局部 −Z。</p>
  *
  * <p>光影兼容：Iris 正在用 shaderpack 时，自建管线不在 shaderpack 的 program 映射里（日志报
@@ -68,6 +69,8 @@ public final class SearchlightCone {
     public static final float LENS_SCALE_Y = 0.3125f;
     public static final float LENS_SCALE_Z = 0.0625f;
     public static final float SCALE_EPSILON = 0.01f;
+    /** 25 号光束灯家族的三种整体缩放：旧光束灯 1.0× / 小光束灯 0.5× / 大光束灯 1.3×。 */
+    private static final float[] MODEL_SCALES = {1.0f, 0.5f, 1.3f};
     public static final int ON_BLOCK_LIGHT = 10;
 
     /**
@@ -78,7 +81,8 @@ public final class SearchlightCone {
     public static int segments() {
         return RenderSettings.segments();
     }
-    private static final float BEAM_START = -0.50f;
+    /** 1.0× 模型的锥面顶点在灯罩中心后方 0.5 格；小/大灯按模型缩放同步缩放。 */
+    private static final float BEAM_BACK = 0.50f;
 
     /** 某盏灯的射程/张角；服务端还没给值就是默认值（共享总线缓存见 {@link BeamConfigStore}）。 */
     public static BeamConfigStore.BeamConfig configFor(BlockPos lampPos) {
@@ -94,14 +98,14 @@ public final class SearchlightCone {
     }
 
     /** 轴向长度 {@code axialLength} 处的锥面半径 = tan(半角) ×（长度 + 顶点后缩量）。 */
-    static float radiusAt(BeamConfigStore.BeamConfig config, float axialLength) {
+    static float radiusAt(BeamConfigStore.BeamConfig config, float axialLength, float modelScale) {
         return (float) (Math.tan(Math.toRadians(config.angleDeg() * 0.5f))
-                * (axialLength + Math.abs(BEAM_START)));
+                * (axialLength + BEAM_BACK * modelScale));
     }
 
     /** 远端圆环半径 = tan(半角) ×（射程 + 顶点后缩量）；与 26.26.0 的几何完全一致。 */
-    private static float outerRadius(BeamConfigStore.BeamConfig config) {
-        return radiusAt(config, config.range());
+    private static float outerRadius(BeamConfigStore.BeamConfig config, float modelScale) {
+        return radiusAt(config, config.range(), modelScale);
     }
 
     /**
@@ -276,9 +280,8 @@ public final class SearchlightCone {
         if (transformation == null)
             return null;
         Vector3fc scale = transformation.scale();
-        if (Math.abs(scale.x() - LENS_SCALE_X) > SCALE_EPSILON
-                || Math.abs(scale.y() - LENS_SCALE_Y) > SCALE_EPSILON
-                || Math.abs(scale.z() - LENS_SCALE_Z) > SCALE_EPSILON)
+        float modelScale = modelScaleOf(scale);
+        if (modelScale == 0.0f)
             return null;
         int packed = renderState.brightnessOverride();
         boolean on = packed >= 0 && Brightness.unpack(packed).block() >= ON_BLOCK_LIGHT;
@@ -291,7 +294,19 @@ public final class SearchlightCone {
                 translation.y() + half.y,
                 translation.z() + half.z);
         Vector3f direction = rotation.transform(new Vector3f(0.0f, 0.0f, -1.0f)).normalize();
-        return new BeamState(origin, direction, on, display.blockPosition());
+        return new BeamState(origin, direction, on, display.blockPosition(), modelScale);
+    }
+
+    /** 灯罩 scale → 模型整体缩放（1.0× / 0.5× / 1.3×）；不是光束灯返回 0。 */
+    private static float modelScaleOf(Vector3fc scale) {
+        for (float modelScale : MODEL_SCALES) {
+            if (Math.abs(scale.x() - LENS_SCALE_X * modelScale) <= SCALE_EPSILON
+                    && Math.abs(scale.y() - LENS_SCALE_Y * modelScale) <= SCALE_EPSILON
+                    && Math.abs(scale.z() - LENS_SCALE_Z * modelScale) <= SCALE_EPSILON) {
+                return modelScale;
+            }
+        }
+        return 0.0f;
     }
 
     /** 灯罩的剔除包围盒扩成整条光束，避免灯在身后时光束被剔除（见 DisplayCullingMixin）。
@@ -309,12 +324,13 @@ public final class SearchlightCone {
         double ex = display.getX();
         double ey = display.getY();
         double ez = display.getZ();
-        double minX = ex + Math.min(start.x, end.x) - CULL_PADDING - outerRadius(config);
-        double minY = ey + Math.min(start.y, end.y) - CULL_PADDING - outerRadius(config);
-        double minZ = ez + Math.min(start.z, end.z) - CULL_PADDING - outerRadius(config);
-        double maxX = ex + Math.max(start.x, end.x) + CULL_PADDING + outerRadius(config);
-        double maxY = ey + Math.max(start.y, end.y) + CULL_PADDING + outerRadius(config);
-        double maxZ = ez + Math.max(start.z, end.z) + CULL_PADDING + outerRadius(config);
+        float radius = outerRadius(config, beam.modelScale());
+        double minX = ex + Math.min(start.x, end.x) - CULL_PADDING - radius;
+        double minY = ey + Math.min(start.y, end.y) - CULL_PADDING - radius;
+        double minZ = ez + Math.min(start.z, end.z) - CULL_PADDING - radius;
+        double maxX = ex + Math.max(start.x, end.x) + CULL_PADDING + radius;
+        double maxY = ey + Math.max(start.y, end.y) + CULL_PADDING + radius;
+        double maxZ = ez + Math.max(start.z, end.z) + CULL_PADDING + radius;
         return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
@@ -355,6 +371,7 @@ public final class SearchlightCone {
         int segments = radials.length;
         float range = config.range();
         float tanHalf = (float) Math.tan(Math.toRadians(config.angleDeg() * 0.5f));
+        float beamStart = -BEAM_BACK * beam.modelScale();
         // 亮度是全服共享的每灯参数（D63）：直接乘在灯口 alpha 上，10..150%（100 = 原效果）。
         float brightness = config.brightness() / 100.0f;
         if (brightness <= 0.0f || Float.isNaN(brightness)) {
@@ -367,7 +384,7 @@ public final class SearchlightCone {
             for (int i = 0; i < segments; i++) {
                 BeamOcclusion.Sector sector = sectors == null ? null : sectors[i];
                 float cut = sector == null ? range : sector.length();
-                if (cut <= BEAM_START) {
+                if (cut <= beamStart) {
                     continue;
                 }
                 // 这个扇区的凸面按玻璃交界面切成几段：玻璃前白色，过后乘上玻璃颜色。
@@ -375,12 +392,12 @@ public final class SearchlightCone {
                 int[] colors = sector == null ? WHITE_ONLY : sector.colors();
                 Vector3f right = radials[i];
                 Vector3f left = radials[(i + segments - 1) % segments];
-                float t0 = BEAM_START;
+                float t0 = beamStart;
                 for (int k = 0; k < colors.length; k++) {
                     float t1 = k < crossings.length ? crossings[k] : cut;
                     if (t1 > t0) {
                         band(consumer, pose, beam.origin(), direction, right, left, tanHalf, layerFactor,
-                                apexAlpha, cut, t0, t1, colors[k]);
+                                apexAlpha, cut, t0, t1, beamStart, colors[k]);
                         t0 = t1;
                     }
                 }
@@ -388,28 +405,32 @@ public final class SearchlightCone {
         }
     }
 
-    /** 锥面上的一个轴向区间（t0→t1）在角度 left→right 之间的一小片。t = −0.5 时收敛到灯口顶点。 */
+    /** 锥面上的一个轴向区间（t0→t1）在角度 left→right 之间的一小片。t = −0.5×模型缩放 时收敛到灯口顶点。 */
     private static void band(VertexConsumer consumer, PoseStack.Pose pose, Vector3f origin, Vector3f axis,
                              Vector3f right, Vector3f left, float tanHalf, float layerFactor,
-                             float apexAlpha, float cut, float t0, float t1, int rgb) {
-        float alpha0 = alphaAt(apexAlpha, cut, t0);
-        float alpha1 = alphaAt(apexAlpha, cut, t1);
-        vertex(consumer, pose, conePoint(origin, axis, right, tanHalf, layerFactor, t0), axis, rgb, alpha0);
-        vertex(consumer, pose, conePoint(origin, axis, left, tanHalf, layerFactor, t0), axis, rgb, alpha0);
-        vertex(consumer, pose, conePoint(origin, axis, left, tanHalf, layerFactor, t1), axis, rgb, alpha1);
-        vertex(consumer, pose, conePoint(origin, axis, right, tanHalf, layerFactor, t1), axis, rgb, alpha1);
+                             float apexAlpha, float cut, float t0, float t1, float beamStart, int rgb) {
+        float alpha0 = alphaAt(apexAlpha, cut, t0, beamStart);
+        float alpha1 = alphaAt(apexAlpha, cut, t1, beamStart);
+        vertex(consumer, pose, conePoint(origin, axis, right, tanHalf, layerFactor, t0, beamStart),
+                axis, rgb, alpha0);
+        vertex(consumer, pose, conePoint(origin, axis, left, tanHalf, layerFactor, t0, beamStart),
+                axis, rgb, alpha0);
+        vertex(consumer, pose, conePoint(origin, axis, left, tanHalf, layerFactor, t1, beamStart),
+                axis, rgb, alpha1);
+        vertex(consumer, pose, conePoint(origin, axis, right, tanHalf, layerFactor, t1, beamStart),
+                axis, rgb, alpha1);
     }
 
-    /** 轴向长度 axial 处的锥面点：origin + axis*t + radial*tan(半角)*(t+0.5)*层系数。 */
+    /** 轴向长度 axial 处的锥面点：origin + axis*t + radial*tan(半角)*(t+0.5×模型缩放)*层系数。 */
     private static Vector3f conePoint(Vector3f origin, Vector3f axis, Vector3f radial,
-                                      float tanHalf, float layerFactor, float axial) {
-        float radius = tanHalf * (axial - BEAM_START) * layerFactor;
+                                      float tanHalf, float layerFactor, float axial, float beamStart) {
+        float radius = tanHalf * (axial - beamStart) * layerFactor;
         return new Vector3f(origin).fma(axial, axis).fma(radius, radial);
     }
 
     /** 灯口 alpha 到该扇区末端 0 的线性衰减（和 26.26.0 的单三角形插值一致）。 */
-    private static float alphaAt(float apexAlpha, float cut, float axial) {
-        float alpha = apexAlpha * (cut - axial) / (cut - BEAM_START);
+    private static float alphaAt(float apexAlpha, float cut, float axial, float beamStart) {
+        float alpha = apexAlpha * (cut - axial) / (cut - beamStart);
         return Math.max(0.0f, Math.min(1.0f, alpha));
     }
 
@@ -437,7 +458,7 @@ public final class SearchlightCone {
     }
 
     /** 实体局部坐标下的光束参数。 */
-    public record BeamState(Vector3f origin, Vector3f direction, boolean on, BlockPos pos) {
+    public record BeamState(Vector3f origin, Vector3f direction, boolean on, BlockPos pos, float modelScale) {
     }
 
     /** 由 {@code DisplayEntityRenderStateMixin} 实现，用来把 extract 结果带到 submit。 */

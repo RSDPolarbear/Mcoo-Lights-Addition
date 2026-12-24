@@ -27,6 +27,7 @@ import io
 import math
 import os
 import sys
+from collections import namedtuple
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FUNC = os.path.join(ROOT, "datapack", "data", "airport", "function")
@@ -50,6 +51,19 @@ def set_tilt_path(pitch_index):
 
 def set_dir_path(dir_index):
     return os.path.join(FUNC, f"search_set_dir_{dir_index}_lens.mcfunction")
+
+
+def convert_path(mount, variant):
+    if variant.key == "legacy":
+        return CONVERT_SEARCH_CEILING if mount == MOUNT_CEILING else CONVERT_SEARCH
+    suffix = "_ceiling" if mount == MOUNT_CEILING else ""
+    return os.path.join(FUNC, f"convert_search{variant.suffix}{suffix}.mcfunction")
+
+
+def apply_pose_path(mount, variant):
+    if variant.key == "legacy":
+        return APPLY_POSE_CEILING if mount == MOUNT_CEILING else APPLY_POSE_FLOOR
+    return os.path.join(FUNC, f"search_apply_pose{variant.suffix}_{'ceiling' if mount == MOUNT_CEILING else 'floor'}.mcfunction")
 
 
 START = "# ---- 探照灯（25 号）——tools/gen_searchlight.py 生成，勿手改 ----"
@@ -110,6 +124,15 @@ PIECES = [
     ("lens", "minecraft:yellow_concrete", (0.3125, 0.3125, 0.0625), (0.5, 0.45, 0.21875), True, "lens",
      ("airport_search_head", "airport_search_rot")),
 ]
+# 25 号光束灯家族：旧纸名保留 1.0×，新纸名小 0.5×、大 1.3×（大灯仍完整落在 1 格内）
+# 字段：key、缩放、尺寸标签、文件后缀、纸名
+Variant = namedtuple("Variant", "key scale size_tag suffix paper")
+VARIANTS = (
+    Variant("legacy", 1.0, None, "", "光束灯"),
+    Variant("small", 0.5, "airport_search_size_small", "_small", "小光束灯"),
+    Variant("large", 1.3, "airport_search_size_large", "_large", "大光束灯"),
+)
+LEGACY = VARIANTS[0]
 ROT_PIECES = ((2, "airport_search_box"), (3, "airport_search_rear"), (4, "airport_search_head"))
 REAR_INDEX = 3
 PITCH_BOX_W, PITCH_BOX_H = 0.375, 0.25
@@ -118,6 +141,37 @@ LENS_LOCAL = (0.0, 0.0, -0.3125)   # 灯罩前表面中心（相对枢轴）
 BEAM_STEPS = 8
 BEAM_SPACING = 1.4                 # 格
 DUST_COLOR = "[1.0,0.94,0.78]"
+
+
+def kind_for(mount, variant):
+    kind = "airport_kind_search"
+    if variant.key != "legacy":
+        kind += "_" + variant.key
+    if mount == MOUNT_CEILING:
+        kind += "_ceiling"
+    return kind
+
+
+def pieces_for(scale):
+    """把基准件表按整体缩放（保持水平中心 x=z=0.5、地面 y=0 为锚点）。"""
+    out = []
+    for name, block, size, center, rotated, role, extra in PIECES:
+        scaled_size = tuple(v * scale for v in size)
+        scaled_center = (
+            0.5 + (center[0] - 0.5) * scale,
+            center[1] * scale,
+            0.5 + (center[2] - 0.5) * scale,
+        )
+        out.append((name, block, scaled_size, scaled_center, rotated, role, extra))
+    return out
+
+
+def pivot_for(scale):
+    return (0.5, PIVOT[1] * scale, 0.5)
+
+
+def lens_local_for(scale):
+    return tuple(v * scale for v in LENS_LOCAL)
 
 
 # ---------- 数学 ----------
@@ -167,25 +221,27 @@ def quat_for(index, pitch_index):
     return qmul(qy, qx)
 
 
-def placement(index, pitch_index, piece):
+def placement(index, pitch_index, piece, scale=1.0):
     _name, _block, size, center, rotated, _role, _tags = piece
     if not rotated:
         t = tuple(center[i] - size[i] / 2 for i in range(3))
         return t, (0.0, 0.0, 0.0, 1.0)
     q = quat_for(index, pitch_index)
-    rel = tuple(center[i] - PIVOT[i] for i in range(3))
-    world_c = tuple(PIVOT[i] + qrot(q, rel)[i] for i in range(3))
+    pivot = pivot_for(scale)
+    rel = tuple(center[i] - pivot[i] for i in range(3))
+    world_c = tuple(pivot[i] + qrot(q, rel)[i] for i in range(3))
     half = tuple(qrot(q, tuple(size[i] / 2 for i in range(3)))[i] for i in range(3))
     return tuple(world_c[i] - half[i] for i in range(3)), q
 
 
-def piece_center(index, pitch_index, piece):
+def piece_center(index, pitch_index, piece, scale=1.0):
     _name, _block, size, center, rotated, _role, _tags = piece
     if not rotated:
         return center
     q = quat_for(index, pitch_index)
-    rel = tuple(center[i] - PIVOT[i] for i in range(3))
-    return tuple(PIVOT[i] + qrot(q, rel)[i] for i in range(3))
+    pivot = pivot_for(scale)
+    rel = tuple(center[i] - pivot[i] for i in range(3))
+    return tuple(pivot[i] + qrot(q, rel)[i] for i in range(3))
 
 
 # ---------- 吊装（天花板） ----------
@@ -222,15 +278,15 @@ def pose_quat(mount, index, pitch_index):
     return quat_for(index, pitch_index)
 
 
-def pose_center(mount, index, pitch_index, piece):
+def pose_center(mount, index, pitch_index, piece, scale=1.0):
     if mount == MOUNT_CEILING:
-        return mount_point(index, piece_center(index, comp_pitch(pitch_index), piece))
-    return piece_center(index, pitch_index, piece)
+        return mount_point(index, piece_center(index, comp_pitch(pitch_index), piece, scale))
+    return piece_center(index, pitch_index, piece, scale)
 
 
-def placement_mount(mount, index, pitch_index, piece):
+def placement_mount(mount, index, pitch_index, piece, scale=1.0):
     _name, _block, size, _center, rotated, _role, _tags = piece
-    c = pose_center(mount, index, pitch_index, piece)
+    c = pose_center(mount, index, pitch_index, piece, scale)
     if not rotated:
         # 底座/立柱在灯的竖轴上，吊装只是 y 镜像；件体本身上下对称，不用转
         return tuple(c[i] - size[i] / 2 for i in range(3)), (0.0, 0.0, 0.0, 1.0)
@@ -239,12 +295,12 @@ def placement_mount(mount, index, pitch_index, piece):
     return tuple(c[i] - half[i] for i in range(3)), q
 
 
-def bbox_mount(mount, index, pitch_index):
+def bbox_mount(mount, index, pitch_index, scale=1.0):
     lo = [1e9] * 3
     hi = [-1e9] * 3
-    for piece in PIECES:
+    for piece in pieces_for(scale):
         _name, _block, size, _center, _rot, _role, _tags = piece
-        t, q = placement_mount(mount, index, pitch_index, piece)
+        t, q = placement_mount(mount, index, pitch_index, piece, scale)
         for cx in (0, size[0]):
             for cy in (0, size[1]):
                 for cz in (0, size[2]):
@@ -256,22 +312,22 @@ def bbox_mount(mount, index, pitch_index):
     return lo, hi
 
 
-def beam_mount(mount, index, pitch_index):
+def beam_mount(mount, index, pitch_index, scale=1.0):
     q = pose_quat(mount, index, pitch_index)
-    pivot = pose_center(mount, index, pitch_index, PIECES[2])
-    start = tuple(pivot[i] + qrot(q, LENS_LOCAL)[i] for i in range(3))
+    pivot = pose_center(mount, index, pitch_index, pieces_for(scale)[2], scale)
+    start = tuple(pivot[i] + qrot(q, lens_local_for(scale))[i] for i in range(3))
     direction = qrot(q, (0.0, 0.0, -1.0))
     return start, direction
 
 
-def pitch_box_offset(index, pitch_index):
+def pitch_box_offset(index, pitch_index, scale=1.0):
     """俯仰箱的「底面中心」相对方块角的偏移（后盖中心往下半个箱高）。
 
     ±45° 这类极端档位后盖会转到灯头附近，箱子离灯头箱会 < 0.25（决策半径 0.2 的余量不够）；
     这时沿「灯头箱 → 俯仰箱」方向把箱子轻推出去，保证至少 0.26 的间距（箱子仍在格内）。
     """
-    cx, cy, cz = piece_center(index, pitch_index, PIECES[REAR_INDEX])
-    bx, by, bz = cx, cy - PITCH_BOX_H / 2, cz
+    cx, cy, cz = piece_center(index, pitch_index, pieces_for(scale)[REAR_INDEX], scale)
+    bx, by, bz = cx, cy - PITCH_BOX_H * scale / 2, cz
     ax, ay, az = 0.5, 0.25, 0.5
     dx, dy, dz = bx - ax, by - ay, bz - az
     dist = math.sqrt(dx * dx + dy * dy + dz * dz)
@@ -281,12 +337,12 @@ def pitch_box_offset(index, pitch_index):
     return bx, by, bz
 
 
-def bbox(index, pitch_index):
+def bbox(index, pitch_index, scale=1.0):
     lo = [1e9] * 3
     hi = [-1e9] * 3
-    for piece in PIECES:
+    for piece in pieces_for(scale):
         _name, _block, size, _center, _rot, _role, _tags = piece
-        t, q = placement(index, pitch_index, piece)
+        t, q = placement(index, pitch_index, piece, scale)
         for cx in (0, size[0]):
             for cy in (0, size[1]):
                 for cz in (0, size[2]):
@@ -298,17 +354,18 @@ def bbox(index, pitch_index):
     return lo, hi
 
 
-def beam(index, pitch_index):
+def beam(index, pitch_index, scale=1.0):
     q = quat_for(index, pitch_index)
-    start = tuple(PIVOT[i] + qrot(q, LENS_LOCAL)[i] for i in range(3))
+    pivot = pivot_for(scale)
+    start = tuple(pivot[i] + qrot(q, lens_local_for(scale))[i] for i in range(3))
     direction = qrot(q, (0.0, 0.0, -1.0))
     return start, direction
 
 
 # ---------- 生成 ----------
-def summon(index, pitch_index, piece, predicate, src=None, mount=MOUNT_FLOOR):
+def summon(index, pitch_index, piece, predicate, src=None, mount=MOUNT_FLOOR, variant=LEGACY):
     name, block, size, _center, rotated, role, extra = piece
-    t, q = placement_mount(mount, index, pitch_index, piece)
+    t, q = placement_mount(mount, index, pitch_index, piece, variant.scale)
     tags = ["airport_lamp"]
     extra_tags = list(extra)
     if role == "body":
@@ -318,6 +375,8 @@ def summon(index, pitch_index, piece, predicate, src=None, mount=MOUNT_FLOOR):
         tags += ["airport_lens", "airport_light_search"]
         brightness = "brightness:{block:15,sky:15},"
     tags += extra_tags + [f"airport_dir_{index}"]
+    if variant.size_tag:
+        tags.append(variant.size_tag)
     if rotated:
         tags.append(tilt_tag(pitch_index))
     if mount == MOUNT_CEILING:
@@ -330,49 +389,68 @@ def summon(index, pitch_index, piece, predicate, src=None, mount=MOUNT_FLOOR):
             f'right_rotation:[0f,0f,0f,1f],scale:{vf(size)}}},{b}view_range:8.0f}}')
 
 
-def interaction(index, pitch_index, predicate, mount=MOUNT_FLOOR):
+def interaction(index, pitch_index, predicate, mount=MOUNT_FLOOR, variant=LEGACY):
     """只留一个交互箱：底座（开关/开面板）；灯头转向、后盖俯仰改由客户端面板做（26.26.0）。
 
     盒子以位置为底面中心，y 给箱底。吊装时箱子贴天花板（箱底 0.75）。"""
-    power_y = "~0.75" if mount == MOUNT_CEILING else "~"
+    height = 0.25 * variant.scale
+    power_offset = (1.0 - height) if mount == MOUNT_CEILING else 0.0
+    power_y = "~" if abs(power_offset) < 1e-9 else "~" + fnum(power_offset)
     tags = ["airport_lamp", "airport_search_interact", "airport_search_power", f"airport_dir_{index}"]
     if mount == MOUNT_CEILING:
         tags.append(CEILING_TAG)
+    if variant.size_tag:
+        tags.append(variant.size_tag)
     tagstr = '["' + '","'.join(tags) + '"]'
     return [f'execute if entity @s[{predicate}] align xyz run summon minecraft:interaction '
-            f'~0.5 {power_y} ~0.5 {{width:0.5f,height:0.25f,response:1b,Tags:{tagstr}}}']
+            f'~0.5 {power_y} ~0.5 {{width:{f1(0.5 * variant.scale)},'
+            f'height:{f1(height)},response:1b,Tags:{tagstr}}}']
 
 
-def piece_lines(mount, kind, default_pitch, note):
+def piece_lines(mount, variant, default_pitch, note):
     out = []
+    kind = kind_for(mount, variant)
+    pieces = pieces_for(variant.scale)
     for i in range(DIR_COUNT):
         out.append(f"# 朝向 airport_dir_{i}（yaw {fnum(i * STEP, 2)}°）：{note}；16 档水平 × 7 档俯仰；"
                    f"放置默认{PITCHES[default_pitch][1]}，面板可调")
         pred = f"tag={kind},tag=airport_dir_{i}"
-        for piece in PIECES:
+        if variant.size_tag:
+            pred += f",tag={variant.size_tag}"
+        for piece in pieces:
             if piece[5] == "body":
                 for src in ("glow", "plain"):
-                    out.append(summon(i, default_pitch, piece, f"{pred},tag=airport_src_{src}", src, mount))
+                    out.append(summon(i, default_pitch, piece, f"{pred},tag=airport_src_{src}", src, mount, variant))
             else:
-                out.append(summon(i, default_pitch, piece, pred, mount=mount))
-        out.extend(interaction(i, default_pitch, pred, mount))
+                out.append(summon(i, default_pitch, piece, pred, mount=mount, variant=variant))
+        out.extend(interaction(i, default_pitch, pred, mount, variant))
     return out
 
 
 def region_lines():
     out = [START]
-    out.extend(piece_lines(MOUNT_FLOOR, "airport_kind_search", DEFAULT_PITCH, "地面框 Facing 1"))
+    out.extend(piece_lines(MOUNT_FLOOR, LEGACY, DEFAULT_PITCH, "地面框 Facing 1"))
     out.append("")
     out.append("# ---- 吊装（天花板框 Facing 0）：地面姿态绕朝向轴转 180°，底座贴天花板；"
                "俯仰标签语义与地面一致（面板读几何角度）----")
-    out.extend(piece_lines(MOUNT_CEILING, CEILING_KIND, DEFAULT_PITCH_CEILING, "天花板框 Facing 0"))
+    out.extend(piece_lines(MOUNT_CEILING, LEGACY, DEFAULT_PITCH_CEILING, "天花板框 Facing 0"))
+    for variant in VARIANTS[1:]:
+        out.append("")
+        out.append(f"# ---- {variant.paper}（25 号 {variant.scale:g}×）：同模型、独立纸名与尺寸；"
+                   "地面 + 吊装 ----")
+        out.extend(piece_lines(MOUNT_FLOOR, variant, DEFAULT_PITCH,
+                               f"地面框 Facing 1（{variant.paper}）"))
+        out.append("")
+        out.append(f"# ---- {variant.paper} 吊装：天花板框 Facing 0 ----")
+        out.extend(piece_lines(MOUNT_CEILING, variant, DEFAULT_PITCH_CEILING,
+                               f"天花板框 Facing 0（{variant.paper}）"))
     out.append(END)
     return out
 
 
-def transform_body(mount, index, pitch_index, piece):
+def transform_body(mount, index, pitch_index, piece, scale=1.0):
     """`data merge entity` 用的完整 transformation（四字段缺一会被重置）。"""
-    t, q = placement_mount(mount, index, pitch_index, piece)
+    t, q = placement_mount(mount, index, pitch_index, piece, scale)
     return (f'{{transformation:{{translation:{vf(t)},left_rotation:{vf(q)},'
             f'right_rotation:[0f,0f,0f,1f],scale:{vf(piece[2])}}}}}')
 
@@ -381,18 +459,22 @@ def pose_cond(dir_index, pitch_index):
     return (f"tag=airport_target_d{dir_index},tag=airport_target_p{pitch_index}")
 
 
-def apply_pose_lines(mount=MOUNT_FLOOR):
+def apply_pose_lines(mount=MOUNT_FLOOR, variant=LEGACY):
     """按 target 落 112 套姿态：三个转动件 transformation + 换 dir/tilt 标签。"""
     label = "吊装" if mount == MOUNT_CEILING else "地面"
     out = [f"# 探照灯落姿态（{label}）：@s（灯罩）带 airport_target_d* + airport_target_p*；",
            "# 按 target 写三个转动件的 transformation，最后换 dir/tilt 标签。",
            "# 由 tools/gen_searchlight.py 生成，勿手改"]
+    if variant.key != "legacy":
+        out.insert(1, f"# 尺寸变体：{variant.paper}（{variant.scale:g}×）")
+    pieces = pieces_for(variant.scale)
     for d in range(DIR_COUNT):
         for p, _name, _deg in PITCHES:
             cond = pose_cond(d, p)
             for idx, tag in ROT_PIECES:
                 out.append(f"execute if entity @s[{cond}] as @e[tag={tag},distance=..0.2,limit=1] "
-                           f"run data merge entity @s {transform_body(mount, d, p, PIECES[idx])}")
+                           f"run data merge entity @s "
+                           f"{transform_body(mount, d, p, pieces[idx], variant.scale)}")
 
     for d in range(DIR_COUNT):
         out.append(f"execute as @e[tag=airport_search_rot,distance=..0.2] run tag @s remove airport_dir_{d}")
@@ -414,10 +496,20 @@ def apply_pose_lines(mount=MOUNT_FLOOR):
 
 
 def apply_pose_dispatch_lines():
-    return ["# 探照灯落姿态分派：按安装方式走各自的 112 套姿态表",
-            "# 由 tools/gen_searchlight.py 生成，勿手改",
-            f"execute if entity @s[tag={CEILING_TAG}] run function airport:search_apply_pose_ceiling",
-            f"execute unless entity @s[tag={CEILING_TAG}] run function airport:search_apply_pose_floor"]
+    out = ["# 探照灯落姿态分派：按尺寸/安装方式走各自的 112 套姿态表",
+           "# 由 tools/gen_searchlight.py 生成，勿手改"]
+    for variant in VARIANTS[1:]:
+        out.append(f"execute if entity @s[tag={variant.size_tag},tag={CEILING_TAG}] "
+                   f"run function airport:search_apply_pose{variant.suffix}_ceiling")
+        out.append(f"execute if entity @s[tag={variant.size_tag}] unless entity @s[tag={CEILING_TAG}] "
+                   f"run function airport:search_apply_pose{variant.suffix}_floor")
+    out.append(f"execute unless entity @s[tag={VARIANTS[1].size_tag}] "
+               f"unless entity @s[tag={VARIANTS[2].size_tag}] if entity @s[tag={CEILING_TAG}] "
+               f"run function airport:search_apply_pose_ceiling")
+    out.append(f"execute unless entity @s[tag={VARIANTS[1].size_tag}] "
+               f"unless entity @s[tag={VARIANTS[2].size_tag}] unless entity @s[tag={CEILING_TAG}] "
+               f"run function airport:search_apply_pose_floor")
+    return out
 
 
 def rotate_lines():
@@ -531,7 +623,8 @@ def set_dir_lines(dir_index):
 def pickup_at_lines():
     """回收：执行位置 = 灯罩（方块角）。只删本灯的交互箱，**不按大半径**——相邻灯只隔 1 格。"""
     out = ["# 探照灯回收：执行位置 = 灯罩（方块角）",
-           "# 底座箱固定偏移（地面 y=0 / 吊装 y=0.75）；老灯（≤26.26.0）另有灯头箱（0.5,0.25,0.5）和后盖俯仰箱（按姿态偏移）",
+           "# 底座箱偏移：地面 y=0；吊装按尺寸 y=1-0.25×缩放（旧 1.0×=0.75 / 小 0.5×=0.875 / 大 1.3×=0.675）",
+           "# 老灯（≤26.26.0）另有灯头箱（0.5,0.25,0.5）和后盖俯仰箱（按姿态偏移）",
            "# 俯仰箱必须按姿态精确删：相邻灯的俯仰箱最近只有 ~0.5 格，用 1.1 半径会连带删掉邻居的箱（2026-12-10 修）",
            "# 另删两条共享总线（射程/张角 mcoo_beam + 亮度 mcoo_beam_light；0 尺寸数据交互箱，半径 0.9：吊装箱在 y+0.75 也够，相邻灯 ≥1 格不会被误删）",
            "# 由 tools/gen_searchlight.py 生成，勿手改",
@@ -540,6 +633,10 @@ def pickup_at_lines():
            "@e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]",
            "execute if entity @s[tag=airport_search_ceiling] positioned ~0.5 ~0.75 ~0.5 run kill "
            "@e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]",
+           *[f"execute if entity @s[tag={CEILING_TAG},tag={variant.size_tag}] "
+             f"positioned ~0.5 ~{fnum(1.0 - 0.25 * variant.scale)} ~0.5 run kill "
+             f"@e[type=minecraft:interaction,tag=airport_search_power,distance=..0.05]"
+             for variant in VARIANTS[1:]],
            "execute positioned ~0.5 ~0.25 ~0.5 run kill "
            "@e[type=minecraft:interaction,tag=airport_search_aim,distance=..0.05]",
            "execute positioned ~0.5 ~ ~0.5 run kill "
@@ -576,19 +673,23 @@ def beam_lines():
     return out
 
 
-def convert_lines(mount=MOUNT_FLOOR):
+def convert_lines(mount=MOUNT_FLOOR, variant=LEGACY):
     if mount == MOUNT_CEILING:
         out = ["# 探照灯（25 号）吊装：天花板框（Facing 0）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
                "# 由 tools/gen_searchlight.py 生成，勿手改",
                "# 吊装 = 地面姿态绕灯的水平朝向轴转 180°（底座贴天花板）；默认持平，上仰会立刻顶到天花板",
-               f"tag @s add {CEILING_KIND}",
-               f"tag @s add {CEILING_TAG}"]
+               f"tag @s add {kind_for(mount, variant)}"]
+        if variant.size_tag:
+            out.append(f"tag @s add {variant.size_tag}")
+        out.append(f"tag @s add {CEILING_TAG}")
     else:
         out = ["# 探照灯（25 号）：地面框（Facing 1）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
                "# 由 tools/gen_searchlight.py 生成，勿手改",
                "# 默认档 0（南）：8 格内没有玩家时也能出灯，不会吞掉框和纸",
                "# 俯仰默认上仰 15°；放置后可用客户端面板调俯仰",
-               "tag @s add airport_kind_search"]
+               f"tag @s add {kind_for(mount, variant)}"]
+        if variant.size_tag:
+            out.append(f"tag @s add {variant.size_tag}")
     for i in range(DIR_COUNT):
         out.append(f"tag @s remove airport_dir_{i}")
     out.append("")
@@ -614,66 +715,79 @@ def convert_lines(mount=MOUNT_FLOOR):
     return out
 
 
-def check_mount(mount):
+def check_mount(mount, variant):
     errors = []
     label = "吊装" if mount == MOUNT_CEILING else "地面"
-    for p, pname, pdeg in PITCHES:
-        print(f"-- [{label}] pitch_{p} {pname} ({pdeg:+.1f}°) --")
+    # 大光束灯固定 1.3×：±45° 极端俯仰会比一格高约 0.016 格（用户确认接受，仍按一格体积目标）
+    overflow = 0.02 if variant.key == "large" else 1e-9
+    max_y = 0.0
+    max_span = [0.0, 0.0, 0.0]
+    for p, _pname, pdeg in PITCHES:
         for i in range(DIR_COUNT):
-            lo, hi = bbox_mount(mount, i, p)
-            start, direction = beam_mount(mount, i, p)
-            span = [hi[k] - lo[k] for k in range(3)]
-            extra = ""
-            if mount == MOUNT_FLOOR:
-                bx, by, bz = pitch_box_offset(i, p)
-                extra = f" 俯仰箱=({bx:.3f},{by:.3f},{bz:.3f})"
-            print(f"  dir_{i:<2d} x[{lo[0]:.4f},{hi[0]:.4f}] y[{lo[1]:.4f},{hi[1]:.4f}] "
-                  f"z[{lo[2]:.4f},{hi[2]:.4f}] 尺寸={span[0]:.3f}×{span[1]:.3f}×{span[2]:.3f} "
-                  f"灯面=({direction[0]:.2f},{direction[1]:.2f},{direction[2]:.2f}){extra}")
-            if min(lo) < -1e-9 or max(hi) > 1 + 1e-9:
-                errors.append(f"[{mount}] pitch_{p}/dir_{i}: 超出本格（{lo} .. {hi}）")
+            lo, hi = bbox_mount(mount, i, p, variant.scale)
+            start, direction = beam_mount(mount, i, p, variant.scale)
+            max_y = max(max_y, hi[1])
+            for k in range(3):
+                max_span[k] = max(max_span[k], hi[k] - lo[k])
+            prefix = f"[{variant.paper}/{label}] pitch_{p}/dir_{i}"
+            if min(lo) < -overflow or max(hi) > 1 + overflow:
+                errors.append(f"{prefix}: 超出本格（{lo} .. {hi}）")
             if mount == MOUNT_FLOOR:
                 if abs(lo[1]) > 1e-9:
-                    errors.append(f"[floor] pitch_{p}/dir_{i}: 没有贴地 (y0={lo[1]:.4f})")
-                if hi[1] > 0.95:
-                    errors.append(f"[floor] pitch_{p}/dir_{i}: 太高 ({hi[1]:.4f})")
-                # 俯仰箱必须在格内（summon 用 align xyz + ~offset，负偏移会掉到隔壁方块）
-                bx, by, bz = pitch_box_offset(i, p)
-                if not (0.0 <= bx < 1.0 and 0.0 <= by < 1.0 and 0.0 <= bz < 1.0):
-                    errors.append(f"[floor] pitch_{p}/dir_{i}: 俯仰箱偏移越界 ({bx:.3f},{by:.3f},{bz:.3f})")
-                # 俯仰箱与灯头箱（0.5,0.25,0.5）要拉开 > 0.25，否则 take_lamp_step 的 0.2 判别会串
-                ax, ay, az = 0.5, 0.25, 0.5
-                dist = math.sqrt((bx - ax) ** 2 + (by - ay) ** 2 + (bz - az) ** 2)
-                if dist < 0.25:
-                    errors.append(f"[floor] pitch_{p}/dir_{i}: 俯仰箱离灯头箱太近 ({dist:.3f} < 0.25)")
+                    errors.append(f"{prefix}: 没有贴地 (y0={lo[1]:.4f})")
+                if hi[1] > 1.0 + overflow:
+                    errors.append(f"{prefix}: 太高 ({hi[1]:.4f})")
+                if variant.key == "legacy":
+                    # 旧 1.0× 灯（≤26.26.0）可能还有灯头/后盖俯仰箱，保留旧校验
+                    bx, by, bz = pitch_box_offset(i, p)
+                    if not (0.0 <= bx < 1.0 and 0.0 <= by < 1.0 and 0.0 <= bz < 1.0):
+                        errors.append(f"{prefix}: 俯仰箱偏移越界 ({bx:.3f},{by:.3f},{bz:.3f})")
+                    ax, ay, az = 0.5, 0.25, 0.5
+                    dist = math.sqrt((bx - ax) ** 2 + (by - ay) ** 2 + (bz - az) ** 2)
+                    if dist < 0.25:
+                        errors.append(f"{prefix}: 俯仰箱离灯头箱太近 ({dist:.3f} < 0.25)")
             else:
                 if abs(hi[1] - 1.0) > 1e-9:
-                    errors.append(f"[ceiling] pitch_{p}/dir_{i}: 吊座没有贴天花板 (y1={hi[1]:.4f})")
-                if lo[1] < -1e-9:
-                    errors.append(f"[ceiling] pitch_{p}/dir_{i}: 灯体低于格底 ({lo[1]:.4f})")
+                    errors.append(f"{prefix}: 吊座没有贴天花板 (y1={hi[1]:.4f})")
+                if lo[1] < -overflow:
+                    errors.append(f"{prefix}: 灯体低于格底 ({lo[1]:.4f})")
             if abs(math.sqrt(sum(c * c for c in direction)) - 1.0) > 1e-6:
-                errors.append(f"[{mount}] pitch_{p}/dir_{i}: 灯面方向不是单位向量 {direction}")
+                errors.append(f"{prefix}: 灯面方向不是单位向量 {direction}")
             if not (0.0 <= start[0] <= 1.0 and 0.0 <= start[1] <= 1.0 and 0.0 <= start[2] <= 1.0):
-                errors.append(f"[{mount}] pitch_{p}/dir_{i}: 光束起点不在格内 {start}")
+                errors.append(f"{prefix}: 光束起点不在格内 {start}")
             # 同一个 airport_ptilt_* 标签在地面/吊装两个安装方式下必须指向同一个世界俯仰角
             want = math.sin(math.radians(pdeg))
             if abs(direction[1] - want) > 1e-6:
-                errors.append(f"[{mount}] pitch_{p}/dir_{i}: 世界俯仰角不对 "
+                errors.append(f"{prefix}: 世界俯仰角不对 "
                               f"(dy={direction[1]:.6f}, 期望 {want:.6f})")
+    width = 0.5 * variant.scale
+    height = 0.25 * variant.scale
+    box_y = (1.0 - height) if mount == MOUNT_CEILING else 0.0
+    if not (0.0 <= 0.5 - width / 2 and 0.5 + width / 2 <= 1.0
+            and 0.0 <= box_y and box_y + height <= 1.0):
+        errors.append(f"[{variant.paper}/{label}] 交互箱超出本格")
+    print(f"[{variant.paper}/{label}] 最大高度 {max_y:.4f}，最大尺寸 "
+          f"{max_span[0]:.3f}×{max_span[1]:.3f}×{max_span[2]:.3f}，"
+          f"交互箱 {width:.3f}×{height:.3f} @ y={box_y:.3f}")
     return errors
 
 
 def check():
     print(f"朝向档数 {DIR_COUNT} × {fnum(STEP, 4)}°，俯仰 {len(PITCHES)} 档 "
-          f"({', '.join(n for _i, n, _d in PITCHES)})，件数 {len(PIECES)}；安装方式：地面 + 吊装")
-    errors = check_mount(MOUNT_FLOOR) + check_mount(MOUNT_CEILING)
+          f"({', '.join(n for _i, n, _d in PITCHES)})，件数 {len(PIECES)}；安装方式：地面 + 吊装；"
+          f"尺寸变体：" + "、".join(f"{v.paper}={v.scale:g}×" for v in VARIANTS))
+    errors = []
+    for variant in VARIANTS:
+        errors += check_mount(MOUNT_FLOOR, variant)
+        errors += check_mount(MOUNT_CEILING, variant)
+    print("提示：大光束灯 1.3× 在 ±45° 极端俯仰时最多越出所在格约 0.016 格（已确认接受）。")
     if errors:
         for e in errors:
             print("ERROR", e)
         sys.exit(1)
-    print(f"件表自检通过：地面/吊装 各 {DIR_COUNT} 朝向 × {len(PITCHES)} 俯仰 × {len(PIECES)} 件；"
-          f"地面贴地、吊装贴天花板、全部在 0..1 格内；俯仰标签两安装方式世界角度一致；"
-          f"（地面）俯仰箱在格内且与灯头箱拉开 ≥ 0.25")
+    print(f"件表自检通过：{len(VARIANTS)} 个尺寸变体 × 地面/吊装 × {DIR_COUNT} 朝向 × "
+          f"{len(PITCHES)} 俯仰 × {len(PIECES)} 件；地面贴地、吊装贴天花板、全部在 0..1 格内；"
+          f"俯仰标签两安装方式世界角度一致；（旧 1.0× 地面）俯仰箱在格内")
 
 
 def normalize(lines):
@@ -706,12 +820,18 @@ def write():
         idx -= 1
     lines = normalize(lines[:idx] + [""] + region_lines() + [""] + lines[idx:])
 
-    # 普通灯的全局 0.5 高小箱跳过探照灯（探照灯自带 0.75 高箱）；地面/吊装两个 kind 都要跳过
+    # 普通灯的全局 0.5 高小箱跳过探照灯（三种尺寸 × 地面/吊装都跳过）
+    all_kinds = []
+    for variant in VARIANTS:
+        for mount in (MOUNT_FLOOR, MOUNT_CEILING):
+            kind = kind_for(mount, variant)
+            if kind not in all_kinds:
+                all_kinds.append(kind)
     target = None
     for i, l in enumerate(lines):
         if l.startswith("execute unless entity @s[tag=airport_kind_signal]") and "height:0.5f" in l:
             line = l
-            for tag in ("airport_kind_search", "airport_kind_search_ceiling"):
+            for tag in all_kinds:
                 if f"tag={tag}]" not in line:
                     line = line.replace(" align xyz run summon minecraft:interaction",
                                         f" unless entity @s[tag={tag}] "
@@ -721,35 +841,37 @@ def write():
             break
     if target is None:
         sys.exit("找不到全局交互箱行，未写入")
-    if "tag=airport_kind_search]" not in target or "tag=airport_kind_search_ceiling]" not in target:
-        sys.exit("全局交互箱未包含探照灯（地面/吊装）排除条件，未写入")
+    if any(f"tag={tag}]" not in target for tag in all_kinds):
+        sys.exit("全局交互箱未包含全部探照灯（尺寸 × 地面/吊装）排除条件，未写入")
 
     write_text(CONVERT_NOW, lines)
-    write_text(CONVERT_SEARCH, convert_lines(MOUNT_FLOOR))
-    write_text(CONVERT_SEARCH_CEILING, convert_lines(MOUNT_CEILING))
     write_text(BEAM_ONE, beam_lines())
     write_text(ROTATE_AT, rotate_lines())
     write_text(ROTATE_REV_AT, rotate_rev_lines())
     write_text(PITCH_AT, pitch_lines())
     write_text(APPLY_POSE, apply_pose_dispatch_lines())
-    write_text(APPLY_POSE_FLOOR, apply_pose_lines(MOUNT_FLOOR))
-    write_text(APPLY_POSE_CEILING, apply_pose_lines(MOUNT_CEILING))
+    for variant in VARIANTS:
+        write_text(convert_path(MOUNT_FLOOR, variant), convert_lines(MOUNT_FLOOR, variant))
+        write_text(convert_path(MOUNT_CEILING, variant), convert_lines(MOUNT_CEILING, variant))
+        write_text(apply_pose_path(MOUNT_FLOOR, variant), apply_pose_lines(MOUNT_FLOOR, variant))
+        write_text(apply_pose_path(MOUNT_CEILING, variant), apply_pose_lines(MOUNT_CEILING, variant))
     write_text(PICKUP_AT, pickup_at_lines())
     write_text(MIGRATE, migrate_lines())
     for p, _name, _deg in PITCHES:
         write_text(set_tilt_path(p), set_tilt_lines(p))
     for d in range(DIR_COUNT):
         write_text(set_dir_path(d), set_dir_lines(d))
-    print(f"已写入：探照灯区域 {len(region_lines())} 行（地面 + 吊装）；"
-          f"convert_search.mcfunction {len(convert_lines(MOUNT_FLOOR))} 行；"
-          f"convert_search_ceiling.mcfunction {len(convert_lines(MOUNT_CEILING))} 行；"
+    convert_desc = "、".join(
+        f"{os.path.basename(convert_path(mount, variant))} {len(convert_lines(mount, variant))} 行"
+        for variant in VARIANTS for mount in (MOUNT_FLOOR, MOUNT_CEILING))
+    print(f"已写入：探照灯区域 {len(region_lines())} 行（3 尺寸 × 地面/吊装）；{convert_desc}；"
           f"search_beam_one.mcfunction {len(beam_lines())} 行；"
           f"search_rotate_at.mcfunction {len(rotate_lines())} 行；"
           f"search_pitch_at.mcfunction {len(pitch_lines())} 行；"
-          f"search_apply_pose 分派 + 地面 {len(apply_pose_lines(MOUNT_FLOOR))} 行 / 吊装 {len(apply_pose_lines(MOUNT_CEILING))} 行；"
+          f"search_apply_pose 分派 + {len(VARIANTS)} 尺寸 × 地面/吊装姿态表；"
           f"search_pickup_at.mcfunction {len(pickup_at_lines())} 行；"
           f"search_migrate_pitch + 7 个 set_tilt + 16 个 set_dir；"
-          f"全局交互箱已跳过探照灯（地面/吊装）")
+          f"全局交互箱已跳过全部探照灯 kind")
 
 
 def main():

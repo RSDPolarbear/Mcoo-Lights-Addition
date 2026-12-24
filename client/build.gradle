@@ -2,8 +2,8 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.19.4'
 }
 
-// 客户端版本独立于数据包：事实源 client/VERSION（当前 26.12.22 = 灯光参数复制器 D65；26.12.17 = HiOre 跨模组切换 + 设置/关于页；26.12.9 = 2026-12-09 客户端首版）。
-// 数据包版本仍看仓库根 VERSION（26.32.0），两者不再联动。
+// 客户端版本独立于数据包：事实源 client/VERSION（当前 26.12.24 = 光束灯三尺寸 D69；26.12.22 = 灯光参数复制器 D65；26.12.9 = 2026-12-09 客户端首版）。
+// 数据包版本仍看仓库根 VERSION（26.35.0），两者不再联动。
 version = "${file('VERSION').text.trim()}+mc${project.minecraft_version}"
 group = project.maven_group
 
@@ -21,12 +21,20 @@ dependencies {
     // 路径可用 -Phiore_jar=<path> 覆盖；默认找客户端 mods 目录里的 hiore-*.jar。
     // 面板的"两个旋转按钮并排"用到 SceneBuilder.box(w,h,content)，需要 HiOre >= 26.52.57；
     // 旧版本运行时会退回竖排布局（SearchlightPanelScreen 里有 NoSuchMethodError 兜底）。
-    def hioreJar = file(findProperty('hiore_jar') ?:
-            'E:/Minecraft/PCL/.minecraft/versions/26.2-Fabric 0.19.3/mods/hiore-26.52.60+26.2.jar')
-    if (hioreJar.exists()) {
+    def hioreDir = file('E:/Minecraft/PCL/.minecraft/versions/26.2-Fabric 0.19.3/mods')
+    def hioreJar = findProperty('hiore_jar') ? file(findProperty('hiore_jar')) : null
+    if (hioreJar == null && hioreDir.exists()) {
+        def candidates = hioreDir.listFiles()?.findAll {
+            it.isFile() && it.name.endsWith('.jar') && it.name.toLowerCase().contains('hiore')
+        }
+        if (candidates) {
+            hioreJar = candidates.max { it.lastModified() }
+        }
+    }
+    if (hioreJar != null && hioreJar.exists()) {
         compileOnly files(hioreJar)
     } else {
-        logger.warn("[mcoo_lights] 找不到 HiOre jar，灯光面板将不会编译进来：${hioreJar}")
+        logger.warn("[mcoo_lights] 找不到 HiOre jar（可用 -Phiore_jar=<path> 指定），灯光面板将不会编译进来")
     }
 }
 

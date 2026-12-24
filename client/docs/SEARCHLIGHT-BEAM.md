@@ -14,23 +14,27 @@
 > 全服一份，客户端只读；本地文件已删除，见 §2.1）。
 > 客户端 26.12.20 + 数据包 26.30.0：**亮度**也共享（第二条 0 尺寸总线 `mcoo_beam_light`，10–150%，
 > 面板无极滑条；缺省 100% = 原来的写死效果，见 §2.1）。
+> 客户端 26.12.24 + 数据包 26.35.0：25 号光束灯家族分三档——旧 **光束灯** 1.0× / **小光束灯** 0.5× /
+> **大光束灯** 1.3×（同一 5 件模型整体缩放）；客户端按灯罩 scale 识别三档，锥面灯内顶点后缩量同步乘以模型缩放。
 
 ## 1. 数据包提供什么
 
-25 号探照灯 = 5 个 `block_display` + 2 个 `interaction`。客户端只认**灯罩**这一件：
+25 号光束灯（旧 1.0× / 小 0.5× / 大 1.3×）= 5 个 `block_display` + 1 个底座 `interaction`
+（26.26.0 前摆的老灯另有灯头 / 后盖两个 interaction）。客户端只认**灯罩**这一件：
 
 | 字段 | 值 | 用途 |
 | :--- | :--- | :--- |
 | `block_state` | `minecraft:yellow_concrete` | 识别 |
-| `transformation.scale` | ≈ `(0.3125, 0.3125, 0.0625)`（容差 0.01） | 识别（与其它黄灯罩区分） |
+| `transformation.scale` | ≈ `(0.3125, 0.3125, 0.0625)` × 模型缩放 `{1.0, 0.5, 1.3}`（容差 0.01） | 识别（与其它黄灯罩区分，并由此得到尺寸变体） |
 | `transformation.left_rotation` | 俯仰（上仰 15° / 持平 / 下压 15°）× 水平 16 档的合成四元数 | 光束方向：局部 **−Z** 为灯面法线（26.26.0 起含俯仰） |
 | `transformation.translation` | 方块角到灯罩的偏移 | 光束起点 |
 | `brightness` | 开 = 15 / 关 = 2 | 开/关状态（服务端 `data merge` 后客户端同步） |
 
 灯罩实体位置固定在**方块角**，世界坐标 = `pos + translation + R·(scale/2)`。
 
-> **地面 / 吊装两种安装方式客户端不用区分**（数据包 26.27.0，D54）：吊装灯罩只是 `transformation` 不同
-> （底座贴天花板、灯头朝下），光束起点/方向照旧从 `transformation` 现算；交互箱尺寸不变（0.5×0.25），面板照常识别。
+> **地面 / 吊装与三种尺寸客户端不用额外区分**（数据包 26.27.0，D54；26.35.0，D69）：吊装灯罩只是
+> `transformation` 不同（底座贴天花板、灯头朝下），光束起点/方向照旧从 `transformation` 现算；
+> 底座箱尺寸按模型缩放为 `0.5×0.25` / `0.25×0.125` / `0.65×0.325`，三种都照常识别并打开面板。
 
 ## 2. 客户端做什么
 
@@ -55,7 +59,7 @@
 | bind group / 顶点格式 | `BindGroupLayouts.MATRICES_PROJECTION` / `DefaultVertexFormat.POSITION_COLOR`（只写 Position + Color） |
 | 混合 / 深度 | `BlendFunction.TRANSLUCENT`；`DepthStencilState(GREATER_THAN_OR_EQUAL, false)`（**26.2 是 reverse-Z**，写成 `LESS_THAN_OR_EQUAL` 会整条不可见） |
 | 回退 | 管线/登记/创建任一步失败 → `RenderTypes.entityTranslucent(textures/particle/flash.png)`（有雾有光照，发灰） |
-| 几何 | 顶点在灯罩内 `BEAM_START = −0.5` 格，向配置的射程（默认 100 格，可调 10..200）处张开 |
+| 几何 | 顶点在灯罩内 `−0.5 × 模型缩放` 格（旧 1.0× = −0.5 / 小 0.5× = −0.25 / 大 1.3× = −0.65），向配置的射程（默认 100 格，可调 10..200）处张开 |
 | 层 | 3 层锥面：半径系数 `1.00 / 0.88 / 0.74` |
 | alpha | 灯口 `0.10 / 0.11 / 0.12`，圆周 `0`（中心亮、边缘透明） |
 | 颜色 | 纯白 `(1, 1, 1)`（无光照调制，比 entityTranslucent 更白） |
@@ -178,7 +182,7 @@ tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TA
 
 | 数据包改动 | 客户端需同步 |
 | :--- | :--- |
-| 灯罩尺寸 / 方块 | `LENS_SCALE_*` 与 `Blocks.CONCRETE.yellow()` |
+| 灯罩尺寸 / 方块 | `LENS_SCALE_*` + `MODEL_SCALES = {1.0, 0.5, 1.3}` 与 `Blocks.CONCRETE.yellow()` |
 | 开/关亮度档 | `ON_BLOCK_LIGHT` |
 | 光束长度 / 张角 / 浓度 | `BeamConfigStore.DEFAULT_RANGE`（默认 100，范围 10..200）/ `DEFAULT_ANGLE`（45°）与 `LAYERS` |
 | 灯面方向语义（局部 −Z） | 不改；若改朝向约定必须同步 |
@@ -195,6 +199,6 @@ tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TA
 证据：`../../docs/evidence/2026-12-09-searchlight-custom-pipeline.md`。
 
 > **面板可调（26.26.0 / 26.12.14）**：射程/张角走 `SearchlightCone.configFor(BlockPos)` / `setConfig(BlockPos, range, angleDeg)`，
-> 实际存储在 `BeamConfigStore`（见 §2.1）；远端半径 = `tan(半角) × (射程 + 0.5)`。光束精度走
+> 实际存储在 `BeamConfigStore`（见 §2.1）；远端半径 = `tan(半角) × (射程 + 0.5 × 模型缩放)`。光束精度走
 > `RenderSettings.setSegments(...)`（六档 16/24/32/48/64/128，L 键面板「探照灯」），会同时改渲染分段和
 > 遮挡射线数并清空 `BeamOcclusion` 缓存。这些是**纯客户端观感参数**，只影响本机渲染，不写进灯、不同步给别人。

@@ -25,7 +25,9 @@ execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_l
 execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_block_signal,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="A型区段信号机"] 1
 execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_entry,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="B型区段信号机"] 1
 execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_crossing,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="道口信号灯"] 1
-execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_search,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="光束灯"] 1
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_search,tag=airport_search_size_small,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="小光束灯"] 1
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_search,tag=airport_search_size_large,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="大光束灯"] 1
+execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_search,distance=..0.2] unless entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_search,tag=airport_search_size_small,distance=..0.2] unless entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_search,tag=airport_search_size_large,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="光束灯"] 1
 
 execute if entity @e[type=minecraft:block_display,tag=airport_lens,tag=airport_light_yellow_retil,distance=..0.2] run give @s minecraft:paper[minecraft:custom_name="快速出口滑行道指示灯"] 1
 

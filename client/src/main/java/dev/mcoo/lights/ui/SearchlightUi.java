@@ -90,15 +90,45 @@ public final class SearchlightUi {
         return HIORE;
     }
 
-    /** 只认探照灯的三个交互箱尺寸（0.5×0.25 底座 / 0.5×0.5 灯头 / 0.375×0.25 后盖）。 */
+    /**
+     * 只认光束灯家族的交互箱尺寸：
+     * 旧 1.0× 底座 0.5×0.25（老灯另有灯头 0.5×0.5、后盖 0.375×0.25）；
+     * 新小 0.5× 底座 0.25×0.125；新大 1.3× 底座 0.65×0.325。
+     */
     public static boolean isSearchlightBox(Entity entity) {
         if (!(entity instanceof Interaction)) {
             return false;
         }
         float w = entity.getBbWidth();
         float h = entity.getBbHeight();
-        return (Math.abs(w - 0.5f) < EPS && (Math.abs(h - 0.25f) < EPS || Math.abs(h - 0.5f) < EPS))
-                || (Math.abs(w - 0.375f) < EPS && Math.abs(h - 0.25f) < EPS);
+        return size(w, 0.5f) && (size(h, 0.25f) || size(h, 0.5f))
+                || size(w, 0.375f) && size(h, 0.25f)
+                || size(w, 0.25f) && size(h, 0.125f)
+                || size(w, 0.65f) && size(h, 0.325f);
+    }
+
+    /** 单灯面板标题：小/大光束灯按底座箱尺寸区分；旧 1.0× 与老灯保持通用「光束灯控制」。 */
+    public static String panelTitle(int boxEntityId) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.level == null) {
+            return "光束灯控制";
+        }
+        Entity entity = minecraft.level.getEntity(boxEntityId);
+        if (entity instanceof Interaction) {
+            float w = entity.getBbWidth();
+            float h = entity.getBbHeight();
+            if (size(w, 0.25f) && size(h, 0.125f)) {
+                return "小光束灯控制";
+            }
+            if (size(w, 0.65f) && size(h, 0.325f)) {
+                return "大光束灯控制";
+            }
+        }
+        return "光束灯控制";
+    }
+
+    private static boolean size(float actual, float expected) {
+        return Math.abs(actual - expected) < EPS;
     }
 
     public static void open(int boxEntityId) {

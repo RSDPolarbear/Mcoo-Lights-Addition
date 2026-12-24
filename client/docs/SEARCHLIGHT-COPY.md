@@ -2,6 +2,8 @@
 
 > 适用：数据包 **26.32.0+** + 客户端模组 **26.12.22+**。功能只做在客户端模组里；
 > 没装模组的玩家完全不受影响，数据包不因本功能增加任何必需依赖。
+> 26.35.0 / 26.12.24 起光束灯分旧 1.0× / 小 0.5× / 大 1.3×，复制器对三种尺寸都生效
+> （复制的是六参数，不含尺寸/型号；跨尺寸粘贴只改参数）。
 > 实现：`client/.../client/SearchlightCopyTool.java` + `mixin/SearchlightCopyMixin.java`；
 > 服务端动作：`ui_dir_apply` / `ui_power_apply` / `search_power_on_at` / `search_power_off_at` /
 > `search_set_dir_N_lens`（N = 0..15，由 `tools/gen_searchlight.py` 生成）。
@@ -22,7 +24,8 @@
 | 不带工具 / 点非灯 | 完全放行，正常挖掘/攻击不受影响 |
 
 潜行判定用三条件（`isShiftKeyDown() || isCrouching() || pose == CROUCHING`），Toggle Sneak 也算。
-命中灯 = 命中 `Interaction`（0.5×0.25 底座箱等）或 `Display`，再用 `blockPosition` 反查同格灯罩；
+命中灯 = 命中 `Interaction`（三种底座箱 0.5×0.25 / 0.25×0.125 / 0.65×0.325 及老灯箱）或 `Display`，
+再用 `blockPosition` 反查同格灯罩；
 瞄准底座、灯鼓、后盖、灯罩都算“这盏灯”。命中后取消攻击包，服务端收不到 `ServerboundAttackPacket`。
 
 **按住左键只处理一次**：`attack` 在按住时会每 tick 调用；客户端维护“本次按下已处理”标记，
