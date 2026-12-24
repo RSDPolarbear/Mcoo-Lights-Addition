@@ -36,6 +36,7 @@ REQUIREMENTS.md          需求、灯具规格、档位表、D 决策表
 PLAN.md                  活态进度、路线图、任务卡、里程碑
 docs/
   NEW-SESSION.md         新会话交接（现状/任务/工具/测试服/已知坑）
+  NEW-SESSION-PROMPT.md  新会话开场提示模板（用户直接复制）
   DISPLAY-RENDERING.md   展示实体渲染与变换契约（所有灯具共用）
   HYBRID-LAMP.md         混合方案：原版方块（结构件 + 发光件）+ 交互箱
   PAPI-MOD-CONTRACT.md   PAPI 数据包 ↔ 飞行模拟模组的对接约定
