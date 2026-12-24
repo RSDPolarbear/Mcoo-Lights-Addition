@@ -2,7 +2,7 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2026-12-24（**当前最新：数据包 26.37.0（本地构建，未发布；大光束灯俯仰 13 档 D71）；客户端 26.12.26（本地构建，未发布；D71 客户端部分）；工作区干净；`main` 本地多 4 个未推送提交**）
+> **最后更新**：2026-12-24（**当前最新：数据包 26.37.0（本地构建，未发布；大光束灯俯仰 13 档 D71）；客户端 26.12.27（本地构建，未发布；D72 单灯面板只对光束灯家族打开）；工作区干净；`main` 本地多 5 个未推送提交**）
 
 ---
 
@@ -10,7 +10,7 @@
 
 - **项目**：MC Java **26.2** 纯原版灯光包（**数据包**；资源包自 26.22.0 冻结，只服务旧存档）；纸用铁砧改名 → 放进展示框 → 变成**展示实体灯**；**潜行 + 右键**回收纸 + 原框（普通右键不回收）。不注册任何 registry。
 - **规模**：**24 类灯（25 号含旧/小/大 3 个纸名）**，全部原版方块、**数据包零资源包引用**；namespace 固定 `airport`；`pack_format` 107（资源包 88 冻结）。
-- **当前版本**：数据包 **26.37.0**（**本地构建，未发布**；dist SHA-1 `a50fc7c1`，见 DEPLOY）；上一发布数据包 **26.34.0**（`v26.34.0`）；客户端**独立版本 26.12.26**（本地构建，未发布；上一发布 `26.12.22` 随 `v26.32.0`）。
+- **当前版本**：数据包 **26.37.0**（**本地构建，未发布**；dist SHA-1 `a50fc7c1`，见 DEPLOY）；上一发布数据包 **26.34.0**（`v26.34.0`）；客户端**独立版本 26.12.27**（本地构建，未发布；上一发布 `26.12.22` 随 `v26.32.0`）。
 - **命名**：25 号光束灯家族（26.35.0 起三纸名：旧 `光束灯` 1.0× / `小光束灯` 0.5× / `大光束灯` 1.3×；26.36.0 大灯改移动头模型；26.37.0 大灯俯仰 13 档）；旧纸名「探照灯」不再转换；内部 tag / 函数 / 脚本 / 文档路径仍叫 `search` / `SEARCHLIGHT-*`（历史 D 记录里的"探照灯"不重写）。
 - **13 号机动车信号灯**：1.0 × 0.375，三色横排，**20s 两轴交替**（Z 绿 7s+黄闪 3s / X 红 10s，反之）。
 - **19 号人行横道灯**：0.375 × 0.6875，上红下绿，**与同朝向机动车灯同相**（车绿人绿、车红行人红），共用 20s 时钟。
@@ -31,35 +31,44 @@
 - **25 号光束灯三尺寸（D69，数据包 26.35.0 + 客户端 26.12.24，本地构建）**：旧纸名 `光束灯` 保留 1.0×；新增 `小光束灯` 0.5×、`大光束灯` 1.3×（同模型整体缩放，底座箱 0.5k×0.25k）。客户端按灯罩 scale 识别三档并同步缩放锥面顶点后缩量，单灯面板标题/交互箱识别覆盖三尺寸；内部 `search` 命名不变。实机三纸名地面/吊装转换、尺寸/点击箱、换姿态、回收/修复通过，隔离客户端 profile 启动并截到三尺寸光束；大灯 1.3× 在 ±45° 最高约 1.016 格（用户确认保留）。证据 `docs/evidence/2026-12-24-searchlight-size-variants.md`。
 - **大光束灯移动头（D70，数据包 26.36.0 + 客户端 26.12.25，本地构建）**：大灯（1.3×）外壳改黑 `black_concrete`、灯罩改白染色玻璃 `white_stained_glass` 并内嵌前框 0.05 格，12 件移动头模型（底座/提手 + 窄 U 型支架 + 灯箱 + 前框四条 + 灯罩；无独立后盖）；灯箱体 y 0.32..0.82 / z 0.29..0.85，与前后框同高（0.50），前后各比灯弓突出 0.10；灯箱顶 y=0.82 高于灯臂顶 y=0.70，灯臂厚 0.03、内侧面距灯箱 0.003；为让加长灯箱在 ±90° 转动不碰横梁，灯箱抬高 0.02（枢轴 y 0.57）、横梁顶抬到 y=0.21，底部与横梁缝 0.11；底座/提手吊装随安装翻转，U 型支架只随水平，灯头随水平+俯仰；俯仰 **−90..+90° 7 档（每 30°；D71 后扩为 13 档）**，默认持平；旧/小灯模型与 ±45° 俯仰不动。面板当时 7 个分段按钮（D71 大灯改 13 段/480 宽），按底座箱尺寸切换文案；数据包同一动作号按 `airport_search_size_large` 解释 30°/15° 档；客户端靠「白染色玻璃（兼容旧白混凝土）+ 1.3×」识别大灯；复制器按目标尺寸夹/量化俯仰。实机：大灯地面/吊装各 12 个 `block_display`，±90° 方向 `(0,±1,0)`、标签 `p90/m90`，地面/吊装同标签同世界角度，`search_set_dir_5` 与 `/trigger airport.ui 16` 通过，吊装回收/修复通过；旧灯保持黄灯罩/`ptilt_p15`；客户端 26.12.25 启动无 Mixin 报错、白玻璃灯罩锥形光束已绘制。26.35.0 本地构建里摆下的旧大灯仍是旧 5 件模型，需回收重放（26.35.0 未发布；旧/小灯不受影响）。证据 `docs/evidence/2026-12-24-searchlight-moving-head.md`。
 - **大光束灯俯仰 13 档（D71，数据包 26.37.0 + 客户端 26.12.26，本地构建）**：大灯俯仰从 7 档扩为 **13 档 −90°..+90°（每 15°）**；旧/小仍 7 档 ±45°；旧动作号 `airport.ui 10..16` 对大灯保留旧 7 角度（动作 11→`m60`），新 13 档走 **17..29**；大灯姿态 16×13=208 套；面板大灯 13 段（480×180，旧/小 320×180）；复制器按目标尺寸 13/7 档。实机：新角度 -75/-15/+15/+75 标签/方向、旧动作兼容、12 展示/±90°/回收修复 PASS；客户端 26.12.26 面板 13 段点击 +75° 落 `airport_ptilt_p75`。数据包 26.37.0（154 文件 192118 字节，SHA-1 `a50fc7c1`）；客户端 26.12.26（98735 字节，SHA-1 `d9b39bca`）；证据 `docs/evidence/2026-12-24-searchlight-13step-pitch.md`。
+- **单灯面板只对光束灯家族打开（D72，客户端 26.12.27，本地构建）**：交互箱尺寸匹配后还要求同格有 `SearchlightCone.extract` 可识别的光束灯灯罩，普通机场灯/PAPI 的 0.5×0.5 通用箱不再误弹光束灯面板；老灯 0.5×0.5/0.375×0.25 额外箱保留。实机普通灯右键 3 次无面板、旧/小/大右键分别开 7/7/13 段面板、模拟老灯额外 0.5×0.5 头箱仍可开。数据包 26.37.0 不变；客户端 jar `26.12.27+mc26.2`（99318 字节，SHA-1 `4e3c139e`）；证据 `docs/evidence/2026-12-24-panel-only-searchlight.md`。
 - **25 号控制面板（D48，26.26.0；D71 大灯 13 段）**：**右键光束灯 → 弹 HiOre 面板**（**旧/小 320×180、大灯 480×180，七行**：电源开关、转向 ±22.5° 并排（左"转向"标签）、**俯仰分段按钮（旧/小 7 档 −45°..+45°，大灯 13 档 −90°..+90° 每 15°）**、**张角 4 档分段按钮 15/30/45/60°（外锥全角）**、**射程滑条 10..200 格（无极）**、**亮度滑条 10–150%（无极，D63）**、完成——张角/射程的注释行已删，D62；26.12.16 起张角在射程前，选中条淡黄色（`PanelTheme` 覆盖 `ACCENT_LIP`）；左列标签宽 88、右侧控件统一从同一 x 开始、padding 8 / 行距 4）。客户端 `SearchlightPanelMixin`（`MultiPlayerGameMode.interact` HEAD：潜行放行、普通右键开面板并取消交互包；潜行判定 = `isShiftKeyDown() || isCrouching() || pose==CROUCHING`）+ `SearchlightUi`（反射打开，HiOre 可选）+ `SearchlightPanelScreen`（**低层 widget API** `OreBox`/`OreButton`/`OreSlider`/`OreLabel`/`OreToggle`，不是 `SceneBuilder`——DSL 的 button 在 row/group/box 里宽度会塌成 0）。俯仰/转向/开关发 `/trigger airport.ui set N`（1 开关 / 2 顺转 / 3 逆转 / 旧/小 10..16 七档；大灯 17..29 十三档），数据包 `tick` enable + 轮询 `ui_apply`（免 OP）；**26.29.0 起射程/张角走 `/trigger airport.fov` + `airport.range` 全服共享**（面板 10 tick 防抖；旧客户端仍读自己的 `config/mcoo_lights_beam.txt`，新客户端已删该文件，见 D61 卡）。HiOre 是**可选依赖**（`suggests >=26.52.57`，Java 25/class 69，编译期 `compileOnly`）。约定见 `client/docs/SEARCHLIGHT-PANEL.md`。
 - **墙面灯点击箱（D38→D39，26.24.1 / 26.24.2）**：26.24.1 从整格 1.0×1.0 收紧成贴合箱；26.24.2 发现 **`interaction` 的 bbox 以位置为底面中心**（不是箱心），所以把 y 改成**箱底**、整箱下移半个箱高，并贴灯体收紧：13 = 0.5×0.395（长边减半，底 0.3025）、19 = 0.395×0.7075（0.14625）、20 = 0.395×0.395（0.3025）、21 = 0.395×0.7075（0.14625）、22 = 0.395×0.875（底 0.0625，不撑满一格高）、24 = 0.5×0.395（长边减半，底 0.3025）。普通机场灯 0.5×0.5 贴地本来就以 0 为底，不动；PAPI 不动。`check_transforms` 会校验「尺寸 / 位置=箱底 / 完整包住灯体」。
 - **四显示自动闭塞不做（26.24.0 讨论结论）**：四显示=绿/绿黄/黄/红，绿黄是两个灯同亮；游戏里矿车不读灯，多一档预告没有收益，D37 记「不做」。
 - **公路灯光一期收口**：13 机动车 / 19 行人 / 20 黄闪，共 **3 种**（D28）。铁路体系：21 区间 + 22 进站已落地，23 号蓝白调车不做。
 - **资源包冻结（D32，26.22.0）**：从 26.22.0 起资源包停止更新；`build.py` 只出数据包、Release 只附数据包，资源包留作旧存档 26.8.0 前旧灯兼容。
-- **客户端模组（D40，2026-12-09 并入）**：仓库新增 `client/` 子项目（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端；核心功能不依赖 Fabric API，UI 面板用可选的 HiOre）。**客户端版本独立**：事实源 `client/VERSION`，当前 **26.12.26**（日期制；26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，26.12.11 = 光柱方块遮挡，26.12.12 = 玻璃透光/染色，26.12.13 = L 键客户端渲染面板，26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（标题行汉堡 + `mcoo_lights:panel` 注册）+ 带齿轮/info 图标的「设置/关于」页签，26.12.18 = 探照灯张角/射程改服务端共享（读 0 尺寸交互箱 `CustomName` 总线；删除本地 `config/mcoo_lights_beam.txt` 读写；面板改值走 trigger + 10 tick 防抖），26.12.19 = 单灯面板删掉张角/射程注释行（八行 320×184 → 六行 320×156），26.12.20 = 光束亮度全服共享（第二条 0 尺寸亮度总线 + 面板第七行无极滑条 10–150%），**26.12.21 = 25 号改名「光束灯」（UI 文案，D64）**，**26.12.22 = 「灯光参数复制器」复制/粘贴（D65；攻击 mixin + 数据包绝对朝向/电源 trigger）**，**26.12.24 = 光束灯三尺寸（D69；灯罩 scale 三档识别 + 光束顶点后缩随模型缩放 + 面板标题/交互箱识别）**，**26.12.25 = 大光束灯移动头（D70；白灯罩识别 + 面板俯仰按尺寸 30°/15° + 复制器俯仰角度量化/夹取）**，**26.12.26 = 大灯 13 档俯仰/面板 13 段（D71）**），jar = `mcoo-lights-client-26.12.26+mc26.2.jar`，不再跟随数据包 `VERSION`。功能：PAPI 灯头**每帧按本地玩家着色**（从 MFS 26.4.0 复制规则，MFS 未改动）；服务端不装，没装模组的玩家走数据包兜底。`gradle build` 通过；启动/Mixin/画面（冻结法）已验证，**多人各自颜色待验**。客户端许可 **GPL-3.0-only**（Copyright (C) 2026 McooServers；PAPI 来源代码 MIT 兼容保留）。
+- **客户端模组（D40，2026-12-09 并入）**：仓库新增 `client/` 子项目（mod id `mcoo_lights`，Fabric 26.2 / Java 25，纯客户端；核心功能不依赖 Fabric API，UI 面板用可选的 HiOre）。**客户端版本独立**：事实源 `client/VERSION`，当前 **26.12.27**（日期制；26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，26.12.11 = 光柱方块遮挡，26.12.12 = 玻璃透光/染色，26.12.13 = L 键客户端渲染面板，26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（标题行汉堡 + `mcoo_lights:panel` 注册）+ 带齿轮/info 图标的「设置/关于」页签，26.12.18 = 探照灯张角/射程改服务端共享（读 0 尺寸交互箱 `CustomName` 总线；删除本地 `config/mcoo_lights_beam.txt` 读写；面板改值走 trigger + 10 tick 防抖），26.12.19 = 单灯面板删掉张角/射程注释行（八行 320×184 → 六行 320×156），26.12.20 = 光束亮度全服共享（第二条 0 尺寸亮度总线 + 面板第七行无极滑条 10–150%），**26.12.21 = 25 号改名「光束灯」（UI 文案，D64）**，**26.12.22 = 「灯光参数复制器」复制/粘贴（D65；攻击 mixin + 数据包绝对朝向/电源 trigger）**，**26.12.24 = 光束灯三尺寸（D69；灯罩 scale 三档识别 + 光束顶点后缩随模型缩放 + 面板标题/交互箱识别）**，**26.12.25 = 大光束灯移动头（D70；白灯罩识别 + 面板俯仰按尺寸 30°/15° + 复制器俯仰角度量化/夹取）**，**26.12.26 = 大灯 13 档俯仰/面板 13 段（D71）**，**26.12.27 = 单灯面板只对光束灯家族打开（D72）**），jar = `mcoo-lights-client-26.12.27+mc26.2.jar`，不再跟随数据包 `VERSION`。功能：PAPI 灯头**每帧按本地玩家着色**（从 MFS 26.4.0 复制规则，MFS 未改动）；服务端不装，没装模组的玩家走数据包兜底。`gradle build` 通过；启动/Mixin/画面（冻结法）已验证，**多人各自颜色待验**。客户端许可 **GPL-3.0-only**（Copyright (C) 2026 McooServers；PAPI 来源代码 MIT 兼容保留）。
 - **L 键客户端渲染面板（D55/D56/D57/D58，客户端 26.12.16）**：**右键探照灯面板保留**（管点中的那盏灯，26.12.15 起俯仰/张角改分段按钮，26.12.16 起张角在射程前、选中条淡黄）；新增**全局面板**（原版 `KeyMapping`，默认 **L**，分类 `Mcoo Lights`，可改键，`OptionsMixin` 并进按键列表，**不依赖 Fabric API**）→ 两节：「客户端渲染」**PAPI灯 / 探照灯两个并排拨动开关**、「探照灯」**光束精度六档 16/24/32/48/64/128**（`OreSegmentedControl`，同时是遮挡射线数 / 锥面分段数）；**开 = 现在效果，关 = 没装模组的效果**：关 PAPI = `PapiDisplayMixin` 不介入（回到服务端“最近玩家”兜底）、关探照灯 = `SearchlightCone.submit/cullingBox` + `BeamOcclusion.tick` 早退（只剩灯体，右键面板与每灯射程/张角配置保留）；设置存客户端 `config/mcoo_lights_render.txt`（默认全开 / 32 段，改即写、启动读回）。**L 与「进度」同键**：`KeyboardHandlerMixin` 在 `keyPress` HEAD 拦截（tick 轮询会被 Vanilla 先消费掉，实测只弹进度），面板成功打开才 cancel，HiOre 不可用则放行。**射程默认 100 / 上限 200**（每灯，在右键面板调）；已有显式配置保持原值。**26.12.17 起**顶部两行：标题行最左 `OreIcons.MENU` 汉堡按钮 + 模组名 `Mcoo Lights Client`；下一行 `OreTabs`「设置/关于」两个页签：汉堡点击 `host.openModSwitcher("mcoo_lights:panel")` 打开 HiOre 跨模组抽屉（与 MFS 主界面双向切换、当前项高亮）；设置页保持原内容，关于页居中显示本模组版本（Fabric mod metadata）、简介、GPL-3.0、致谢 HiOre/Mcoo、作者 `RSDPolarbear / McooServers`、`Copyright © McooServers`，**无完成按钮**；页签带 `PanelIcons` 自定义 8×8 齿轮/info 图标（`IconRegistry` 注册）；页签切换只换 root 页面子节点、不重建 host；右键单灯面板不注册、`/trigger` 与渲染逻辑不变。证据 `docs/evidence/2026-12-10-client-render-panel.md`、`...-client-beam-segments-range.md`、`...-searchlight-panel-segmented.md`、`...-panel-lip-row-swap.md`、`...-hiore-mod-switcher.md`，契约 `client/docs/CLIENT-SETTINGS-PANEL.md`、`client/docs/SEARCHLIGHT-PANEL.md`。
 - **仓库**：`main` 本地多 4 个未推送提交；已发布 tag **`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**（数据包 26.27.0 + 客户端 26.12.16）与 **`v26.12.17`**（纯客户端）均有 GitHub Release。发布页 https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.34.0 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
-- **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前运行**（25566/25575 已监听，供用户人工测试；不用时按 §5 停止）。数据包已同步到 **26.37.0**（154 文件；本轮测试灯/框/视觉场已清理）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**EMP 测试**：原来的 470–540 测试光束灯已被清场（470/472/474/476/500/504/508 被清，540 用作“半径外对照”后也被清）；玩家 `RSDPolarbear` 已加 `airport_cleaner` 标签；客户端实例装 **26.12.26** jar（PCL 里为 `[墨客小筑]mcoo-lights-client-26.12.26+mc26.2.jar`）；**本轮收尾时客户端进程未运行（0 人在线），需要时用 `E:\Harness\_launch\launch-lights-test.bat` 重开**。
-- **下一步**：26.37.0 数据包 + 客户端 26.12.26 已本地构建（D71），未发布，等待验收/发布指示。后续可选：① 面板打开期间实时刷新（§2 任务 1）；② `/trigger` 服务端日志噪声（§2 任务 2）；③ 客户端模组多人验证 / 光束灯观感定稿；④ 总线值手动清空入口。
+- **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前运行**（25566/25575 已监听，供用户人工测试；不用时按 §5 停止）。数据包已同步到 **26.37.0**（154 文件；本轮测试灯/框/视觉场已清理）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**EMP 测试**：原来的 470–540 测试光束灯已被清场（470/472/474/476/500/504/508 被清，540 用作“半径外对照”后也被清）；玩家 `RSDPolarbear` 已加 `airport_cleaner` 标签；客户端实例装 **26.12.27** jar（PCL 里为 `[墨客小筑]mcoo-lights-client-26.12.27+mc26.2.jar`）；**本轮收尾时客户端进程未运行（0 人在线），需要时用 `E:\Harness\_launch\launch-lights-test.bat` 重开**。
+- **下一步**：26.37.0 数据包 + 客户端 26.12.27 已本地构建（D71 + D72），未发布，等待验收/发布指示。后续可选：① 面板打开期间实时刷新（§2 任务 1）；② `/trigger` 服务端日志噪声（§2 任务 2）；③ 客户端模组多人验证 / 光束灯观感定稿；④ 总线值手动清空入口。
 
 ## 1. 现在在哪
 
 | 项 | 值 |
 | :--- | :--- |
-| 版本 / 分支 | `26.37.0` / `main`（**本地构建，未发布**；最近发布 `v26.34.0`，数据包 26.34.0；客户端 26.12.26 本地构建，上次发布 26.12.22 随 `v26.32.0`） |
+| 版本 / 分支 | `26.37.0` / `main`（**本地构建，未发布**；最近发布 `v26.34.0`，数据包 26.34.0；客户端 26.12.27 本地构建，上次发布 26.12.22 随 `v26.32.0`） |
 | 工作区 | 干净（`main` 本地多 4 个未推送提交） |
-| 产物 | `dist/Mcoo-Lights-addition-26.37.0-datapack.zip`（154 文件，192118 字节，只出数据包，SHA-1 `a50fc7c1`；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-26.12.26+mc26.2.jar`（98735 字节，**本地构建，未发布**） |
+| 产物 | `dist/Mcoo-Lights-addition-26.37.0-datapack.zip`（154 文件，192118 字节，只出数据包，SHA-1 `a50fc7c1`；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-26.12.27+mc26.2.jar`（99318 字节，**本地构建，未发布**） |
 | 灯具 | 1–25 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / 道口信号灯 4 / **光束灯：旧/小 5 展示、大 12 展示（+1 交互箱）**（改过张角/射程的灯另有 1 个 0 尺寸 `airport_search_bus`，改过亮度再 +1 个 `airport_search_bus_light`） |
-| 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 光束灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档、112 套姿态、HiOre 六行面板、射程/张角按灯配置、Iris 光影兼容；**26.27.0**：光束灯**吊装**（D54），已发布 `v26.27.0`；**客户端 26.12.11–22**：光柱遮挡（D52）、玻璃透光/染色（D53）、L 键面板（D55）、光束精度/射程上限（D56）、俯仰张角分段（D57）、选中条淡黄（D58）、HiOre 跨模组切换（D59）、张角/射程全服共享（D61）、面板去注释（D62）、亮度全服共享（D63）、改名光束灯（D64）、**灯光参数复制器（D65）**；**26.28.0–26.32.0（已发布 `v26.32.0`）**：红石灯联动（D60）、张角/射程/亮度全服共享（D61/D63）、改名光束灯（D64）、复制/粘贴工具（D65：`airport.dir` + `airport.power` 两条 trigger）；**26.33.0（已发布 `v26.33.0`）**：EMP 清理雪球（D67，管理员命名雪球落点 32 格清场，不返还）；**26.34.0（已发布 `v26.34.0`）**：9/10 号大灯罩加厚 0.5px（D68，灯罩厚度 0.5px→1px）；**26.35.0（本地构建，未发布）**：25 号光束灯三尺寸（D69，旧 1.0× / 小 0.5× / 大 1.3×；客户端 26.12.24）；**26.36.0（本地构建，未发布）**：大光束灯移动头（D70，黑壳白灯罩、俯仰 ±90° 每 30°；客户端 26.12.25）；**26.37.0（本地构建，未发布）**：大灯俯仰扩到 13 档每 15°（D71；客户端 26.12.26） |
-| 未做 | 26.37.0 数据包 + 客户端 26.12.26 待验收/发布；面板实时刷新（共享值后更明显）、`/trigger` 服务端日志噪声（聊天提示仍按原版显示给本人 + OP）、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、光束灯观感最终定稿、总线值手动清空入口 |
+| 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 光束灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档、112 套姿态、HiOre 六行面板、射程/张角按灯配置、Iris 光影兼容；**26.27.0**：光束灯**吊装**（D54），已发布 `v26.27.0`；**客户端 26.12.11–22**：光柱遮挡（D52）、玻璃透光/染色（D53）、L 键面板（D55）、光束精度/射程上限（D56）、俯仰张角分段（D57）、选中条淡黄（D58）、HiOre 跨模组切换（D59）、张角/射程全服共享（D61）、面板去注释（D62）、亮度全服共享（D63）、改名光束灯（D64）、**灯光参数复制器（D65）**；**26.28.0–26.32.0（已发布 `v26.32.0`）**：红石灯联动（D60）、张角/射程/亮度全服共享（D61/D63）、改名光束灯（D64）、复制/粘贴工具（D65：`airport.dir` + `airport.power` 两条 trigger）；**26.33.0（已发布 `v26.33.0`）**：EMP 清理雪球（D67，管理员命名雪球落点 32 格清场，不返还）；**26.34.0（已发布 `v26.34.0`）**：9/10 号大灯罩加厚 0.5px（D68，灯罩厚度 0.5px→1px）；**26.35.0（本地构建，未发布）**：25 号光束灯三尺寸（D69，旧 1.0× / 小 0.5× / 大 1.3×；客户端 26.12.24）；**26.36.0（本地构建，未发布）**：大光束灯移动头（D70，黑壳白灯罩、俯仰 ±90° 每 30°；客户端 26.12.25）；**26.37.0（本地构建，未发布）**：大灯俯仰扩到 13 档每 15°（D71；客户端 26.12.26）；**客户端 26.12.27（本地构建，未发布）**：单灯面板只对光束灯家族打开（D72） |
+| 未做 | 26.37.0 数据包 + 客户端 26.12.27 待验收/发布；面板实时刷新（共享值后更明显）、`/trigger` 服务端日志噪声（聊天提示仍按原版显示给本人 + OP）、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、光束灯观感最终定稿、总线值手动清空入口 |
 
 ## 2. 下一步（优先级）
 
-### 本轮完成（2026-12-24，续）：大光束灯俯仰 13 档（数据包 26.37.0 + 客户端 26.12.26，D71）
+### 本轮完成（2026-12-24，续）：单灯面板只对光束灯家族打开（客户端 26.12.27，D72）
+
+客户端 `SearchlightUi.isSearchlightBox` 原先接受老灯灯头箱的 0.5×0.5，与普通灯/PAPI 通用交互箱同尺寸，
+导致普通灯右键也弹光束灯面板。现在尺寸匹配后还要求**同格有 `SearchlightCone.extract` 可识别的光束灯灯罩**；
+老灯 0.5×0.5/0.375×0.25 额外箱保留（同格有灯罩即可开）。实机：普通灯 0.5×0.5 箱右键 3 次无面板；旧/小/大
+右键分别开 7/7/13 段面板；老灯额外 0.5×0.5 头箱仍可开。数据包 26.37.0 不变；客户端 26.12.27
+（99318 字节，SHA-1 `4e3c139e`，本地构建）。证据 `docs/evidence/2026-12-24-panel-only-searchlight.md`。
+
+### 前一轮（2026-12-24）：大光束灯俯仰 13 档（数据包 26.37.0 + 客户端 26.12.26，D71）
 
 大灯 `LARGE_PITCHES` 从 7 档扩为 **13 档 −90°..+90°（每 15°）**：旧/小仍 7 档；旧动作号 `airport.ui 10..16` 在大灯上仍映射旧 7 角度（动作 11→`m60`，兼容旧客户端），新 13 档走新动作号 `17..29`。生成 13 个 `search_set_tilt_large_*`，大灯姿态 16×13=208 套。面板大灯 13 段（480×180，旧/小 320×180），面板点 +75° 实机落 `airport_ptilt_p75`；复制器按目标尺寸发 13/7 档。数据包 26.37.0（154 文件 192118 字节，SHA-1 `a50fc7c1`，本地构建）；客户端 26.12.26（98735 字节，SHA-1 `d9b39bca`，本地构建）。证据 `docs/evidence/2026-12-24-searchlight-13step-pitch.md`。
 
-### 前一轮（2026-12-24）：大光束灯移动头（数据包 26.36.0 + 客户端 26.12.25，D70）
+### 更早一轮（2026-12-24）：大光束灯移动头（数据包 26.36.0 + 客户端 26.12.25，D70）
 
 大光束灯（1.3×，纸名 `大光束灯`）从旧 5 件模型的 1.3× 缩放改为 **12 件移动头模型**：黑色外壳
 `black_concrete` + 内嵌白染色玻璃灯罩 `white_stained_glass` + 黑色前框四条；底座/提手（mount）、
@@ -152,6 +161,7 @@ trigger（同值 0 条）；剪贴板只存内存。客户端 `MultiPlayerGameMo
 | 改 25 号光束灯尺寸 / 纸名（D69，26.35.0） | `tools/gen_searchlight.py`（`VARIANTS` / 缩放 / `convert_search_{small,large}` / `search_apply_pose_{small,large}` / `pickup_at_lines` / `check`）+ `convert_frame(_ceiling)` + `take_lamp_corner` + `search_repair_at` + 客户端 `SearchlightCone` / `SearchlightUi` / `SearchlightPanelScreen` + `client/docs/SEARCHLIGHT-{BEAM,PANEL,COPY}.md` + 证据 `docs/evidence/2026-12-24-searchlight-size-variants.md` |
 | 改大光束灯移动头 / 俯仰 ±90°（D70，26.36.0） | `tools/gen_searchlight.py`（`MOVING_PIECES` / 旋转组 `fixed/mount/pan/head` / `LARGE_PITCHES` / `search_apply_pose_large_*` / `migrate_lines` / `set_tilt|dir` / `check`）+ 数据包 `search_rotate_at` / `search_set_dir_*` / `search_set_tilt_*` / `search_migrate_pitch` / `convert_now` 大灯区 + 客户端 `SearchlightCone`（白灯罩识别）/ `SearchlightUi.isLargeBox` / `SearchlightPanelScreen`（俯仰档位文案）/ `SearchlightCopyTool`（俯仰角度量化）+ `client/docs/SEARCHLIGHT-{BEAM,PANEL,COPY}.md` + 证据 `docs/evidence/2026-12-24-searchlight-moving-head.md` |
 | 改大光束灯俯仰 13 档（D71，26.37.0） | `tools/gen_searchlight.py`（`LARGE_PITCHES` 13、`set_tilt_large_lines`、旧 `set_tilt_lines` 大灯映射、`search_apply_pose_large` 16×13）+ 数据包 `ui_apply` 动作 17..29 + 客户端 `SearchlightPanelScreen`（13 段/480 宽、动作基址 17）/ `SearchlightCopyTool`（大灯 13 档）+ `client/docs/SEARCHLIGHT-{PANEL,COPY}.md` + 证据 `docs/evidence/2026-12-24-searchlight-13step-pitch.md` |
+| 改单灯面板打开条件 / 交互箱识别（D72，客户端 26.12.27） | `client/.../ui/SearchlightUi.java`（尺寸匹配 + 同格灯罩 `SearchlightCone.extract` 校验）+ `client/.../mixin/SearchlightPanelMixin.java` + `client/docs/SEARCHLIGHT-PANEL.md` §2 + 证据 `docs/evidence/2026-12-24-panel-only-searchlight.md` |
 | 改客户端模组 / PAPI 覆盖 | `client/AGENTS.md` + `client/docs/PAPI-OVERRIDE.md` + `docs/PAPI-MOD-CONTRACT.md` + `client/src/main/java/dev/mcoo/lights/mixin/PapiDisplayMixin.java` |
 | 改单灯面板控件 / 配色 | `client/.../ui/SearchlightPanelScreen.java`（俯仰 7 档 / 张角 4 档 = `OreSegmentedControl` + `tick()` 轮询；射程 = `OreSlider` 10..200；行顺序 俯仰→张角→射程）+ `client/.../ui/PanelTheme.java`（`ACCENT_LIP` 淡黄，两个面板共用）+ `client/docs/SEARCHLIGHT-PANEL.md`（D57/D58） |
 | 改 L 键客户端渲染面板 / 开关 | `client/.../ui/ClientRenderPanel{Screen,Ui}.java` + `client/.../client/RenderSettings.java` + `client/.../client/McooLightsKeys.java` + `client/.../mixin/{OptionsMixin,KeyboardHandlerMixin}.java` + `client/docs/CLIENT-SETTINGS-PANEL.md`（D55；**L 与「进度」同键**，tick 轮询会被 Vanilla 先消费） |
@@ -190,10 +200,10 @@ python tools\check_transforms.py      # 机动车 16 + 黄闪 12 + 区间 16 + �
 ```powershell
 $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon"
 & "E:\Harness\_tools\gradle-9.9.1\bin\gradle.bat" -p "E:\Harness\Mcoo-Lights-Addition\client" build --no-daemon --console=plain
-# 产物 client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar（版本来自 client/VERSION，当前 26.12.26）
+# 产物 client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar（版本来自 client/VERSION，当前 26.12.27）
 # 装进实例（注意用 -LiteralPath，路径里有 [ ]）：
-Copy-Item -LiteralPath "client\build\libs\mcoo-lights-client-26.12.26+mc26.2.jar" `
-  -Destination "E:\Minecraft\PCL\.minecraft\versions\26.2-Fabric 0.19.3\mods\[墨客小筑]mcoo-lights-client-26.12.26+mc26.2.jar" -Force
+Copy-Item -LiteralPath "client\build\libs\mcoo-lights-client-26.12.27+mc26.2.jar" `
+  -Destination "E:\Minecraft\PCL\.minecraft\versions\26.2-Fabric 0.19.3\mods\[墨客小筑]mcoo-lights-client-26.12.27+mc26.2.jar" -Force
 # 只重启客户端（服务器窗口标题也含 Minecraft，别按标题杀）：
 Get-CimInstance Win32_Process -Filter "name='java.exe'" | Where-Object { $_.CommandLine -match 'KnotClient' } | Stop-Process -Force
 Start-Process -FilePath "cmd.exe" -ArgumentList '/c','"E:\Harness\_launch\launch-lights-test.bat"' -WorkingDirectory "E:\Harness\_launch"
@@ -260,7 +270,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 32. **26.2 的深度是 reverse-Z**：自建管线写 `LESS_THAN_OR_EQUAL` 会被深度测试丢掉（探照灯“只有灯内可见”的真凶）。
 33. **自建 `RenderPipeline` 必须登记**：客户端 init 用 `@Invoker("register")`，早于首次资源重载；`RenderType.create` 是包私有。
 34. **探照灯姿态按「档位 × 俯仰」成对处理**：`search_apply_pose` 集中落变换（112 分支），`search_rotate_at`/`search_pitch_at` 只写 target；`search_pickup_at` 按姿态精确删箱（**绝不用大半径 kill**）。
-35. **HiOre 面板**：HiOre 是 Java 25（class 69）、本模组编译到 21 → 只能 `compileOnly` + **反射实例化屏幕**；HiOre 可选（`suggests`）；客户端读不到 Tag，交互箱靠碰撞盒尺寸识别；动作走 `/trigger airport.ui`；**面板按钮点击后不关闭、状态要重开才刷新**；`dialog` 注册表只在服务器启动时加载（`/reload` 不生效，已放弃 dialog）。
+35. **HiOre 面板**：HiOre 是 Java 25（class 69）、本模组编译到 21 → 只能 `compileOnly` + **反射实例化屏幕**；HiOre 可选（`suggests`）；客户端读不到 Tag，交互箱识别 = 碰撞盒尺寸 + 同格灯罩（`SearchlightCone.extract`，D72），普通灯 0.5×0.5 通用箱不认；动作走 `/trigger airport.ui`；**面板按钮点击后不关闭、状态要重开才刷新**；`dialog` 注册表只在服务器启动时加载（`/reload` 不生效，已放弃 dialog）。
 36. **客户端潜行判定不能只看 `isShiftKeyDown()`**：切换潜行/输入状态会漏判，导致蹲着点灯却弹面板、回收不掉（26.26.0 修）。用 `isShiftKeyDown() || isCrouching() || pose==CROUCHING`。
 37. **PowerShell 坑**：写 UTF-8 用 `[System.IO.File]::ReadAllText($p, UTF8)` + `WriteAllText(..., UTF8Encoding($false))`；双引号 here-string 里的反引号会被当转义；**`-like '*[DBG]*'` 是通配符**（曾把 `search_pickup.mcfunction` 的命令全删），过滤调试行用 `-notmatch '\[DBG\]'`；`.mcfunction` 里 `#` 只在行首是注释；**`[System.IO.File]` 等 .NET API 用进程 CWD（工作区），不是 PowerShell 的 `cd` 位置**——改文件一律用绝对路径（2026-12-10 踩过）。
 38. **不要按窗口标题杀 java**：服务器窗口标题也含 "Minecraft"，会连带杀服务器（踩过两次）。只杀 `CommandLine -match 'KnotClient'` 的进程。
@@ -326,7 +336,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 | 26.36.0 | **大光束灯移动头**（D70，本地构建）：大灯改 12 件移动头模型（黑壳/白染色玻璃灯罩/前框四条、窄 U 型支架），俯仰 −90°..+90° 每 30°；旧/小灯仍 5 件旧模型 ±45°（141 文件 163852 字节，SHA-1 `8d3f6b5e`） |
 | 26.37.0 | **大光束灯俯仰 13 档**（D71，本地构建）：大灯 ±90° 每 15°（13 档），旧/小仍 ±45° 每 15°（7 档）；旧动作 10..16 对大灯保留旧 7 角度，新 13 档走 17..29；面板大灯 13 段 480 宽（154 文件 192118 字节，SHA-1 `a50fc7c1`） |
 
-> 客户端模组版本独立于数据包：26.12.9 = 首版（PAPI 每帧着色），26.12.10 = HiOre 版本硬性检查（D51），26.12.11 = 光柱方块遮挡（D52），26.12.12 = 玻璃透光/染色（D53），26.12.13 = L 键客户端渲染面板（D55），26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200（D56），26.12.15 = 单灯面板俯仰/张角改分段按钮（D57），26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调（D58），26.12.17 = HiOre 跨模组切换 + 设置/关于页（D59，已发布），26.12.18 = 张角/射程全服共享（D61，本地构建），26.12.19 = 面板去掉张角/射程注释行（D62，本地构建），26.12.20 = 光束亮度全服共享（D63，本地构建），26.12.21 = 改名「光束灯」UI 文案（D64，本地构建），**26.12.22 = 灯光参数复制器（D65，本地构建）**，**26.12.24 = 光束灯三尺寸（D69，本地构建）**，**26.12.25 = 大光束灯移动头（D70，本地构建）**，**26.12.26 = 大灯 13 档俯仰/面板 13 段（D71，本地构建）**。
+> 客户端模组版本独立于数据包：26.12.9 = 首版（PAPI 每帧着色），26.12.10 = HiOre 版本硬性检查（D51），26.12.11 = 光柱方块遮挡（D52），26.12.12 = 玻璃透光/染色（D53），26.12.13 = L 键客户端渲染面板（D55），26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200（D56），26.12.15 = 单灯面板俯仰/张角改分段按钮（D57），26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调（D58），26.12.17 = HiOre 跨模组切换 + 设置/关于页（D59，已发布），26.12.18 = 张角/射程全服共享（D61，本地构建），26.12.19 = 面板去掉张角/射程注释行（D62，本地构建），26.12.20 = 光束亮度全服共享（D63，本地构建），26.12.21 = 改名「光束灯」UI 文案（D64，本地构建），**26.12.22 = 灯光参数复制器（D65，本地构建）**，**26.12.24 = 光束灯三尺寸（D69，本地构建）**，**26.12.25 = 大光束灯移动头（D70，本地构建）**，**26.12.26 = 大灯 13 档俯仰/面板 13 段（D71，本地构建）**，**26.12.27 = 单灯面板只对光束灯家族打开（D72，本地构建）**。
 
 ## 8. 新会话开场提示（可直接粘）
 

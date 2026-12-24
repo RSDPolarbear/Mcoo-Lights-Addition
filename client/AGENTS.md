@@ -72,7 +72,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.26+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `26.12.27+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -93,6 +93,9 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 -90..+90° 每 30° / -45..+45° 每 15° 间切换，复制器按尺寸量化/夹取俯仰角），
 **26.12.26 = 大灯 13 档俯仰**（数据包 26.37.0，D71：大灯面板 13 段 480×180、动作 17..29；旧/小仍 7 段 320×180、
 动作 10..16；复制器按尺寸选 13/7 档）。
+**26.12.27 = 单灯面板只对光束灯家族打开**（D72：`SearchlightUi.isSearchlightBox` 尺寸匹配后要求同格有
+`SearchlightCone.extract` 可识别灯罩，普通灯/PAPI 的 0.5×0.5 通用箱不再误弹面板；老灯的 0.5×0.5/0.375×0.25
+额外箱保留）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -113,7 +116,7 @@ src/main/java/dev/mcoo/lights/
   client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
   client/RenderSettings.java       客户端渲染设置（L 键面板）：PAPI灯 / 探照灯 / 光束精度六档，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
-  ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别（含大灯 0.65×0.325 判定）、反射打开屏幕
+  ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别（含大灯 0.65×0.325 判定）+ 同格光束灯灯罩校验（D72，排除普通灯 0.5×0.5 通用箱）、反射打开屏幕
   ui/PanelTheme.java               两个面板共用主题：OreTokens.DARK.derive() + ACCENT_LIP 淡黄 0xFFFFE08A（选中段下唇 / PRIMARY 按钮下唇）
   ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰分段按钮（大灯 13 档 -90..+90 每 15°、其余 7 档 -45..+45 每 15°）/ 张角 4 档分段按钮 / 射程 10..200 滑条 / **亮度 10..150% 无极滑条** / 完成；**旧/小 320×180，大灯 480×180** 七行网格对齐，26.12.19 起删掉张角/射程注释行）；张角/射程走 `/trigger airport.fov` + `airport.range`（先 fov 后 range），亮度走 `/trigger airport.beamlight`；两条通道各自 10 tick 防抖、都是全服共享
   ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化；返回 boolean 给按键层决定是否放行
@@ -130,7 +133,7 @@ src/main/java/dev/mcoo/lights/
   mixin/RenderPipelinesInvoker.java         @Invoker 打开包私有 RenderPipelines.register（管线必须登记才有 program）
   mixin/OptionsMixin.java                   Options.load() HEAD 把本模组 KeyMapping 并进 keyMappings（可改键/存档，不依赖 Fabric API）
   mixin/KeyboardHandlerMixin.java           KeyboardHandler.keyPress HEAD 拦截 L：面板打开成功才 cancel（避开与「进度」同键）
-  mixin/SearchlightPanelMixin.java          MultiPlayerGameMode.interact → 右键探照灯开面板（潜行放行）
+  mixin/SearchlightPanelMixin.java          MultiPlayerGameMode.interact → 右键光束灯开面板（三尺寸 + 同格灯罩校验；潜行放行）
   mixin/SearchlightCopyMixin.java           MultiPlayerGameMode.attack → 「灯光参数复制器」潜行复制 / 普通左键粘贴；命中灯则取消攻击包，按住去抖
   mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick + BeamOcclusion.tick + SearchlightCopyTool.tick（不依赖 Fabric API 的 tick 钩子）
 src/main/resources/

@@ -1,11 +1,15 @@
 package dev.mcoo.lights.ui;
 
 import dev.mcoo.lights.McooLightsClient;
+import dev.mcoo.lights.client.SearchlightCone;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Interaction;
+import net.minecraft.world.phys.AABB;
 
 /**
  * 探照灯面板入口：HiOre 是可选依赖，**没装**时退回"数据包原生交互"（不弹面板、不报错）。
@@ -91,9 +95,14 @@ public final class SearchlightUi {
     }
 
     /**
-     * 只认光束灯家族的交互箱尺寸：
+     * 只认光束灯家族的交互箱，并且要求同格确实有光束灯灯罩：
      * 旧 1.0× 底座 0.5×0.25（老灯另有灯头 0.5×0.5、后盖 0.375×0.25）；
      * 新小 0.5× 底座 0.25×0.125；新大 1.3× 底座 0.65×0.325（26.36.0 起大灯为移动头模型）。
+     *
+     * <p><b>尺寸不能单独作为身份</b>：普通机场灯 / PAPI 的通用交互箱也是 0.5×0.5，与老灯灯头箱同尺寸；
+     * 只看尺寸会在普通灯上误弹光束灯面板（D72）。同格灯罩用
+     * {@link SearchlightCone#extract} 识别（黄混凝土 / 白染色玻璃 + 三档灯罩 scale），只有光束灯家族会命中。
+     * 交互箱与灯罩都召唤在方块角，`blockPosition` 一致。</p>
      */
     public static boolean isSearchlightBox(Entity entity) {
         if (!(entity instanceof Interaction)) {
@@ -101,10 +110,27 @@ public final class SearchlightUi {
         }
         float w = entity.getBbWidth();
         float h = entity.getBbHeight();
-        return size(w, 0.5f) && (size(h, 0.25f) || size(h, 0.5f))
+        boolean sizeMatch = size(w, 0.5f) && (size(h, 0.25f) || size(h, 0.5f))
                 || size(w, 0.375f) && size(h, 0.25f)
                 || size(w, 0.25f) && size(h, 0.125f)
                 || size(w, 0.65f) && size(h, 0.325f);
+        return sizeMatch && hasSearchlightLampInBlock(entity);
+    }
+
+    /** 与被点交互箱同格是否真有光束灯灯罩（排除普通灯同尺寸的 0.5×0.5 通用箱）。 */
+    private static boolean hasSearchlightLampInBlock(Entity box) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft == null || minecraft.level == null) {
+            return false;
+        }
+        BlockPos pos = box.blockPosition();
+        for (Display.BlockDisplay display : minecraft.level.getEntitiesOfClass(
+                Display.BlockDisplay.class, new AABB(pos).inflate(1.0))) {
+            if (display.blockPosition().equals(pos) && SearchlightCone.extract(display) != null) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** 单灯面板标题：小/大光束灯按底座箱尺寸区分；旧 1.0× 与老灯保持通用「光束灯控制」。 */

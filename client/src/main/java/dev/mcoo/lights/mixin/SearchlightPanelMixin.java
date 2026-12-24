@@ -40,7 +40,8 @@ public abstract class SearchlightPanelMixin {
         boolean sneaking = localPlayer.isShiftKeyDown()
                 || localPlayer.isCrouching()
                 || localPlayer.getPose() == Pose.CROUCHING;
-        if (SearchlightUi.isSearchlightBox(entity)) {
+        boolean box = SearchlightUi.isSearchlightBox(entity);
+        if (box) {
             McooLightsClient.LOGGER.debug("右键探照灯箱 shift={} crouching={} pose={} -> {}",
                     localPlayer.isShiftKeyDown(), localPlayer.isCrouching(), localPlayer.getPose(),
                     sneaking ? "放行（数据包回收）" : "开面板");
@@ -48,7 +49,7 @@ public abstract class SearchlightPanelMixin {
         if (sneaking) {
             return;
         }
-        if (!SearchlightUi.available() || !SearchlightUi.isSearchlightBox(entity)) {
+        if (!SearchlightUi.available() || !box) {
             return;
         }
         SearchlightUi.open(entity.getId());
