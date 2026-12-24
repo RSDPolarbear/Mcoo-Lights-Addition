@@ -207,11 +207,11 @@ MOVING_PIECES = [
 # 枢轴从 0.57 降到 0.38；灯箱保持扁长方体，灯罩仍是前脸小石英孔。
 LASER_PIECES = [
     Piece("base", "minecraft:black_concrete", (0.75, 0.0625, 0.5), (0.5, 0.03125, 0.5), "mount", "body", ()),
-    Piece("yoke", "minecraft:iron_block", (0.566, 0.04, 0.42), (0.5, 0.0825, 0.5), "pan", "body",
+    Piece("yoke", "minecraft:gray_concrete", (0.566, 0.04, 0.42), (0.5, 0.0825, 0.5), "pan", "body",
           ("airport_search_yoke",)),
-    Piece("arm_l", "minecraft:iron_block", (0.016, 0.38, 0.42), (0.238, 0.2925, 0.5), "pan", "body",
+    Piece("arm_l", "minecraft:gray_concrete", (0.016, 0.38, 0.42), (0.238, 0.2925, 0.5), "pan", "body",
           ("airport_search_arm_l",)),
-    Piece("arm_r", "minecraft:iron_block", (0.016, 0.38, 0.42), (0.762, 0.2925, 0.5), "pan", "body",
+    Piece("arm_r", "minecraft:gray_concrete", (0.016, 0.38, 0.42), (0.762, 0.2925, 0.5), "pan", "body",
           ("airport_search_arm_r",)),
     Piece("axle_l", "minecraft:gray_concrete", (0.016, 0.08, 0.12), (0.220, 0.38, 0.5), "pan", "body",
           ("airport_search_axle_l",)),
