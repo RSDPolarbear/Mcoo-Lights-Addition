@@ -1,7 +1,8 @@
-# 面板按钮/滑条：把俯仰设到第 0 档（大光束灯 下压 90°，其余 下压 45°），水平朝向不变
+# 旧 7 档动作号 10+0：把俯仰设到第 0 档（其余 下压 45°；大光束灯沿用 下压 90°），水平朝向不变
 # 由 tools/gen_searchlight.py 生成，勿手改
 function airport:search_migrate_pitch
-tag @s add airport_target_p0
+execute if entity @s[tag=airport_search_size_large] run tag @s add airport_target_p0
+execute unless entity @s[tag=airport_search_size_large] run tag @s add airport_target_p0
 execute if entity @s[tag=airport_dir_0] as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_d0
 execute if entity @s[tag=airport_dir_1] as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_d1
 execute if entity @s[tag=airport_dir_2] as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_d2

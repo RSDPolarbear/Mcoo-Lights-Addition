@@ -50,21 +50,24 @@ import java.util.List;
  * {@code airport.beamlight}（{@code mcoo_beam_light} 亮度总线，D63），所有客户端读同一份。</p>
  *
  * <p><b>布局</b>：左列标签固定 {@link #LABEL_W}，右侧控件（开关/按钮/滑条/分段选择）从同一 x 开始、到同一右边距结束；
- * 面板尺寸 {@code 320×180}（七行：电源 / 转向 / 俯仰 / 张角 / 射程 / 亮度 / 完成；HiOre 公开构造器只有 SizeToken
+ * 面板尺寸：旧/小 {@code 320×180}，大灯 {@code 480×180}（七行：电源 / 转向 / 俯仰 / 张角 / 射程 / 亮度 / 完成；HiOre 公开构造器只有 SizeToken
  * 高度，这里用包私有 float 构造器精确指定，失败时回退 320×200）。**26.12.19 起张角/射程不再有注释行**（全服共享后
- * 不需要解释）。<b>俯仰 7 档、张角 4 档、射程与亮度无极</b>：离散档位用 {@link OreSegmentedControl}
+ * 不需要解释）。<b>俯仰旧/小 7 档、大灯 13 档，张角 4 档，射程与亮度无极</b>：离散档位用 {@link OreSegmentedControl}
  * （无 onChanged 回调，屏幕 tick 轮询），射程/亮度用滑条。</p>
  */
 public final class SearchlightPanelScreen extends Screen {
     private static final int ACTION_TOGGLE = 1;
     private static final int ACTION_ROTATE_CW = 2;
     private static final int ACTION_ROTATE_CCW = 3;
-    /** 俯仰直接设档：10..16 = 第 0..6 档（大光束灯 -90..+90 每 30°；其余 -45..+45 每 15°）。 */
+    /** 俯仰直接设档：旧/小 10..16 = 第 0..6 档（-45..+45 每 15°）。 */
     private static final int ACTION_TILT_BASE = 10;
+    /** 大光束灯新 13 档：17..29 = 第 0..12 档（-90..+90 每 15°；旧动作号 10..16 仍兼容旧 7 档）。 */
+    private static final int ACTION_TILT_LARGE_BASE = 17;
     /** 旧 1.0× / 小 0.5×：俯仰 7 档 -45°..+45°，每 15° 一档。 */
     private static final float[] LEGACY_TILT_DEGREES = {-45f, -30f, -15f, 0f, 15f, 30f, 45f};
-    /** 大光束灯（26.36.0 移动头模型）：俯仰 7 档 -90°..+90°，每 30° 一档。 */
-    private static final float[] LARGE_TILT_DEGREES = {-90f, -60f, -30f, 0f, 30f, 60f, 90f};
+    /** 大光束灯（26.37.0 起）：俯仰 13 档 -90°..+90°，每 15° 一档。 */
+    private static final float[] LARGE_TILT_DEGREES = {
+            -90f, -75f, -60f, -45f, -30f, -15f, 0f, 15f, 30f, 45f, 60f, 75f, 90f};
 
     /** 张角四档（外锥全角，度）。 */
     private static final float[] CONE_ANGLES = {15f, 30f, 45f, 60f};
@@ -76,16 +79,11 @@ public final class SearchlightPanelScreen extends Screen {
 
     /** 面板尺寸：左右/上下留白 SM(8)，行距 XS(4)。 */
     private static final float PANEL_W = 320f;
+    private static final float PANEL_W_LARGE = 480f;
     private static final float PANEL_H = 180f;
-    /** 内容宽 = 320 - 左右 padding(SM=8) × 2。 */
-    private static final float CONTENT_W = PANEL_W - 2 * 8f;
     /** 左列标签宽（三行滑条共用，保证右侧控件起点一致）。 */
     private static final float LABEL_W = 88f;
-    /** 右列控件宽：滑条占满，两个转向按钮各一半。 */
-    private static final float CONTROL_W = CONTENT_W - LABEL_W - 4f;
     private static final float ROW_H = 20f;
-    /** 两个转向按钮并排：控件列宽减去中间 4px 间距后对半。 */
-    private static final float ROTATE_BTN_W = (CONTROL_W - 4f) / 2f;
     /**
      * 开关宽度：HiOre 的 {@code OreToggle} 绘制时按 {@code TAB_HEIGHT_LG}(28) 居中
      * （{@code x = bounds.x + (width - 28) / 2}），控件本身比 28 宽会让开关整体内缩、
@@ -99,6 +97,12 @@ public final class SearchlightPanelScreen extends Screen {
     private int tiltIndex = 3;
     private float[] tiltDegrees = LEGACY_TILT_DEGREES;
     private float tiltStep = 15f;
+    private boolean large;
+    private int tiltActionBase = ACTION_TILT_BASE;
+    private float panelWidth = PANEL_W;
+    private float contentWidth = PANEL_W - 2 * 8f;
+    private float controlWidth = contentWidth - LABEL_W - 4f;
+    private float rotateBtnWidth = (controlWidth - 4f) / 2f;
     private int coneIndex = 0;
     private int rangeBlocks = 100;
     private int brightnessPercent = 100;
@@ -123,10 +127,15 @@ public final class SearchlightPanelScreen extends Screen {
     @Override
     protected void init() {
         resolveLampPos();
-        // 大光束灯（底座箱 0.65×0.325）用 -90..+90 每 30°；旧/小灯保持 -45..+45 每 15°。
-        boolean large = SearchlightUi.isLargeBox(this.boxEntityId);
-        this.tiltDegrees = large ? LARGE_TILT_DEGREES : LEGACY_TILT_DEGREES;
-        this.tiltStep = large ? 30f : 15f;
+        // 大光束灯（底座箱 0.65×0.325）用 -90..+90 每 15° 共 13 档；旧/小灯保持 -45..+45 每 15° 共 7 档。
+        this.large = SearchlightUi.isLargeBox(this.boxEntityId);
+        this.tiltDegrees = this.large ? LARGE_TILT_DEGREES : LEGACY_TILT_DEGREES;
+        this.tiltStep = 15f;
+        this.tiltActionBase = this.large ? ACTION_TILT_LARGE_BASE : ACTION_TILT_BASE;
+        this.panelWidth = this.large ? PANEL_W_LARGE : PANEL_W;
+        this.contentWidth = this.panelWidth - 2 * 8f;
+        this.controlWidth = this.contentWidth - LABEL_W - 4f;
+        this.rotateBtnWidth = (this.controlWidth - 4f) / 2f;
         // 面板打开时立刻读一次"这一格"的交互箱：拿到的是数据包写进去的全服共享值（D61）。
         if (this.lampPos != null && this.minecraft != null && this.minecraft.level != null) {
             BeamConfigStore.refreshAt(this.minecraft.level, this.lampPos);
@@ -144,13 +153,14 @@ public final class SearchlightPanelScreen extends Screen {
         widgets.add(this::coneRow);
         widgets.add(this::rangeRow);
         widgets.add(this::brightnessRow);
-        widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, CONTENT_W, this::onClose));
+        widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, this.contentWidth, this::onClose));
         HiOreHost.mount(this, sceneModel(widgets));
     }
 
     /**
      * `OreSegmentedControl` 没有 onChanged 回调：每 tick 轮询选中项，变化才处理。
-     * 俯仰走 {@code /trigger airport.ui set 10..16}（按尺寸映射到 15°/30° 档）；张角/射程走共享通道
+     * 俯仰走 {@code /trigger airport.ui set 10..16}（旧/小 7 档）或 {@code 17..29}（大灯 13 档）；
+     * 张角/射程走共享通道
      * （{@link #applyBeamConfig()} 先乐观写本机，停手后 {@code /trigger airport.range|airport.fov}）。
      */
     @Override
@@ -160,7 +170,7 @@ public final class SearchlightPanelScreen extends Screen {
             int index = this.tiltControl.selected();
             if (index != this.tiltIndex) {
                 this.tiltIndex = index;
-                trigger(ACTION_TILT_BASE + index);
+                trigger(this.tiltActionBase + index);
             }
         }
         if (this.coneControl != null) {
@@ -186,12 +196,12 @@ public final class SearchlightPanelScreen extends Screen {
      * HiOre 公开构造器只接受 {@link SizeToken}（高度没有 156 这种值），所以用包私有 float 构造器
      * 精确给出面板尺寸；失败时回退到公开 token（320×200，内容不会被裁掉）。
      */
-    private static SceneModel sceneModel(List<IWidgetFactory<? extends OreWidget>> widgets) {
+    private SceneModel sceneModel(List<IWidgetFactory<? extends OreWidget>> widgets) {
         try {
             Constructor<SceneModel> constructor = SceneModel.class.getDeclaredConstructor(
                     float.class, float.class, OreTheme.class, Space.class, Space.class, List.class);
             constructor.setAccessible(true);
-            return constructor.newInstance(PANEL_W, PANEL_H, PanelTheme.DARK_GLOW, Space.SM, Space.XS, widgets);
+            return constructor.newInstance(this.panelWidth, PANEL_H, PanelTheme.DARK_GLOW, Space.SM, Space.XS, widgets);
         } catch (Throwable throwable) {
             McooLightsClient.LOGGER.warn("探照灯面板自定义尺寸不可用，回退 320×200", throwable);
             return new SceneModel(SizeToken.MODAL_W_MD, SizeToken.TOOLTIP_MAX_WIDTH, PanelTheme.DARK_GLOW,
@@ -227,14 +237,14 @@ public final class SearchlightPanelScreen extends Screen {
     private OreBox rotateRow(ComponentContext context) {
         OreBox row = row(context);
         row.addChild(label(context, "转向", LABEL_W));
-        row.addChild(button(context, "逆时针旋转", ButtonVariant.SECONDARY, ROTATE_BTN_W,
+        row.addChild(button(context, "逆时针旋转", ButtonVariant.SECONDARY, this.rotateBtnWidth,
                 () -> trigger(ACTION_ROTATE_CCW)));
-        row.addChild(button(context, "顺时针旋转", ButtonVariant.SECONDARY, ROTATE_BTN_W,
+        row.addChild(button(context, "顺时针旋转", ButtonVariant.SECONDARY, this.rotateBtnWidth,
                 () -> trigger(ACTION_ROTATE_CW)));
         return row;
     }
 
-    /** 「俯仰」标签 + 7 档分段按钮（大灯 -90°..+90° 每 30°；其余 -45°..+45° 每 15°），选中即发 trigger。 */
+    /** 「俯仰」标签 + 分段按钮（大灯 -90°..+90° 13 档每 15°；其余 -45°..+45° 7 档每 15°），选中即发 trigger。 */
     private OreBox tiltRow(ComponentContext context) {
         OreBox row = row(context);
         row.addChild(label(context, "俯仰", LABEL_W));
@@ -243,7 +253,7 @@ public final class SearchlightPanelScreen extends Screen {
             labels.add(new LiteralText(degreeLabel(degree)));
         }
         OreSegmentedControl control = new OreSegmentedControl(context, Orientation.HORIZONTAL, labels);
-        control.style().width(CONTROL_W).height(ROW_H);
+        control.style().width(this.controlWidth).height(ROW_H);
         this.tiltIndex = Math.max(0, Math.min(this.tiltDegrees.length - 1, this.tiltIndex));
         control.select(this.tiltIndex);
         this.tiltControl = control;
@@ -271,7 +281,7 @@ public final class SearchlightPanelScreen extends Screen {
             }
             applyBeamConfig();
         });
-        slider.style().width(CONTROL_W);
+        slider.style().width(this.controlWidth);
         row.addChild(value);
         row.addChild(slider);
         return row;
@@ -297,7 +307,7 @@ public final class SearchlightPanelScreen extends Screen {
             }
             applyLightConfig();
         });
-        slider.style().width(CONTROL_W);
+        slider.style().width(this.controlWidth);
         row.addChild(value);
         row.addChild(slider);
         return row;
@@ -312,7 +322,7 @@ public final class SearchlightPanelScreen extends Screen {
             labels.add(new LiteralText((int) degree + "°"));
         }
         OreSegmentedControl control = new OreSegmentedControl(context, Orientation.HORIZONTAL, labels);
-        control.style().width(CONTROL_W).height(ROW_H);
+        control.style().width(this.controlWidth).height(ROW_H);
         control.select(this.coneIndex);
         this.coneControl = control;
         row.addChild(control);
@@ -346,9 +356,9 @@ public final class SearchlightPanelScreen extends Screen {
         return best;
     }
 
-    private static OreBox row(ComponentContext context) {
+    private OreBox row(ComponentContext context) {
         OreBox row = new OreBox(context);
-        row.style().width(CONTENT_W).height(ROW_H)
+        row.style().width(this.contentWidth).height(ROW_H)
                 .direction(dev.hiore.layout.LayoutStyle.Direction.ROW)
                 .alignItems(dev.hiore.layout.LayoutStyle.Align.CENTER)
                 .gap(4f);
@@ -417,7 +427,8 @@ public final class SearchlightPanelScreen extends Screen {
             }
             double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));
             this.lampOn = beam.on();
-            int index = (int) Math.round(pitch / this.tiltStep) + 3;
+            int center = (this.tiltDegrees.length - 1) / 2;
+            int index = (int) Math.round(pitch / this.tiltStep) + center;
             this.tiltIndex = Math.max(0, Math.min(this.tiltDegrees.length - 1, index));
         } catch (Throwable throwable) {
             // 面板显示不能因为读状态失败而崩

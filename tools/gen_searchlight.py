@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""探照灯（25 号）：地面框（Facing 1）+ 天花板框（Facing 0，26.27.0），16 档水平 × 7 档俯仰。
+"""探照灯（25 号）：地面框（Facing 1）+ 天花板框（Facing 0，26.27.0），16 档水平；旧/小 7 档、大灯 13 档俯仰。
 
 26.35.0 起三个尺寸：旧「光束灯」1.0× / 「小光束灯」0.5× 用 5 件旧模型；「大光束灯」1.3× 自 26.36.0
-（D70）起用 12 件移动头模型（黑壳、白染色玻璃灯罩、前框、U 型支架），俯仰 −90°..+90°（每 30°）。
+（D70）起用 12 件移动头模型（黑壳、白染色玻璃灯罩、前框、U 型支架），俯仰 −90°..+90°（每 15°、13 档）。
 
 用法：
     python tools/gen_searchlight.py            # 预览件表与包围盒
-    python tools/gen_searchlight.py --check    # 只自检（地面/吊装各 112 套姿态）
+    python tools/gen_searchlight.py --check    # 只自检（旧/小地面/吊装各 112 套、大灯各 208 套姿态）
     python tools/gen_searchlight.py --write    # 写回 convert_now / convert_search(_ceiling) /
                                                # search_apply_pose(_floor/_ceiling) / search_pickup_at 等
 
@@ -20,9 +20,9 @@
 * 旧模型整灯 5 件：底座 / 立柱 / 灯鼓 / 后盖 / 灯罩，全部原版方块、零资源包。
   底座、立柱不转；灯鼓、后盖、灯罩绕枢轴 P=(0.5, 0.45, 0.5) 先俯仰、再水平旋转。
 * 大灯移动头 12 件：底座/提手（mount）、U 型支架（pan）、灯箱/前框/灯罩（head），
-  绕枢轴 P=(0.5, 0.55, 0.5) 旋转；全部原版方块。
+  绕枢轴 P=(0.5, 0.57, 0.5) 旋转；全部原版方块。
 * 1 个交互箱：底座（开关 / 开面板）；地面箱底 y=0、吊装箱底 y=1−0.25k（贴天花板）。
-* 状态 = 姿态（dir i × pitch p）共 112 套（16×7）；转向/俯仰都走「记 target → 落变换 → 换标签」，
+* 状态 = 姿态（dir i × pitch p）：旧/小 16×7=112 套，大灯 16×13=208 套；转向/俯仰都走「记 target → 落变换 → 换标签」，
   落变换按安装方式分派到 `search_apply_pose_floor` / `search_apply_pose_ceiling`。
 * 光束由客户端模组画（`client/SearchlightCone`，跟随灯罩 left_rotation）；
   `search_beam_one` 是 26.25.0 的服务端粒子兜底，已不在 tick 里调用，仅保留历史。
@@ -52,6 +52,10 @@ APPLY_POSE_CEILING = os.path.join(FUNC, "search_apply_pose_ceiling.mcfunction")
 
 def set_tilt_path(pitch_index):
     return os.path.join(FUNC, f"search_set_tilt_{pitch_index}_lens.mcfunction")
+
+
+def set_tilt_large_path(pitch_index):
+    return os.path.join(FUNC, f"search_set_tilt_large_{pitch_index}_lens.mcfunction")
 
 
 def set_dir_path(dir_index):
@@ -87,21 +91,29 @@ PITCHES = [
     (5, "上仰 30°", 30.0),
     (6, "上仰 45°", 45.0),
 ]
-# 大光束灯（26.36.0 起移动头模型）：俯仰 -90..+90，每 30° 一档，共 7 档。
-# 档数与旧模型一致（7 档），所以面板动作 id 10..16 不用改；每个档位的实际角度按尺寸分派。
+# 大光束灯（26.37.0 起）：俯仰 -90..+90，每 15° 一档，共 13 档。
+# 旧动作号 10..16 仍只给 7 档老客户端用（大灯映射到旧 7 个角度）；新 13 档走动作号 17..29。
 LARGE_PITCHES = [
     (0, "下压 90°", -90.0),
-    (1, "下压 60°", -60.0),
-    (2, "下压 30°", -30.0),
-    (3, "持平", 0.0),
-    (4, "上仰 30°", 30.0),
-    (5, "上仰 60°", 60.0),
-    (6, "上仰 90°", 90.0),
+    (1, "下压 75°", -75.0),
+    (2, "下压 60°", -60.0),
+    (3, "下压 45°", -45.0),
+    (4, "下压 30°", -30.0),
+    (5, "下压 15°", -15.0),
+    (6, "持平", 0.0),
+    (7, "上仰 15°", 15.0),
+    (8, "上仰 30°", 30.0),
+    (9, "上仰 45°", 45.0),
+    (10, "上仰 60°", 60.0),
+    (11, "上仰 75°", 75.0),
+    (12, "上仰 90°", 90.0),
 ]
+# 旧 7 档动作号（10..16）对大灯仍然对应旧角度 -90/-60/-30/0/+30/+60/+90。
+LARGE_LEGACY_PITCH_INDEXES = [0, 2, 4, 6, 8, 10, 12]
 DEFAULT_PITCH = 4
 DEFAULT_PITCH_CEILING = 3
-DEFAULT_PITCH_LARGE = 3
-DEFAULT_PITCH_LARGE_CEILING = 3
+DEFAULT_PITCH_LARGE = 6
+DEFAULT_PITCH_LARGE_CEILING = 6
 
 
 def tilt_tag_for_deg(deg):
@@ -213,7 +225,7 @@ def tilt_tag(variant, pitch_index):
 
 
 def all_tilt_tags():
-    """两种模型（旧 15° 档 / 大灯 30° 档）用到的全部角度标签（去重）。"""
+    """两种模型（旧 15° 档 / 大灯 15° 档）用到的全部角度标签（去重）。"""
     tags = []
     for variant in VARIANTS:
         for _p, _name, deg in pitches_for(variant):
@@ -313,7 +325,7 @@ def quat_for(index, pitch_deg):
 # 同一个 airport_ptilt_* 标签在地面/吊装上都是同一个世界俯仰角（面板读几何角度，两边一致）。
 
 def comp_pitch(variant, pitch_index):
-    """取反俯仰档（正负对称 → 索引 0..6 互补；旧 15° 档和大灯 30° 档都是 7 档）。"""
+    """取反俯仰档（正负对称 → 首尾互补；每类模型的档数各自取长度）。"""
     return len(pitches_for(variant)) - 1 - pitch_index
 
 
@@ -626,7 +638,7 @@ def apply_pose_lines(mount=MOUNT_FLOOR, variant=LEGACY):
 
 
 def apply_pose_dispatch_lines():
-    out = ["# 探照灯落姿态分派：按尺寸/安装方式走各自的 112 套姿态表",
+    out = ["# 探照灯落姿态分派：按尺寸/安装方式走各自的姿态表（旧/小 112 套，大灯 208 套）",
            "# 由 tools/gen_searchlight.py 生成，勿手改"]
     for variant in VARIANTS[1:]:
         out.append(f"execute if entity @s[tag={variant.size_tag},tag={CEILING_TAG}] "
@@ -642,7 +654,7 @@ def apply_pose_dispatch_lines():
     return out
 
 
-# 两种模型的俯仰档位（都是 7 档；大灯 30°/档、其余 15°/档）。按尺寸标签二选一。
+# 两种模型的俯仰档位（旧/小 7 档、大灯 13 档；均每 15°/档）。按尺寸标签二选一。
 PITCH_GROUPS = (
     ("moving", "if entity @s[tag=airport_search_size_large]", LARGE_PITCHES),
     ("classic", "unless entity @s[tag=airport_search_size_large]", PITCHES),
@@ -691,7 +703,7 @@ def rotate_rev_lines():
 
 
 def pitch_lines():
-    """后盖箱右键：俯仰在 7 档间循环（角度按尺寸：大灯 30°/档、其余 15°/档），水平朝向不变。"""
+    """后盖箱右键：俯仰在各自档数间循环（大灯 13 档、其余 7 档，均 15°/档），水平朝向不变。"""
     out = ["# 探照灯俯仰：@s（灯罩）当前 airport_tilt_* → 下一档，水平朝向不变",
            "# 三步：记 target → 落变换（search_apply_pose）→ 换 tilt 标签",
            "# 由 tools/gen_searchlight.py 生成，勿手改",
@@ -737,12 +749,36 @@ def migrate_lines():
 
 
 def set_tilt_lines(pitch_index):
-    """面板滑条直接把俯仰设到某一档：@s = 灯罩；保留当前水平朝向。"""
+    """旧动作号 10..16 的 7 档直设：@s = 灯罩；保留当前水平朝向。
+
+    小灯/旧灯走 7 档；大灯仍映射到旧的 7 个角度（保证 26.12.25 及更早客户端可用）。
+    新 13 档大灯走 `search_set_tilt_large_*`（动作号 17..29）。
+    """
     legacy = PITCHES[pitch_index]
-    large = LARGE_PITCHES[pitch_index]
-    out = [f"# 面板按钮/滑条：把俯仰设到第 {pitch_index} 档"
-           f"（大光束灯 {large[1]}，其余 {legacy[1]}），水平朝向不变",
+    large_idx = LARGE_LEGACY_PITCH_INDEXES[pitch_index]
+    large = LARGE_PITCHES[large_idx]
+    out = [f"# 旧 7 档动作号 10+{pitch_index}：把俯仰设到第 {pitch_index} 档"
+           f"（其余 {legacy[1]}；大光束灯沿用 {large[1]}），水平朝向不变",
            "# 由 tools/gen_searchlight.py 生成，勿手改",
+           "function airport:search_migrate_pitch",
+           f"execute if entity @s[tag=airport_search_size_large] run tag @s add airport_target_p{large_idx}",
+           f"execute unless entity @s[tag=airport_search_size_large] run tag @s add airport_target_p{pitch_index}"]
+    for d in range(DIR_COUNT):
+        out.append(f"execute if entity @s[tag=airport_dir_{d}] "
+                   f"as @e[tag=airport_search_rot,distance=..0.2] run tag @s add airport_target_d{d}")
+    out.append("function airport:search_apply_pose")
+    return out
+
+
+def set_tilt_large_lines(pitch_index):
+    """新动作号 17..29：大光束灯 13 档直设（每 15°）；@s = 灯罩；保留当前水平朝向。
+
+    小灯误收到动作号 17..29 时直接返回，不改姿态。
+    """
+    _i, name, deg = LARGE_PITCHES[pitch_index]
+    out = [f"# 大光束灯 13 档动作号 17+{pitch_index}：把俯仰设到第 {pitch_index} 档（{name}），水平朝向不变",
+           "# 由 tools/gen_searchlight.py 生成，勿手改",
+           "execute unless entity @s[tag=airport_search_size_large] run return 0",
            "function airport:search_migrate_pitch",
            f"tag @s add airport_target_p{pitch_index}"]
     for d in range(DIR_COUNT):
@@ -1012,6 +1048,8 @@ def write():
     write_text(MIGRATE, migrate_lines())
     for p, _name, _deg in PITCHES:
         write_text(set_tilt_path(p), set_tilt_lines(p))
+    for p, _name, _deg in LARGE_PITCHES:
+        write_text(set_tilt_large_path(p), set_tilt_large_lines(p))
     for d in range(DIR_COUNT):
         write_text(set_dir_path(d), set_dir_lines(d))
     convert_desc = "、".join(
@@ -1023,7 +1061,7 @@ def write():
           f"search_pitch_at.mcfunction {len(pitch_lines())} 行；"
           f"search_apply_pose 分派 + {len(VARIANTS)} 尺寸 × 地面/吊装姿态表；"
           f"search_pickup_at.mcfunction {len(pickup_at_lines())} 行；"
-          f"search_migrate_pitch + 7 个 set_tilt + 16 个 set_dir；"
+          f"search_migrate_pitch + 7 个旧 set_tilt + 13 个大灯 set_tilt_large + 16 个 set_dir；"
           f"全局交互箱已跳过全部探照灯 kind")
 
 

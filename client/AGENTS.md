@@ -72,7 +72,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.25+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `26.12.26+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -90,7 +90,9 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 客户端按灯罩 scale 识别三档、锥面灯内顶点后缩量 `0.5×模型缩放`；三种底座箱尺寸都能开面板，
 小/大单灯面板标题按箱尺寸显示，D69），
 **26.12.25 = 大光束灯移动头**（数据包 26.36.0，D70：白染色玻璃灯罩（兼容白混凝土）识别、面板俯仰按底座箱尺寸在
--90..+90° 每 30° / -45..+45° 每 15° 间切换，复制器按尺寸量化/夹取俯仰角）。
+-90..+90° 每 30° / -45..+45° 每 15° 间切换，复制器按尺寸量化/夹取俯仰角），
+**26.12.26 = 大灯 13 档俯仰**（数据包 26.37.0，D71：大灯面板 13 段 480×180、动作 17..29；旧/小仍 7 段 320×180、
+动作 10..16；复制器按尺寸选 13/7 档）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -113,7 +115,7 @@ src/main/java/dev/mcoo/lights/
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
   ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别（含大灯 0.65×0.325 判定）、反射打开屏幕
   ui/PanelTheme.java               两个面板共用主题：OreTokens.DARK.derive() + ACCENT_LIP 淡黄 0xFFFFE08A（选中段下唇 / PRIMARY 按钮下唇）
-  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰 7 档分段按钮（大灯 -90..+90 每 30°、其余 -45..+45 每 15°）/ 张角 4 档分段按钮 / 射程 10..200 滑条 / **亮度 10..150% 无极滑条** / 完成；**320×180 七行**网格对齐，26.12.19 起删掉张角/射程注释行）；张角/射程走 `/trigger airport.fov` + `airport.range`（先 fov 后 range），亮度走 `/trigger airport.beamlight`；两条通道各自 10 tick 防抖、都是全服共享
+  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰分段按钮（大灯 13 档 -90..+90 每 15°、其余 7 档 -45..+45 每 15°）/ 张角 4 档分段按钮 / 射程 10..200 滑条 / **亮度 10..150% 无极滑条** / 完成；**旧/小 320×180，大灯 480×180** 七行网格对齐，26.12.19 起删掉张角/射程注释行）；张角/射程走 `/trigger airport.fov` + `airport.range`（先 fov 后 range），亮度走 `/trigger airport.beamlight`；两条通道各自 10 tick 防抖、都是全服共享
   ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化；返回 boolean 给按键层决定是否放行
   ui/ClientRenderPanelScreen.java  客户端渲染面板（320×250：标题行 汉堡 + 模组名；下一行 OreTabs「⚙ 设置/ⓘ 关于」；设置页 = 客户端渲染两个并排 OreToggle / 探照灯光束精度六档 / 完成；关于页 = 版本/简介/GPL-3.0/致谢/作者/Copyright，无完成按钮；FitPolicy.CONTAIN）
   ui/PanelIcons.java               页签图标：IconRegistry 注册 8×8 `mcoo_lights:gear` / `mcoo_lights:info`（HiOre 内置没有齿轮/info）

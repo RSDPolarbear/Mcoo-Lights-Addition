@@ -5,7 +5,9 @@
 > 26.35.0 / 26.12.24 起光束灯分旧 1.0× / 小 0.5× / 大 1.3×，复制器对三种尺寸都生效
 > （复制的是六参数，不含尺寸/型号；跨尺寸粘贴只改参数）。
 > **26.36.0 / 26.12.25（D70）**：大光束灯移动头俯仰 ±90°（30°/档）；剪贴板存**俯仰角度（度）**，
-> 粘贴时按目标灯尺寸量化并夹到其 7 档范围（复制大灯 -90° 贴到旧/小灯会夹成 -45°，反之 15° 贴到大灯按 30° 档取整）。
+> 粘贴时按目标灯尺寸量化并夹到其档位范围（复制大灯 -90° 贴到旧/小灯会夹成 -45°，反之 15° 贴到大灯按档取整）。
+> **26.37.0 / 26.12.26（D71）**：大灯俯仰扩为 **13 档每 15°**；粘贴到大灯按 15° 量化/夹到 ±90°，发动作 **17..29**；
+> 旧/小仍 7 档 ±45°，发 **10..16**。旧客户端动作 10..16 对大灯仍是旧 7 角度。
 > 实现：`client/.../client/SearchlightCopyTool.java` + `mixin/SearchlightCopyMixin.java`；
 > 服务端动作：`ui_dir_apply` / `ui_power_apply` / `search_power_on_at` / `search_power_off_at` /
 > `search_set_dir_N_lens`（N = 0..15，由 `tools/gen_searchlight.py` 生成）。
@@ -41,7 +43,7 @@
 | 射程 | 同上（默认 100 格，10..200） | `airport.range` | 同上（**必须后发**） |
 | 亮度 | `mcoo_beam_light` 总线（默认 100%，10..150） | `airport.beamlight` | `ui_beam_light_apply` |
 | 绝对朝向 | 灯罩 `left_rotation` → 水平方向角 → 0..15 档 | `airport.dir`（1..16） | `ui_dir_apply` → `search_set_dir_N_lens` |
-| 俯仰 | 灯罩方向的世界俯仰角（度）；旧/小 15°/档、大灯 30°/档 | `airport.ui`（10..16，按目标尺寸量化/夹取） | 既有 `ui_set_tilt_*`（数据包按 `airport_search_size_large` 解释档位） |
+| 俯仰 | 灯罩方向的世界俯仰角（度）；旧/小 7 档、大灯 13 档，均 15°/档 | `airport.ui`（旧/小 10..16，大灯 17..29；按目标尺寸量化/夹取） | 旧：`search_set_tilt_0..6_lens`；大灯：`search_set_tilt_large_0..12_lens` |
 | 开关 | 灯罩 `brightness` override（15=开 / 2=关） | `airport.power`（1/2） | `ui_power_apply` → `search_power_on/off_at` |
 
 - **绝对朝向**：`airport_dir_i` 对应 yaw `i × 22.5°`（0=南）；客户端用

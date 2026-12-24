@@ -127,7 +127,7 @@ public final class SearchlightUi {
         return "光束灯控制";
     }
 
-    /** 大光束灯（26.36.0 移动头模型，俯仰 ±90° 每 30° 一档）的底座箱是 0.65×0.325。 */
+    /** 大光束灯（26.36.0 移动头模型，26.37.0 起俯仰 ±90° 每 15° 共 13 档）的底座箱是 0.65×0.325。 */
     public static boolean isLargeBox(int boxEntityId) {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft == null || minecraft.level == null) {

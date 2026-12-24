@@ -1,4 +1,4 @@
-# 探照灯落姿态分派：按尺寸/安装方式走各自的 112 套姿态表
+# 探照灯落姿态分派：按尺寸/安装方式走各自的姿态表（旧/小 112 套，大灯 208 套）
 # 由 tools/gen_searchlight.py 生成，勿手改
 execute if entity @s[tag=airport_search_size_small,tag=airport_search_ceiling] run function airport:search_apply_pose_small_ceiling
 execute if entity @s[tag=airport_search_size_small] unless entity @s[tag=airport_search_ceiling] run function airport:search_apply_pose_small_floor
