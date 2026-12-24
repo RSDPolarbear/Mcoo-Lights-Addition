@@ -89,7 +89,7 @@
    client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar
    ```
 
-   客户端版本独立维护（`client/VERSION`，当前 `26.12.30`），不跟随数据包 `VERSION`，不用手改。
+   客户端版本独立维护（`client/VERSION`，当前本地源码 `26.12.31`；已发布附件仍 `26.12.30`），不跟随数据包 `VERSION`，不用手改。
 
 2. 把 jar 放进玩家客户端 `mods/`。要求：**Minecraft 26.2 + Fabric Loader ≥ 0.19.2 + Java 25**；
    本模组自身不需要 Fabric API；使用 HiOre 面板/跨模组切换时需要 **HiOre ≥ 26.52.57**（HiOre 自身依赖 Fabric API）。
@@ -102,7 +102,7 @@
 |---|---|---|
 | 数据包 | `pack_format 107`，min/max `[107,1]` | 随版本更新 |
 | 资源包 | `pack_format 88`，min/max `[88,0]` | **冻结在 26.22.0**，不再更新 |
-| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `26.12.30`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
+| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前本地源码 `26.12.31`；已发布附件 `26.12.30`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
 
 服务器和客户端都要和测试时**同一个 Minecraft 版本**（26.2）。数据包版本不匹配时会提示格式不符（可强制加载，但函数可能报错）。
 

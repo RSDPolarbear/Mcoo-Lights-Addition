@@ -25,6 +25,8 @@ import dev.hiore.theme.TypeRole;
 import dev.mcoo.lights.McooLightsClient;
 import dev.mcoo.lights.client.BeamConfigStore;
 import dev.mcoo.lights.client.SearchlightCone;
+import dev.mcoo.lights.client.SearchlightCommands;
+import dev.mcoo.lights.client.SearchlightModel;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -46,28 +48,19 @@ import java.util.List;
  * <p>按钮不直接改实体，而是发 {@code /trigger airport.ui set <id>}：数据包 {@code tick} 里轮询
  * 这个 trigger 计分板，按玩家身边最近的探照灯交互箱执行动作并清零。这样非 OP 玩家也能用，
  * 服务端不需要装模组。**张角/射程/亮度不同**：它们只影响客户端渲染，是全服共享的灯参数——面板分别发
- * {@code /trigger airport.range} + {@code airport.fov}（合成 {@code mcoo_beam} 总线）和
+ * {@code /trigger airport.fov} + {@code airport.range}（先 fov 后 range，合成 {@code mcoo_beam} 总线）和
  * {@code airport.beamlight}（{@code mcoo_beam_light} 亮度总线，D63），所有客户端读同一份。</p>
  *
  * <p><b>布局</b>：左列标签固定 {@link #LABEL_W}，右侧控件（开关/按钮/滑条/分段选择）从同一 x 开始、到同一右边距结束；
  * 面板尺寸：旧/小 {@code 320×180}，大灯 {@code 480×180}（七行：电源 / 转向 / 俯仰 / 张角 / 射程 / 亮度 / 完成；HiOre 公开构造器只有 SizeToken
  * 高度，这里用包私有 float 构造器精确指定，失败时回退 320×200）。**26.12.19 起张角/射程不再有注释行**（全服共享后
- * 不需要解释）。<b>俯仰旧/小 7 档、大灯 13 档，张角 4 档，射程与亮度无极</b>：离散档位用 {@link OreSegmentedControl}
- * （无 onChanged 回调，屏幕 tick 轮询），射程/亮度用滑条。</p>
+ * 不需要解释）。<b>俯仰档位来自 {@link SearchlightModel} 的规格表，张角 4 档，射程与亮度无极</b>：离散档位用
+ * {@link OreSegmentedControl}（无 onChanged 回调，屏幕 tick 轮询），射程/亮度用滑条。</p>
  */
 public final class SearchlightPanelScreen extends Screen {
     private static final int ACTION_TOGGLE = 1;
     private static final int ACTION_ROTATE_CW = 2;
     private static final int ACTION_ROTATE_CCW = 3;
-    /** 俯仰直接设档：旧/小 10..16 = 第 0..6 档（-45..+45 每 15°）。 */
-    private static final int ACTION_TILT_BASE = 10;
-    /** 大光束灯新 13 档：17..29 = 第 0..12 档（-90..+90 每 15°；旧动作号 10..16 仍兼容旧 7 档）。 */
-    private static final int ACTION_TILT_LARGE_BASE = 17;
-    /** 旧 1.0× / 小 0.5×：俯仰 7 档 -45°..+45°，每 15° 一档。 */
-    private static final float[] LEGACY_TILT_DEGREES = {-45f, -30f, -15f, 0f, 15f, 30f, 45f};
-    /** 大光束灯（26.37.0 起）：俯仰 13 档 -90°..+90°，每 15° 一档。 */
-    private static final float[] LARGE_TILT_DEGREES = {
-            -90f, -75f, -60f, -45f, -30f, -15f, 0f, 15f, 30f, 45f, 60f, 75f, 90f};
 
     /** 张角四档（外锥全角，度）。 */
     private static final float[] CONE_ANGLES = {15f, 30f, 45f, 60f};
@@ -97,13 +90,9 @@ public final class SearchlightPanelScreen extends Screen {
     private net.minecraft.core.BlockPos lampPos;
     private boolean lampOn = true;
     private int tiltIndex = 3;
-    private float[] tiltDegrees = LEGACY_TILT_DEGREES;
-    private float tiltStep = 15f;
-    private boolean large;
-    /** 当前面板对应的灯是 26 号激光灯（白色石英灯罩）；隐藏张角行。 */
-    private boolean laser;
+    /** 当前面板对应的光束灯型号；init 时先按底座箱兜底，再从同格灯罩识别结果确定。 */
+    private SearchlightModel model = SearchlightModel.LEGACY;
     private float panelHeight = PANEL_H;
-    private int tiltActionBase = ACTION_TILT_BASE;
     private float panelWidth = PANEL_W;
     private float contentWidth = PANEL_W - 2 * 8f;
     private float controlWidth = contentWidth - LABEL_W - 4f;
@@ -132,21 +121,19 @@ public final class SearchlightPanelScreen extends Screen {
     @Override
     protected void init() {
         resolveLampPos();
-        // 大光束灯（底座箱 0.65×0.325）用 -90..+90 每 15° 共 13 档；旧/小灯保持 -45..+45 每 15° 共 7 档。
-        this.large = SearchlightUi.isLargeBox(this.boxEntityId);
-        this.tiltDegrees = this.large ? LARGE_TILT_DEGREES : LEGACY_TILT_DEGREES;
-        this.tiltStep = 15f;
-        this.tiltActionBase = this.large ? ACTION_TILT_LARGE_BASE : ACTION_TILT_BASE;
-        this.panelWidth = this.large ? PANEL_W_LARGE : PANEL_W;
-        this.contentWidth = this.panelWidth - 2 * 8f;
-        this.controlWidth = this.contentWidth - LABEL_W - 4f;
-        this.rotateBtnWidth = (this.controlWidth - 4f) / 2f;
+        // 先用底座箱尺寸兜底；readLampState 找到同格灯罩后按灯罩型号规格覆盖。
+        this.model = SearchlightUi.isLargeBox(this.boxEntityId)
+                ? SearchlightModel.LARGE : SearchlightModel.LEGACY;
         // 面板打开时立刻读一次"这一格"的交互箱：拿到的是数据包写进去的全服共享值（D61）。
         if (this.lampPos != null && this.minecraft != null && this.minecraft.level != null) {
             BeamConfigStore.refreshAt(this.minecraft.level, this.lampPos);
         }
         readLampState();
-        this.panelHeight = this.laser ? PANEL_H_LASER : PANEL_H;
+        this.panelWidth = this.model.pitch().stops().size() > 7 ? PANEL_W_LARGE : PANEL_W;
+        this.contentWidth = this.panelWidth - 2 * 8f;
+        this.controlWidth = this.contentWidth - LABEL_W - 4f;
+        this.rotateBtnWidth = (this.controlWidth - 4f) / 2f;
+        this.panelHeight = this.model.hasCone() ? PANEL_H : PANEL_H_LASER;
         // 射程/张角都从该灯的共享配置读一次；行顺序 = 俯仰 → 张角 → 射程（26.12.16 对调张角/射程）。
         BeamConfigStore.BeamConfig beamConfig = SearchlightCone.configFor(this.lampPos);
         this.rangeBlocks = Math.round(beamConfig.range());
@@ -156,7 +143,7 @@ public final class SearchlightPanelScreen extends Screen {
         widgets.add(this::powerRow);
         widgets.add(this::rotateRow);
         widgets.add(this::tiltRow);
-        if (!this.laser) {
+        if (this.model.hasCone()) {
             widgets.add(this::coneRow);
         }
         widgets.add(this::rangeRow);
@@ -167,9 +154,9 @@ public final class SearchlightPanelScreen extends Screen {
 
     /**
      * `OreSegmentedControl` 没有 onChanged 回调：每 tick 轮询选中项，变化才处理。
-     * 俯仰走 {@code /trigger airport.ui set 10..16}（旧/小 7 档）或 {@code 17..29}（大灯 13 档）；
+     * 俯仰按 {@link SearchlightModel} 的档位表生成 {@code /trigger airport.ui} 命令；
      * 张角/射程走共享通道
-     * （{@link #applyBeamConfig()} 先乐观写本机，停手后 {@code /trigger airport.range|airport.fov}）。
+     * （{@link #applyBeamConfig()} 先乐观写本机，停手后 {@code /trigger airport.fov|airport.range}）。
      */
     @Override
     public void tick() {
@@ -178,7 +165,8 @@ public final class SearchlightPanelScreen extends Screen {
             int index = this.tiltControl.selected();
             if (index != this.tiltIndex) {
                 this.tiltIndex = index;
-                trigger(this.tiltActionBase + index);
+                SearchlightModel.PitchStop stop = this.model.pitch().stops().get(index);
+                send(SearchlightCommands.tilt(this.model, stop.degrees()));
             }
         }
         if (this.coneControl != null) {
@@ -253,17 +241,18 @@ public final class SearchlightPanelScreen extends Screen {
         return row;
     }
 
-    /** 「俯仰」标签 + 分段按钮（大灯 -90°..+90° 13 档每 15°；其余 -45°..+45° 7 档每 15°），选中即发 trigger。 */
+    /** 「俯仰」标签 + 分段按钮（档位文字与动作号都来自当前型号的规格表），选中即发 trigger。 */
     private OreBox tiltRow(ComponentContext context) {
         OreBox row = row(context);
         row.addChild(label(context, "俯仰", LABEL_W));
         List<IText> labels = new ArrayList<>();
-        for (float degree : this.tiltDegrees) {
-            labels.add(new LiteralText(degreeLabel(degree)));
+        List<SearchlightModel.PitchStop> stops = this.model.pitch().stops();
+        for (SearchlightModel.PitchStop stop : stops) {
+            labels.add(new LiteralText(degreeLabel(stop.degrees())));
         }
         OreSegmentedControl control = new OreSegmentedControl(context, Orientation.HORIZONTAL, labels);
         control.style().width(this.controlWidth).height(ROW_H);
-        this.tiltIndex = Math.max(0, Math.min(this.tiltDegrees.length - 1, this.tiltIndex));
+        this.tiltIndex = Math.max(0, Math.min(stops.size() - 1, this.tiltIndex));
         control.select(this.tiltIndex);
         this.tiltControl = control;
         row.addChild(control);
@@ -347,9 +336,8 @@ public final class SearchlightPanelScreen extends Screen {
     }
 
     /** 分段按钮的显示文本：整数 + 度符号，正数带 +（0° 不带）。 */
-    private static String degreeLabel(float degree) {
-        int value = (int) degree;
-        return (value > 0 ? "+" : "") + value + "°";
+    private static String degreeLabel(int degree) {
+        return (degree > 0 ? "+" : "") + degree + "°";
     }
 
     private static int nearestConeIndex(float angle) {
@@ -396,7 +384,6 @@ public final class SearchlightPanelScreen extends Screen {
      */
     private void readLampState() {
         try {
-            this.laser = false;
             if (this.minecraft == null || this.minecraft.level == null) {
                 return;
             }
@@ -436,12 +423,10 @@ public final class SearchlightPanelScreen extends Screen {
             if (beam == null) {
                 return;
             }
-            this.laser = beam.laser();
+            this.model = SearchlightModel.fromLens(beam.modelScale(), beam.laser());
             double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));
             this.lampOn = beam.on();
-            int center = (this.tiltDegrees.length - 1) / 2;
-            int index = (int) Math.round(pitch / this.tiltStep) + center;
-            this.tiltIndex = Math.max(0, Math.min(this.tiltDegrees.length - 1, index));
+            this.tiltIndex = this.model.pitch().nearestIndex((float) pitch);
         } catch (Throwable throwable) {
             // 面板显示不能因为读状态失败而崩
         }
@@ -488,23 +473,17 @@ public final class SearchlightPanelScreen extends Screen {
         flushLight();
     }
 
-    /** 把当前张角/射程发给服务端（两个分数一起发，数据包合成一条 {@code mcoo_beam} 共享值）。
-     *
-     * <p><b>顺序不能反</b>：先 fov 再 range。数据包只按 {@code airport.range} 触发，fov 单独到达时
-     * 不会被消费；两条命令万一跨 tick（极少数情况）也只会晚一拍，不会把张角丢掉。</p>
-     */
+    /** 把当前张角/射程成对发给服务端（{@link SearchlightCommands#beam} 保证先 fov 后 range）。 */
     private void flushBeam() {
         if (!this.beamDirty) {
             return;
         }
         this.beamDirty = false;
         this.beamStableTicks = 0;
-        if (this.minecraft == null || this.minecraft.player == null) {
-            return;
-        }
         int angle = (int) CONE_ANGLES[this.coneIndex];
-        this.minecraft.player.connection.sendCommand("trigger airport.fov set " + angle);
-        this.minecraft.player.connection.sendCommand("trigger airport.range set " + this.rangeBlocks);
+        for (String command : SearchlightCommands.beam(angle, this.rangeBlocks)) {
+            send(command);
+        }
     }
 
     /** 把当前亮度百分比发给服务端（数据包写进 {@code mcoo_beam_light} 亮度总线）。 */
@@ -514,16 +493,17 @@ public final class SearchlightPanelScreen extends Screen {
         }
         this.lightDirty = false;
         this.lightStableTicks = 0;
-        if (this.minecraft == null || this.minecraft.player == null) {
-            return;
-        }
-        this.minecraft.player.connection.sendCommand("trigger airport.beamlight set " + this.brightnessPercent);
+        send(SearchlightCommands.brightness(this.brightnessPercent));
     }
 
     private void trigger(int action) {
+        send(SearchlightCommands.trigger(SearchlightCommands.OBJECTIVE_UI, action));
+    }
+
+    private void send(String command) {
         if (this.minecraft == null || this.minecraft.player == null) {
             return;
         }
-        this.minecraft.player.connection.sendCommand("trigger airport.ui set " + action);
+        this.minecraft.player.connection.sendCommand(command);
     }
 }

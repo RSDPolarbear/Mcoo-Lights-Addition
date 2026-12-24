@@ -10,6 +10,9 @@
 > 旧/小仍 7 档 ±45°，发 **10..16**。旧客户端动作 10..16 对大灯仍是旧 7 角度。
 > **26.12.30（D80）**：26 号激光灯是独立 13 件外观（黑色单底板/灰色混凝土 4px 灯弓/黑色转轴盖/扁长灯箱/内嵌小石英灯孔），仍按 1.3× 大灯 13 档俯仰处理；
 > 复制/粘贴的张角字段对激光灯没有视觉效果（激光灯无张角）。
+> **26.12.31（issue #1 重构）**：俯仰档位表与动作号共用 `SearchlightModel`，张角/射程命令共用
+> `SearchlightCommands.beam`（固定先 fov 后 range）；面板与复制器不再各维护一套基址/中点/档数。
+> 动作号、协议、剪贴板六字段与发送策略不变；激光灯仍按大灯 13 档处理、张角字段照旧保留。
 > 实现：`client/.../client/SearchlightCopyTool.java` + `mixin/SearchlightCopyMixin.java`；
 > 服务端动作：`ui_dir_apply` / `ui_power_apply` / `search_power_on_at` / `search_power_off_at` /
 > `search_set_dir_N_lens`（N = 0..15，由 `tools/gen_searchlight.py` 生成）。
@@ -46,7 +49,7 @@
 | 射程 | 同上（默认 100 格，10..200） | `airport.range` | 同上（**必须后发**） |
 | 亮度 | `mcoo_beam_light` 总线（默认 100%，10..150） | `airport.beamlight` | `ui_beam_light_apply` |
 | 绝对朝向 | 灯罩 `left_rotation` → 水平方向角 → 0..15 档 | `airport.dir`（1..16） | `ui_dir_apply` → `search_set_dir_N_lens` |
-| 俯仰 | 灯罩方向的世界俯仰角（度）；旧/小 7 档、大灯 13 档，均 15°/档 | `airport.ui`（旧/小 10..16，大灯 17..29；按目标尺寸量化/夹取） | 旧：`search_set_tilt_0..6_lens`；大灯：`search_set_tilt_large_0..12_lens` |
+| 俯仰 | 灯罩方向的世界俯仰角（度）；旧/小 7 档、大灯/激光灯 13 档，均 15°/档 | `airport.ui`（按目标灯 `SearchlightModel` 档位表取最近档：旧/小 10..16，大灯/激光灯 17..29） | 旧：`search_set_tilt_0..6_lens`；大灯：`search_set_tilt_large_0..12_lens` |
 | 开关 | 灯罩 `brightness` override（15=开 / 2=关） | `airport.power`（1/2） | `ui_power_apply` → `search_power_on/off_at` |
 
 - **绝对朝向**：`airport_dir_i` 对应 yaw `i × 22.5°`（0=南）；客户端用
@@ -61,6 +64,9 @@
   同值粘贴 0 条；只差开关 1 条；典型整灯粘贴 6 条（dir/tilt/power/fov/range/beamlight）。
 - **顺序**：先 fov 后 range（D61 的跨 tick 坑）；dir/tilt/power 是独立 objective，
   同一 tick 内全部发送也不会互相覆盖，服务端按 `tick` 的轮询顺序各自消费。
+- **共享客户端规则（26.12.31）**：目标灯型号由 `SearchlightModel.fromLens(...)` 选出，
+  剪贴板角度用该型号的档位表量化/夹取；`SearchlightCommands.tilt` / `beam` / `brightness` 生成命令。
+  复制器仍只在字段变化时发送，激光灯的张角字段仍按现有行为参与差异判断（无视觉效果）。
 
 ## 3. 服务端动作（数据包契约）
 

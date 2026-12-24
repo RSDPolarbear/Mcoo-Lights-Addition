@@ -2,8 +2,8 @@ plugins {
     id 'net.fabricmc.fabric-loom' version '1.19.4'
 }
 
-// 客户端版本独立于数据包：事实源 client/VERSION（当前 26.12.25 = 大光束灯移动头模型 D70；26.12.24 = 光束灯三尺寸 D69；26.12.22 = 灯光参数复制器 D65）。
-// 数据包版本仍看仓库根 VERSION（26.36.0），两者不再联动。
+// 客户端版本独立于数据包：事实源 client/VERSION（不再在注释里重复版本号）。
+// 数据包版本看仓库根 VERSION，两者不再联动。
 version = "${file('VERSION').text.trim()}+mc${project.minecraft_version}"
 group = project.maven_group
 

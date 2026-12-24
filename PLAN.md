@@ -12,8 +12,8 @@
 ## 1. 当前状态
 
 - **日期**：2026-12-24
-- **版本**：`26.46.0`（唯一事实源 `VERSION`；**已发布 `v26.46.0`**）；客户端 **26.12.30**（已同页发布）
-- **阶段**：数据包 **26.46.0** 已发布（26 号激光灯转轴盖改黑色 D80，简单替换）；此前 **26.38.0** 已发布（D73 大光束灯分层配色），**26.34.0**（D68）、**26.33.0**（D67）；客户端 **26.12.30** 已发布（无需升级）
+- **版本**：`26.46.0`（唯一事实源 `VERSION`；**已发布 `v26.46.0`**）；客户端源码 **26.12.31**（本地重构，issue #1，未发布；已发布附件仍 26.12.30）
+- **阶段**：数据包 **26.46.0** 已发布（26 号激光灯转轴盖改黑色 D80，简单替换）；此前 **26.38.0** 已发布（D73 大光束灯分层配色），**26.34.0**（D68）、**26.33.0**（D67）；客户端 **26.12.30** 已随 v26.46.0 发布；本地源码 **26.12.31** 为 issue #1 内部重构
 - **下一轮**：可选面板实时刷新 / `/trigger` 服务端日志噪声 / 客户端模组多人验证；激光灯后续（墙装/多色/可调）待用户提需求
 - **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送到 `origin/main`，工作区干净）；最新 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.46.0`**、**`v26.38.0`**（数据包 26.38.0 + 客户端 26.12.27）、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**、**`v26.12.17`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色 / 探照灯光束与面板，D40 起）+ `tools/gen_*.py` 生成器/自检；旧单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
@@ -23,6 +23,8 @@
 ## 6. 路线图
 
 ### 已完成
+
+- [x] **客户端光束灯规则整理（客户端 26.12.31，issue #1，2026-12-24）**：新增 `SearchlightModel`（型号规格 + 7/13 档 `角度→动作号` 表 + 是否有张角）与 `SearchlightCommands`（`tilt` / 固定先 fov 后 range 的 `beam` / `brightness`）；面板按钮、读回、复制器量化/夹取及 trigger 文本共用这两处。删掉面板的俯仰数组/动作基址/步长和复制器的档数/中点/基址/量化函数；数据包 26.46.0、动作号 10..16/17..29、协议、存档、布局、发送策略与渲染不变。Gradle 构建通过；独立 Java 规则自检 108 项 PASS、数据包动作表对照 PASS、隔离 profile 启动出现 `Mcoo Lights Client 已加载`。客户端 26.12.31（106052 字节，SHA-1 `12150e6c`）；证据 `docs/evidence/2026-12-24-searchlight-rule-refactor.md`。
 
 - [x] **26 号激光灯定稿（数据包 26.40.0 + 客户端 26.12.29，D74，2026-12-24）**：用户先“增加激光灯”，初版 26.39.0（6 件红激光/仅地面/固定水平）后反馈：默认白色光、无张角（1 像素平行光）、形式与俯仰/旋转同大光束灯、支持地面与吊装。最终实现：激光灯复用 25 号大光束灯 17 件移动头模型，仅灯罩改白石英 `quartz_block`（`airport_light_laser`）；`convert_search_laser(_ceiling)` 复用大灯区域（`airport_kind_search_large(_ceiling)`+`airport_search_size_large`+`airport_laser`），16 向×13 俯仰、0.65×0.325 底座箱、面板/红石/共享总线/复制器全部复用；回收按 `airport_light_laser` 还 `激光灯` 纸（大灯纸名行排除）。客户端 `SearchlightCone` 识别 quartz + scale 0.40625²×0.08125，画 1/16 格宽、无张角的白色平行方柱（单射线遮挡/玻璃染色）；面板隐藏张角行（480×156、6 行）。实机：地面/吊装各 17 展示 + 0.65×0.325 箱、16 档 yaw 16/16、p90/dir_5、墙面不转换、真实潜行右键还 `激光灯` 纸+普通/发光框、激光面板 6 行无张角、大光束灯面板 7 行回归；白墙截断。数据包 26.40.0（156 文件 212163 字节，SHA-1 `17f61cfb`）；客户端 26.12.29（101486 字节，SHA-1 `4f7b9cff`）；证据 `docs/evidence/2026-12-24-laser-lamp.md`。
 
@@ -328,6 +330,7 @@
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-glass-tint.md` | 客户端 26.12.12 玻璃透光 + 染色玻璃染色（D53）：白名单（排除遮光玻璃）、玻璃板按立方体出射继续 clip、`DyeColor` 取色 + 拉满亮度 + 多层相乘、`emitCone` 分段（白→彩分界在玻璃上）；实机普通玻璃穿过 / 红玻璃染色 / 遮光玻璃挡 / 玻璃板生效 / 左右红蓝分扇区染色 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-ceiling-mount.md` | 数据包 26.27.0 探照灯吊装（D54）：`Facing:0b`→`convert_frame_ceiling`→`convert_search_ceiling`；吊装 = 地面姿态绕朝向轴 180°、补俯仰档、默认持平；`search_apply_pose` 分派两份 112 套；吊装箱 y=0.75；pickup/repair 分支；实机 5 件 + 1 箱、`Rx(180)`、转身/俯仰、回收/修复、非探照灯纸不转换、面板 0°、光柱与截图 |
 | 2026-12-24 | `docs/evidence/2026-12-24-laser-lamp.md` | 26 号激光灯转轴盖改黑色（D80，26.46.0 + 客户端 26.12.30）：13 件独立移动头（黑色单底板/灰色混凝土 4px 宽灯弓/黑转轴盖/扁长灯箱/内嵌小石英灯孔）；简单替换，只做离线检查；26.39.0–26.45.0 中间外观废弃 |
+| 2026-12-24 | `docs/evidence/2026-12-24-searchlight-rule-refactor.md` | 客户端 26.12.31（issue #1）：`SearchlightModel` + `SearchlightCommands` 统一俯仰表/trigger 顺序；Gradle、自检 108 项、数据包动作对照、隔离 profile 启动 |
 | 2026-12-10 | `docs/evidence/2026-12-10-client-render-panel.md` | 客户端 26.12.13 客户端渲染面板（D55）：L 键（KeyMapping + OptionsMixin + KeyboardHandlerMixin，避开「进度」同键）、HiOre 320×142 面板、两个并排开关、关 PAPI=服务端兜底/关探照灯=不画光束不算遮挡、`mcoo_lights_render.txt` 持久化；实机冻结法 PAPI A/B、光柱 A/B、改键/重启读回、右键面板保留 |
 | 2026-12-10 | `docs/evidence/2026-12-10-client-beam-segments-range.md` | 客户端 26.12.14 光束精度六档 + 射程默认 100/上限 200（D56）：`RenderSettings.segments` 与 `SearchlightCone`/`BeamOcclusion` 动态段数、L 面板 `OreSegmentedControl`、`BeamConfigStore` 默认/上限、`LAMP_RADIUS 208`；实机 16/32/128 切换、默认 100/拖到 200、200 格 ×128 段光柱、耗时日志 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-panel-segmented.md` | 客户端 26.12.15 单灯面板俯仰/张角改分段按钮（D57）：`OreSegmentedControl` + `tick()` 轮询、俯仰 trigger / 张角本机配置、射程仍无极滑条；实机面板截图、+15°→`airport_ptilt_p15`、60°→配置、恢复 -30°/45° |
