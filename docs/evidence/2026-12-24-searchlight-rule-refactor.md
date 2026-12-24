@@ -1,5 +1,8 @@
 # 2026-12-24 — 光束灯客户端规则重构（issue #1，客户端 26.12.31）
 
+> 后续：本文件记录重构完成时的状态；2026-12-25 已作为纯客户端 Release **v26.12.31** 发布并装入 PCL。
+> 发布记录见 `docs/evidence/2026-12-25-release-26.12.31.md`。
+
 ## 1. 需求与范围
 
 - GitHub issue：[#1 让光束灯面板和参数复制器共用灯具规格与 /trigger 编码](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/issues/1)。
@@ -120,12 +123,12 @@ datapack SHA-1: 228ccdf48e0fcdfd5a1d33eb0f265ade3900aa55
 
 - 本轮没有改动面板交互入口、复制器手势、发送时机、渲染或数据包行为，因此没有重跑完整鼠标面板点击/
   复制粘贴实机；命令表和跨型号量化由 §3.2/§3.3 的独立自检与数据包对照覆盖。
-- 测试服保持停止，主客户端的已安装 jar 未改动。
+- 测试服保持停止，重构验证时主客户端已安装的 jar 未改动（后续随发布换成 26.12.31）。
 
 ## 4. 产物与状态
 
 - 数据包：**26.46.0 不变**（未重新构建、未改数据包源码）。
-- 客户端源码/构建：**26.12.31**（本地构建，未发布、未推送）。
+- 客户端源码/构建：**26.12.31**（重构完成时本地构建；随后已发布 v26.12.31 并推送）。
 - 相关文件：`client/VERSION`、`client/src/main/java/dev/mcoo/lights/client/SearchlightModel.java`、
   `client/src/main/java/dev/mcoo/lights/client/SearchlightCommands.java`、
   `client/src/main/java/dev/mcoo/lights/client/SearchlightCopyTool.java`、
