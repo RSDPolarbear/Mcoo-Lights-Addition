@@ -132,6 +132,7 @@ def tilt_tag_for_deg(deg):
 
 PIVOT = (0.5, 0.45, 0.5)
 PIVOT_MOVING = (0.5, 0.57, 0.5)
+PIVOT_LASER = (0.5, 0.38, 0.5)
 CENTER = (0.5, 0.5, 0.5)
 
 # 安装方式：地面（Facing 1 展示框）/ 吊装（天花板 Facing 0 展示框）。壁挂（Facing 2..5）不做。
@@ -202,31 +203,27 @@ MOVING_PIECES = [
           (0.5, 0.57, 0.240625), "head", "lens", ("airport_search_head",)),
 ]
 
-# 26 号激光灯（26.41.0，D74 外观改版）：沿用大灯的底座/提手/枢轴与 13 档俯仰，
-# 灯箱改成扁长方体（0.46×0.22×0.38），灯弓更细（横梁 0.05、臂厚 0.018），
-# 灯罩缩成前脸小石英孔（0.125×0.125×0.0625，外加 0.20×0.18 小前框）。
+# 26 号激光灯（26.42.0，D76 外观再改）：底座简化为一块黑色底板，灯弓降低并进一步变细，
+# 枢轴从 0.57 降到 0.38；灯箱保持扁长方体，灯罩仍是前脸小石英孔。
 LASER_PIECES = [
-    Piece("base", "minecraft:gray_concrete", (0.75, 0.115, 0.5), (0.5, 0.0575, 0.5), "mount", "body", ()),
-    Piece("base_trim", "minecraft:light_gray_concrete", (0.77, 0.01, 0.52), (0.5, 0.12, 0.5), "mount", "body", ()),
-    Piece("handle_l", "minecraft:iron_block", (0.0625, 0.0625, 0.25), (0.09375, 0.0625, 0.5), "mount", "body", ()),
-    Piece("handle_r", "minecraft:iron_block", (0.0625, 0.0625, 0.25), (0.90625, 0.0625, 0.5), "mount", "body", ()),
-    Piece("yoke", "minecraft:iron_block", (0.566, 0.05, 0.42), (0.5, 0.15, 0.5), "pan", "body",
+    Piece("base", "minecraft:black_concrete", (0.75, 0.0625, 0.5), (0.5, 0.03125, 0.5), "mount", "body", ()),
+    Piece("yoke", "minecraft:iron_block", (0.566, 0.04, 0.42), (0.5, 0.0825, 0.5), "pan", "body",
           ("airport_search_yoke",)),
-    Piece("arm_l", "minecraft:iron_block", (0.018, 0.55, 0.42), (0.238, 0.45, 0.5), "pan", "body",
+    Piece("arm_l", "minecraft:iron_block", (0.016, 0.38, 0.42), (0.238, 0.2925, 0.5), "pan", "body",
           ("airport_search_arm_l",)),
-    Piece("arm_r", "minecraft:iron_block", (0.018, 0.55, 0.42), (0.762, 0.45, 0.5), "pan", "body",
+    Piece("arm_r", "minecraft:iron_block", (0.016, 0.38, 0.42), (0.762, 0.2925, 0.5), "pan", "body",
           ("airport_search_arm_r",)),
-    Piece("axle_l", "minecraft:gray_concrete", (0.02, 0.10, 0.14), (0.222, 0.57, 0.5), "pan", "body",
+    Piece("axle_l", "minecraft:gray_concrete", (0.016, 0.08, 0.12), (0.220, 0.38, 0.5), "pan", "body",
           ("airport_search_axle_l",)),
-    Piece("axle_r", "minecraft:gray_concrete", (0.02, 0.10, 0.14), (0.778, 0.57, 0.5), "pan", "body",
+    Piece("axle_r", "minecraft:gray_concrete", (0.016, 0.08, 0.12), (0.780, 0.38, 0.5), "pan", "body",
           ("airport_search_axle_r",)),
-    Piece("body", "minecraft:black_concrete", (0.46, 0.22, 0.38), (0.5, 0.57, 0.55), "head", "body",
+    Piece("body", "minecraft:black_concrete", (0.46, 0.22, 0.38), (0.5, 0.38, 0.55), "head", "body",
           ("airport_search_box",)),
-    Piece("rear_panel", "minecraft:light_gray_concrete", (0.40, 0.16, 0.02), (0.5, 0.57, 0.75), "head", "body",
+    Piece("rear_panel", "minecraft:light_gray_concrete", (0.40, 0.16, 0.02), (0.5, 0.38, 0.75), "head", "body",
           ("airport_search_rear_panel",)),
-    Piece("front_plate", "minecraft:gray_concrete", (0.20, 0.18, 0.02), (0.5, 0.57, 0.35), "head", "body",
+    Piece("front_plate", "minecraft:gray_concrete", (0.20, 0.18, 0.02), (0.5, 0.38, 0.35), "head", "body",
           ("airport_search_front",)),
-    Piece("lens", "minecraft:quartz_block", (0.125, 0.125, 0.0625), (0.5, 0.57, 0.33), "head", "lens",
+    Piece("lens", "minecraft:quartz_block", (0.125, 0.125, 0.0625), (0.5, 0.38, 0.33), "head", "lens",
           ("airport_search_head", "airport_light_laser")),
 ]
 # 新移动头模型只有底座需要按来源框类型各召一份（返框用），其余件只召一份（减少实体数）。
@@ -317,7 +314,9 @@ def piece_by_name(variant, name):
 
 
 def pivot_for(variant):
-    if variant.model in ("moving", "laser"):
+    if variant.model == "laser":
+        return PIVOT_LASER
+    if variant.model == "moving":
         return PIVOT_MOVING
     return (0.5, PIVOT[1] * variant.scale, 0.5)
 
