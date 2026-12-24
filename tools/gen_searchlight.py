@@ -3,7 +3,8 @@
 """探照灯（25 号）：地面框（Facing 1）+ 天花板框（Facing 0，26.27.0），16 档水平；旧/小 7 档、大灯 13 档俯仰。
 
 26.35.0 起三个尺寸：旧「光束灯」1.0× / 「小光束灯」0.5× 用 5 件旧模型；「大光束灯」1.3× 自 26.36.0
-（D70）起用 12 件移动头模型（黑壳、白染色玻璃灯罩、前框、U 型支架），俯仰 −90°..+90°（每 15°、13 档）。
+（D70）起用移动头模型；26.38.0（D73）扩为 17 件分层配色（灰底座 / 铁灰 U 型支架 / 黑灯箱 +
+灰前框、后盖 + 白玻璃灯罩与白衬板），俯仰 −90°..+90°（每 15°、13 档）。
 
 用法：
     python tools/gen_searchlight.py            # 预览件表与包围盒
@@ -19,7 +20,7 @@
   所以同一个 airport_ptilt_* 标签在两种安装下世界俯仰角一致（客户端面板读几何算角度）。
 * 旧模型整灯 5 件：底座 / 立柱 / 灯鼓 / 后盖 / 灯罩，全部原版方块、零资源包。
   底座、立柱不转；灯鼓、后盖、灯罩绕枢轴 P=(0.5, 0.45, 0.5) 先俯仰、再水平旋转。
-* 大灯移动头 12 件：底座/提手（mount）、U 型支架（pan）、灯箱/前框/灯罩（head），
+* 大灯移动头 17 件：底座/顶缘/提手（mount）、U 型支架/转轴盖（pan）、灯箱/后盖/前框/灯罩/白衬板（head），
   绕枢轴 P=(0.5, 0.57, 0.5) 旋转；全部原版方块。
 * 1 个交互箱：底座（开关 / 开面板）；地面箱底 y=0、吊装箱底 y=1−0.25k（贴天花板）。
 * 状态 = 姿态（dir i × pitch p）：旧/小 16×7=112 套，大灯 16×13=208 套；转向/俯仰都走「记 target → 落变换 → 换标签」，
@@ -155,30 +156,45 @@ PIECES = [
           ("airport_search_head",)),
 ]
 
-# 大光束灯（26.36.0，D70）移动头模型：黑色外壳 + 白色灯罩，U 型支架，灯头可在支架间俯仰 -90..+90。
+# 大光束灯（26.36.0，D70；26.38.0 D73 分层配色）移动头模型：黑色灯箱 + 白玻璃灯罩与白衬板，
+# 铁灰 U 型支架，灰色底座，灯头可在支架间俯仰 -90..+90。
 # 南向规范布局（yaw 0，灯面朝 -Z）；枢轴在支架两臂中间。尺寸直接按 1 格体积设计，不再乘 1.3。
-# 底座/提手 fixed；U 型支架（横梁 + 两臂）只随水平转向 pan；灯箱/前框/灯罩随俯仰 head。
+# 底座/顶缘/提手 mount（地面不转、吊装随安装翻转）；U 型支架（横梁 + 两臂 + 转轴盖）只随水平转向 pan；
+# 灯箱/后盖/前框/灯罩/白衬板随俯仰 head。
 MOVING_PIECES = [
-    Piece("base", "minecraft:black_concrete", (0.75, 0.125, 0.5), (0.5, 0.0625, 0.5), "mount", "body", ()),
-    Piece("handle_l", "minecraft:black_concrete", (0.0625, 0.0625, 0.25), (0.09375, 0.0625, 0.5), "mount", "body", ()),
-    Piece("handle_r", "minecraft:black_concrete", (0.0625, 0.0625, 0.25), (0.90625, 0.0625, 0.5), "mount", "body", ()),
-    Piece("yoke", "minecraft:black_concrete", (0.566, 0.085, 0.5), (0.5, 0.1675, 0.5), "pan", "body",
+    # 灯座：中灰底板 + 浅灰顶缘 + 铁色提手，和灯弓/灯箱分层。
+    Piece("base", "minecraft:gray_concrete", (0.75, 0.115, 0.5), (0.5, 0.0575, 0.5), "mount", "body", ()),
+    Piece("base_trim", "minecraft:light_gray_concrete", (0.77, 0.01, 0.52), (0.5, 0.12, 0.5), "mount", "body", ()),
+    Piece("handle_l", "minecraft:iron_block", (0.0625, 0.0625, 0.25), (0.09375, 0.0625, 0.5), "mount", "body", ()),
+    Piece("handle_r", "minecraft:iron_block", (0.0625, 0.0625, 0.25), (0.90625, 0.0625, 0.5), "mount", "body", ()),
+    # 灯弓：铁灰 U 型支架 + 深灰转轴盖（盖在灯臂外侧，提示俯仰轴）。
+    Piece("yoke", "minecraft:iron_block", (0.566, 0.085, 0.5), (0.5, 0.1675, 0.5), "pan", "body",
           ("airport_search_yoke",)),
-    Piece("arm_l", "minecraft:black_concrete", (0.03, 0.49, 0.5), (0.232, 0.455, 0.5), "pan", "body",
+    Piece("arm_l", "minecraft:iron_block", (0.03, 0.49, 0.5), (0.232, 0.455, 0.5), "pan", "body",
           ("airport_search_arm_l",)),
-    Piece("arm_r", "minecraft:black_concrete", (0.03, 0.49, 0.5), (0.768, 0.455, 0.5), "pan", "body",
+    Piece("arm_r", "minecraft:iron_block", (0.03, 0.49, 0.5), (0.768, 0.455, 0.5), "pan", "body",
           ("airport_search_arm_r",)),
-    Piece("body", "minecraft:black_concrete", (0.5, 0.50, 0.56), (0.5, 0.57, 0.57), "head", "body",
+    Piece("axle_l", "minecraft:gray_concrete", (0.04, 0.16, 0.20), (0.217, 0.57, 0.5), "pan", "body",
+          ("airport_search_axle_l",)),
+    Piece("axle_r", "minecraft:gray_concrete", (0.04, 0.16, 0.20), (0.783, 0.57, 0.5), "pan", "body",
+          ("airport_search_axle_r",)),
+    # 灯箱：黑色主体 + 浅灰后盖 + 中灰前框，白染色玻璃灯罩嵌在框内。
+    Piece("body", "minecraft:black_concrete", (0.5, 0.50, 0.54), (0.5, 0.57, 0.56), "head", "body",
           ("airport_search_box",)),
-    # 前框四条 + 内嵌灯罩：灯罩缩在框内 0.05 格，黑色前框不再往灯罩面上压块。
-    Piece("frame_top", "minecraft:black_concrete", (0.5, 0.046875, 0.14), (0.5, 0.7965625, 0.22), "head", "body",
+    Piece("rear_panel", "minecraft:light_gray_concrete", (0.46, 0.36, 0.02), (0.5, 0.57, 0.84), "head", "body",
+          ("airport_search_rear_panel",)),
+    # 前框四条 + 内嵌灯罩：灯罩缩在框内 0.05 格，前框不再往灯罩面上压块。
+    Piece("frame_top", "minecraft:gray_concrete", (0.5, 0.046875, 0.14), (0.5, 0.7965625, 0.22), "head", "body",
           ("airport_search_frame_top",)),
-    Piece("frame_bottom", "minecraft:black_concrete", (0.5, 0.046875, 0.14), (0.5, 0.3434375, 0.22), "head", "body",
+    Piece("frame_bottom", "minecraft:gray_concrete", (0.5, 0.046875, 0.14), (0.5, 0.3434375, 0.22), "head", "body",
           ("airport_search_frame_bottom",)),
-    Piece("frame_left", "minecraft:black_concrete", (0.046875, 0.40625, 0.14), (0.2734375, 0.57, 0.22), "head", "body",
+    Piece("frame_left", "minecraft:gray_concrete", (0.046875, 0.40625, 0.14), (0.2734375, 0.57, 0.22), "head", "body",
           ("airport_search_frame_left",)),
-    Piece("frame_right", "minecraft:black_concrete", (0.046875, 0.40625, 0.14), (0.7265625, 0.57, 0.22), "head", "body",
+    Piece("frame_right", "minecraft:gray_concrete", (0.046875, 0.40625, 0.14), (0.7265625, 0.57, 0.22), "head", "body",
           ("airport_search_frame_right",)),
+    # 灯罩后面的白色衬板：白染色玻璃中间透明，衬板让灯罩看起来是亮白灯面而不是黑窟窿。
+    Piece("lens_back", "minecraft:white_concrete", (0.40625, 0.40625, 0.01),
+          (0.5, 0.57, 0.286), "head", "body", ("airport_search_lens_back",)),
     Piece("lens", "minecraft:white_stained_glass", (0.40625, 0.40625, 0.08125),
           (0.5, 0.57, 0.240625), "head", "lens", ("airport_search_head",)),
 ]
@@ -562,7 +578,7 @@ def region_lines():
                            "天花板框 Facing 0"))
     for variant in VARIANTS[1:]:
         out.append("")
-        model_note = "移动头模型（黑壳白玻璃灯罩，俯仰 ±90°）" if variant.model == "moving" else "旧模型"
+        model_note = "移动头模型（灰底座/铁灰灯弓/黑灯箱 + 白玻璃灯罩，俯仰 ±90°）" if variant.model == "moving" else "旧模型"
         out.append(f"# ---- {variant.paper}（25 号 {variant.scale:g}×，{model_note}）：独立纸名与尺寸；"
                    "地面 + 吊装 ----")
         out.extend(piece_lines(MOUNT_FLOOR, variant, default_pitch_for(variant, MOUNT_FLOOR),
@@ -861,7 +877,7 @@ def beam_lines():
 
 def convert_lines(mount=MOUNT_FLOOR, variant=LEGACY):
     default_label = pitches_for(variant)[default_pitch_for(variant, mount)][1]
-    model_note = "；大光束灯移动头模型（黑壳白玻璃灯罩，俯仰 ±90°）" if variant.model == "moving" else ""
+    model_note = "；大光束灯移动头模型（灰底座/铁灰灯弓/黑灯箱 + 白玻璃灯罩，俯仰 ±90°）" if variant.model == "moving" else ""
     if mount == MOUNT_CEILING:
         out = ["# 探照灯（25 号）吊装：天花板框（Facing 0）；按最近玩家 yaw 分 16 档（每 22.5°），灯面朝视线方向",
                "# 由 tools/gen_searchlight.py 生成，勿手改",

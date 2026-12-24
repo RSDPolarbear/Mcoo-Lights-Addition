@@ -95,7 +95,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 动作 10..16；复制器按尺寸选 13/7 档）。
 **26.12.27 = 单灯面板只对光束灯家族打开**（D72：`SearchlightUi.isSearchlightBox` 尺寸匹配后要求同格有
 `SearchlightCone.extract` 可识别灯罩，普通灯/PAPI 的 0.5×0.5 通用箱不再误弹面板；老灯的 0.5×0.5/0.375×0.25
-额外箱保留）。
+额外箱保留）。数据包 26.38.0 的大光束灯 17 件分层配色只是外观改动，灯罩 scale/位置不变，客户端 26.12.27 不需要升级。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
