@@ -552,7 +552,7 @@ T_ceil = C_ceil − R_ceil·(S/2)
 - 管线必须在客户端 init **登记**进 `RenderPipelines`（`@Invoker("register")`），否则 `ShaderManager` 不编译 program；
 - `DisplayCullingMixin` 把灯罩剔除盒扩成"整条光束 + 4.5 格余量"（世界坐标），灯在身后时光束不会消失。
 
-### 4.14 案例：26 号激光灯（26.45.0 外观定稿，D79；独立 13 件移动头）
+### 4.14 案例：26 号激光灯（26.46.0 外观定稿，D80；独立 13 件移动头）
 
 **模型**：激光灯不再复用大灯的 17 件，而是有自己的 `LASER_PIECES`（13 件），枢轴
 `P=(0.5,0.38,0.5)`、13 档俯仰；南向规范布局（yaw 0，灯面朝 −Z）：
@@ -562,7 +562,7 @@ T_ceil = C_ceil − R_ceil·(S/2)
 | base | `black_concrete` | (0.75, 0.0625, 0.5) | (0.5, 0.03125, 0.5) | mount；**单块黑色底板**，无顶缘/提手 |
 | yoke | `gray_concrete` | (0.52, 0.05, 0.25) | (0.5, 0.0875, 0.5) | pan；**前后宽 4px、厚度恢复** |
 | arm_l / arm_r | `gray_concrete` | (0.018, 0.37, 0.25) | (0.249/0.751, 0.2975, 0.5) | pan；**前后宽 4px、厚度恢复** |
-| axle_l / axle_r | `gray_concrete` | (0.02, 0.10, 0.14) | (0.231/0.769, 0.38, 0.5) | pan；转轴盖恢复原样 |
+| axle_l / axle_r | `black_concrete` | (0.02, 0.10, 0.14) | (0.231/0.769, 0.38, 0.5) | pan；**黑色转轴盖**（D80） |
 | body | `black_concrete` | (0.46, 0.22, 0.46) | (0.5, 0.38, 0.51) | head；**加长的扁长方体灯箱** |
 | rear_panel | `light_gray_concrete` | (0.40, 0.16, 0.02) | (0.5, 0.38, 0.75) | head；浅灰后盖 |
 | front_top / front_bottom | `gray_concrete` | (0.46, 0.04, 0.04) | (0.5, 0.47 / 0.29, 0.26) | head；前脸挡板（围孔） |

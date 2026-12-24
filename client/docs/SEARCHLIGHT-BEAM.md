@@ -21,7 +21,7 @@
 > 客户端识别条件变成「黄混凝土 + 1.0×/0.5×」或
 > 「白染色玻璃（兼容旧白混凝土）+ 1.3×」，大灯锥面顶点后缩量改为 `0.32×1.3`（灯罩 scale 未变；
 > 顶点落进加长后的灯箱体，避免背面露出光源；旧/小灯仍 `0.5×模型缩放`）。
-> **客户端 26.12.30 / 数据包 26.45.0（D79）**：同一套 `SearchlightCone` 也绘制 26 号**激光灯**——
+> **客户端 26.12.30 / 数据包 26.46.0（D80）**：同一套 `SearchlightCone` 也绘制 26 号**激光灯**——
 > 识别 `quartz_block` + 小灯孔 scale `(0.125, 0.125, 0.0625)`，画 **1/16 格宽、无张角的白色平行方柱**；
 > 激光灯是独立 13 件移动头外观，但复用大灯的 13 档俯仰/0.65×0.325 箱/共享总线/面板/复制器，
 > 面板隐藏张角行。详见 `LASER-BEAM.md`。
@@ -194,7 +194,7 @@ tick 钩子不依赖 Fabric API：直接 Mixin 注入 `Minecraft#tick()V` 的 TA
 | 数据包改动 | 客户端需同步 |
 | :--- | :--- |
 | 灯罩尺寸 / 方块 | `LENS_SCALE_*` + `MODEL_SCALES = {1.0, 0.5, 1.3}` 与 `Blocks.CONCRETE.yellow()` |
-| 26 号激光灯灯罩（D79） | `LASER_LENS_SCALE_* = (0.125, 0.125, 0.0625)` + `Blocks.QUARTZ_BLOCK`；`modelScale=1.3`；`emitLaser` 用 `LASER_WIDTH=0.0625` / `LASER_ALPHA=0.85` / `LASER_COLOR=0xFFFFFF`；`effectiveConfig` 强制角 0°，射程/亮度读共享总线；`BeamOcclusion` 单射线 |
+| 26 号激光灯灯罩（D80） | `LASER_LENS_SCALE_* = (0.125, 0.125, 0.0625)` + `Blocks.QUARTZ_BLOCK`；`modelScale=1.3`；`emitLaser` 用 `LASER_WIDTH=0.0625` / `LASER_ALPHA=0.85` / `LASER_COLOR=0xFFFFFF`；`effectiveConfig` 强制角 0°，射程/亮度读共享总线；`BeamOcclusion` 单射线 |
 | 开/关亮度档 | `ON_BLOCK_LIGHT` |
 | 光束长度 / 张角 / 浓度 | `BeamConfigStore.DEFAULT_RANGE`（默认 100，范围 10..200）/ `DEFAULT_ANGLE`（45°）与 `LAYERS` |
 | 灯面方向语义（局部 −Z） | 不改；若改朝向约定必须同步 |
