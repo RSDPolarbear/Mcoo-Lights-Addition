@@ -3,7 +3,7 @@
   "id": "mcoo_lights",
   "version": "${version}",
   "name": "Mcoo Lights Client",
-  "description": "Mcoo-Lights-Addition 的纯客户端增强模组：PAPI 灯头按本地玩家视角逐帧着色、探照灯锥形光束与面板、L 键客户端渲染开关。服务端无需安装。",
+  "description": "纯客户端灯光增强：PAPI 灯头逐玩家着色，光束灯与激光灯的光束、遮挡、玻璃染色，以及现代控制面板和参数复制器。",
   "authors": [
     "RSDPolarbear"
   ],
@@ -23,6 +23,6 @@
     "java": ">=25"
   },
   "suggests": {
-    "hiore": ">=26.52.57"
+    "hiore": ">=26.74.100"
   }
 }

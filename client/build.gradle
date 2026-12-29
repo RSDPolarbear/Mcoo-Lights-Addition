@@ -1,11 +1,18 @@
 plugins {
     id 'net.fabricmc.fabric-loom' version '1.19.4'
+    id 'dev.hiore.vue' version '26.74.100+26.2'
 }
 
 // 客户端版本独立于数据包：事实源 client/VERSION（不再在注释里重复版本号）。
 // 数据包版本看仓库根 VERSION，两者不再联动。
 version = "${file('VERSION').text.trim()}+mc${project.minecraft_version}"
 group = project.maven_group
+
+hioreVue {
+    sourceDir = file('src/main/vue')
+    basePackage = 'dev.mcoo.lights.ui.vue'
+    sourceSet = 'main'
+}
 
 base {
     archivesName = project.archives_base_name
@@ -16,25 +23,16 @@ dependencies {
 
     implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 
-    // HiOre：服主的统一 UI 库（客户端模组，LGPL-3.0）。面板是可选功能：
-    // 编译期用它的 jar，运行期没有 hiore 时面板入口自动跳过（见 SearchlightUi）。
-    // 路径可用 -Phiore_jar=<path> 覆盖；默认找客户端 mods 目录里的 hiore-*.jar。
-    // 面板的"两个旋转按钮并排"用到 SceneBuilder.box(w,h,content)，需要 HiOre >= 26.52.57；
-    // 旧版本运行时会退回竖排布局（SearchlightPanelScreen 里有 NoSuchMethodError 兜底）。
-    def hioreDir = file('E:/Minecraft/PCL/.minecraft/versions/26.2-Fabric 0.19.3/mods')
-    def hioreJar = findProperty('hiore_jar') ? file(findProperty('hiore_jar')) : null
-    if (hioreJar == null && hioreDir.exists()) {
-        def candidates = hioreDir.listFiles()?.findAll {
-            it.isFile() && it.name.endsWith('.jar') && it.name.toLowerCase().contains('hiore')
-        }
-        if (candidates) {
-            hioreJar = candidates.max { it.lastModified() }
-        }
-    }
-    if (hioreJar != null && hioreJar.exists()) {
+    // HiOre 2.0：外部客户端前置（LGPL-3.0-only），只用于编译和 Vue AOT 生成，
+    // 不得把 HiOre 类打进本模组 jar。运行时没有 HiOre 仍可渲染灯光；UI/模组中心入口跳过。
+    // 路径可用 -Phiore_jar=<path> 覆盖；默认使用 client/libs 下的固定版本。
+    def hioreJar = findProperty('hiore_jar')
+            ? file(findProperty('hiore_jar'))
+            : file('libs/hiore2.0-26.74.100+26.2.jar')
+    if (hioreJar.exists()) {
         compileOnly files(hioreJar)
     } else {
-        logger.warn("[mcoo_lights] 找不到 HiOre jar（可用 -Phiore_jar=<path> 指定），灯光面板将不会编译进来")
+        logger.warn("[mcoo_lights] 找不到 HiOre 2.0 jar（可用 -Phiore_jar=<path> 指定），Vue AOT/Java 编译将失败")
     }
 }
 

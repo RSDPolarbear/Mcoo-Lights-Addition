@@ -25,7 +25,7 @@ public final class McooLightsClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
-        // 装了旧版 HiOre（< 面板要求）时直接终止启动：面板类依赖 OreBox，静默跳过只会"右键没反应"。
+        // 装了旧版 HiOre（低于 2.0 的 UI 要求）时直接终止启动；静默跳过只会"右键没反应"。
         SearchlightUi.checkRequirementOrCrash();
         // 主界面注册进 HiOre 跨模组切换器（左上角汉堡打开）；没装 HiOre 时不加载该集成类。
         if (SearchlightUi.available()) {

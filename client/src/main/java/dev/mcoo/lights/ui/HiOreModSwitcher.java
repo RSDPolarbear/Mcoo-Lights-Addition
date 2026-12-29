@@ -1,22 +1,20 @@
 package dev.mcoo.lights.ui;
 
+import dev.hiore.adapter262.HiOreModCatalog;
 import dev.hiore.adapter262.HiOreScreenRegistry;
 import dev.hiore.components.LiteralText;
 import dev.hiore.components.OreIcons;
 import dev.mcoo.lights.McooLightsClient;
 
 /**
- * 把 MLA 的**主界面**（L 键客户端渲染面板）注册进 HiOre 的跨模组切换器。
+ * 把 MLA 的主界面接入 HiOre 2.0：跨模组切换器和内置模组中心（聚合页）。
  *
- * <p>HiOre 26.52.57+ 提供 {@code HiOreScreenRegistry} 与 {@code HiOreHost#openModSwitcher(String)}：
- * 各模组注册自己的主界面，UI 左上角的汉堡按钮 / 全局键打开同一个左侧抽屉，抽屉按 priority 排序、
- * 当前项带强调条。这里只注册**全局面板**；右键探照灯的单灯交互面板不注册（灯光交互 UI 逻辑不变）。</p>
- *
- * <p>HiOre 是可选依赖：没装 / 版本不够时 {@link SearchlightUi#available()} 为 false，直接跳过；
- * 启动阶段的版本硬检查仍在 {@link SearchlightUi#checkRequirementOrCrash()}。</p>
+ * <p>{@link HiOreScreenRegistry} 保留旧的跨模组切换入口，{@link HiOreModCatalog} 让模组中心的
+ * 卡片可以点击打开 L 键全局面板。模组卡片的名称/简介来自 {@code fabric.mod.json} 顶层字段，
+ * 本类不维护第二份目录。HiOre 未安装时由 {@link SearchlightUi#available()} 拦住，不加载这里的类。</p>
  */
 public final class HiOreModSwitcher {
-    /** 注册 id（抽屉 currentId 与 {@link #register()} 必须一致）。 */
+    /** 旧跨模组切换器的注册 id；模组中心卡片使用模组 id（{@link McooLightsClient#MOD_ID}）。 */
     public static final String SCREEN_ID = McooLightsClient.MOD_ID + ":panel";
 
     private HiOreModSwitcher() {
@@ -37,9 +35,10 @@ public final class HiOreModSwitcher {
                     SearchlightUi::available,
                     () -> ClientRenderPanelUi.open()
             ));
-            McooLightsClient.LOGGER.info("HiOre 跨模组切换条目已注册：{}", SCREEN_ID);
+            HiOreModCatalog.registerLauncher(McooLightsClient.MOD_ID, () -> ClientRenderPanelUi.open());
+            McooLightsClient.LOGGER.info("HiOre 跨模组切换与模组中心入口已注册：{}", SCREEN_ID);
         } catch (Throwable throwable) {
-            McooLightsClient.LOGGER.warn("HiOre 跨模组切换条目注册失败（不影响其它功能）", throwable);
+            McooLightsClient.LOGGER.warn("HiOre 跨模组切换/模组中心入口注册失败（不影响其它功能）", throwable);
         }
     }
 }

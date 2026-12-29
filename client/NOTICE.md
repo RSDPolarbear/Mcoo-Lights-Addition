@@ -23,7 +23,13 @@ MFS 侧的 PAPI 功能由 MFS 项目自行决定何时移除；**本项目没有
 
 - Minecraft 26.2（Mojang）
 - Fabric Loader（FabricMC，Apache-2.0）
-- 不内嵌任何第三方 jar；不依赖 HiOre、ModMenu、FlightAssistant 或 Do a Barrel Roll。
+- 不内嵌任何第三方 jar；不依赖 ModMenu、FlightAssistant 或 Do a Barrel Roll。
+- **HiOre 2.0**（作者：HiOre，LGPL-3.0-only）是**可选**的外部客户端 UI 前置：
+  `suggests.hiore >=26.74.100`，用于渲染面板、跨模组切换和模组中心卡片。
+  本仓库不内嵌 HiOre，也不修改 HiOre；构建期使用 HiOre 提供的 `dev.hiore.vue`
+  Vue AOT Gradle 插件（不进入发布 jar）。HiOre 自身依赖 Fabric API、Minecraft 26.2 与 Java 25。
+- 构建期需要 Node.js 24+ 与 HiOre Vue AOT 工具链；这些只用于把 `src/main/vue/*.vue`
+  编译成 Java 场景，不会打进发布 jar。
 
 ## 数据包
 

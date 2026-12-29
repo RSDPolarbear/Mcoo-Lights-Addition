@@ -1,32 +1,15 @@
 package dev.mcoo.lights.ui;
 
-import dev.hiore.adapter262.HiOreHost;
-import dev.hiore.components.ComponentContext;
-import dev.hiore.components.ControlSize;
-import dev.hiore.components.LabelOverflow;
-import dev.hiore.components.LiteralText;
-import dev.hiore.components.OreBox;
-import dev.hiore.components.OreButton;
-import dev.hiore.components.OreLabel;
-import dev.hiore.components.OreSegmentedControl;
-import dev.hiore.components.OreSlider;
-import dev.hiore.components.OreToggle;
-import dev.hiore.components.OreWidget;
-import dev.hiore.components.Orientation;
-import dev.hiore.components.SliderMode;
-import dev.hiore.components.IWidgetFactory;
-import dev.hiore.components.platform.IText;
-import dev.hiore.components.scene.SceneModel;
-import dev.hiore.theme.ButtonVariant;
-import dev.hiore.theme.OreTheme;
-import dev.hiore.theme.SizeToken;
+import dev.hiore.adapter262.HiOreModHubScreen;
+import dev.hiore.adapter262.HiOreScreen;
+import dev.hiore.api.FitPolicy;
 import dev.hiore.theme.Space;
-import dev.hiore.theme.TypeRole;
-import dev.mcoo.lights.McooLightsClient;
 import dev.mcoo.lights.client.BeamConfigStore;
 import dev.mcoo.lights.client.SearchlightCone;
 import dev.mcoo.lights.client.SearchlightCommands;
 import dev.mcoo.lights.client.SearchlightModel;
+import dev.mcoo.lights.ui.vue.SearchlightPanelAotScene;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -34,30 +17,21 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 
-import java.lang.reflect.Constructor;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * 25 号探照灯控制面板（HiOre）。
+ * 单盏光束灯的控制面板（右键交互箱打开）。
  *
- * <p><b>用的是低层 widget API</b>（{@link SceneModel} 公开构造器 + {@link OreBox}/{@link OreButton}），
- * 不是 SceneBuilder DSL：DSL 的 button 只能作为场景直接子项才撑满宽度，放进 row/group/box 都会塌成
- * ~0 宽（26.46.57 / 26.52.60 实测；作者的 demo 模组也是这样用低层 API 写"一行多个按钮"的）。</p>
+ * <p>界面由 {@code SearchlightPanel.vue} 经 HiOre 2.0 Vue AOT 生成，使用 Modern 主题与
+ * 512×288 卡片布局。所有型号共用同一页面；大灯/激光灯按规格显示 13 档俯仰，激光灯隐藏张角行。
+ * 面板仍通过数据包的 {@code /trigger} 协议执行：电源/转向/俯仰走 {@code airport.ui}，
+ * 张角+射程走 {@code airport.fov}→{@code airport.range}，亮度走 {@code airport.beamlight}。</p>
  *
- * <p>按钮不直接改实体，而是发 {@code /trigger airport.ui set <id>}：数据包 {@code tick} 里轮询
- * 这个 trigger 计分板，按玩家身边最近的探照灯交互箱执行动作并清零。这样非 OP 玩家也能用，
- * 服务端不需要装模组。**张角/射程/亮度不同**：它们只影响客户端渲染，是全服共享的灯参数——面板分别发
- * {@code /trigger airport.fov} + {@code airport.range}（先 fov 后 range，合成 {@code mcoo_beam} 总线）和
- * {@code airport.beamlight}（{@code mcoo_beam_light} 亮度总线，D63），所有客户端读同一份。</p>
- *
- * <p><b>布局</b>：左列标签固定 {@link #LABEL_W}，右侧控件（开关/按钮/滑条/分段选择）从同一 x 开始、到同一右边距结束；
- * 面板尺寸：旧/小 {@code 320×180}，大灯 {@code 480×180}（七行：电源 / 转向 / 俯仰 / 张角 / 射程 / 亮度 / 完成；HiOre 公开构造器只有 SizeToken
- * 高度，这里用包私有 float 构造器精确指定，失败时回退 320×200）。**26.12.19 起张角/射程不再有注释行**（全服共享后
- * 不需要解释）。<b>俯仰档位来自 {@link SearchlightModel} 的规格表，张角 4 档，射程与亮度无极</b>：离散档位用
- * {@link OreSegmentedControl}（无 onChanged 回调，屏幕 tick 轮询），射程/亮度用滑条。</p>
+ * <p>HiOre 是可选客户端前置：只在 HiOre 2.0 可用时由 {@link SearchlightUi} 反射实例化。
+ * 页面回传的射程/亮度会先乐观更新本机光束，停手 10 tick 后再发给服务端（与旧面板一致）。</p>
  */
-public final class SearchlightPanelScreen extends Screen {
+public final class SearchlightPanelScreen extends HiOreScreen {
     private static final int ACTION_TOGGLE = 1;
     private static final int ACTION_ROTATE_CW = 2;
     private static final int ACTION_ROTATE_CCW = 3;
@@ -66,337 +40,138 @@ public final class SearchlightPanelScreen extends Screen {
     private static final float[] CONE_ANGLES = {15f, 30f, 45f, 60f};
     private static final float RANGE_MIN = 10f;
     private static final float RANGE_MAX = 200f;
-    /** 光束亮度百分比（100 = 原效果），全服共享（D63）。 */
     private static final float BRIGHTNESS_MIN = 10f;
     private static final float BRIGHTNESS_MAX = 150f;
-
-    /** 面板尺寸：左右/上下留白 SM(8)，行距 XS(4)。 */
-    private static final float PANEL_W = 320f;
-    private static final float PANEL_W_LARGE = 480f;
-    private static final float PANEL_H = 180f;
-    /** 26 号激光灯没有“张角”一行：6 行 = 8+8 padding + 6×20 行 + 5×4 行距。 */
-    private static final float PANEL_H_LASER = 156f;
-    /** 左列标签宽（三行滑条共用，保证右侧控件起点一致）。 */
-    private static final float LABEL_W = 88f;
-    private static final float ROW_H = 20f;
-    /**
-     * 开关宽度：HiOre 的 {@code OreToggle} 绘制时按 {@code TAB_HEIGHT_LG}(28) 居中
-     * （{@code x = bounds.x + (width - 28) / 2}），控件本身比 28 宽会让开关整体内缩、
-     * 右边缘对不齐滑条；显式设成 28 才能让它的右边缘落在行右边缘。
-     */
-    private static final float TOGGLE_W = SizeToken.TAB_HEIGHT_LG.value();
-
-    private final int boxEntityId;
-    private net.minecraft.core.BlockPos lampPos;
-    private boolean lampOn = true;
-    private int tiltIndex = 3;
-    /** 当前面板对应的光束灯型号；init 时先按底座箱兜底，再从同格灯罩识别结果确定。 */
-    private SearchlightModel model = SearchlightModel.LEGACY;
-    private float panelHeight = PANEL_H;
-    private float panelWidth = PANEL_W;
-    private float contentWidth = PANEL_W - 2 * 8f;
-    private float controlWidth = contentWidth - LABEL_W - 4f;
-    private float rotateBtnWidth = (controlWidth - 4f) / 2f;
-    private int coneIndex = 0;
-    private int rangeBlocks = 100;
-    private int brightnessPercent = 100;
-    private OreSegmentedControl tiltControl;
-    private OreSegmentedControl coneControl;
-    private OreLabel rangeLabel;
-    private OreLabel brightnessLabel;
-
-    /** 共享值的防抖：改完停手这么多 tick 才发 trigger（拖滑条时不刷命令反馈）。 */
     private static final int BEAM_DEBOUNCE_TICKS = 10;
-    /** 射程/张角（mcoo_beam 总线）与亮度（mcoo_beam_light 总线）是两条独立通道，各自防抖。 */
-    private boolean beamDirty;
-    private int beamStableTicks;
-    private boolean lightDirty;
-    private int lightStableTicks;
+
+    private final LampSession session;
 
     public SearchlightPanelScreen(int boxEntityId) {
-        super(Component.literal(SearchlightUi.panelTitle(boxEntityId)));
-        this.boxEntityId = boxEntityId;
+        this((Screen) null, boxEntityId);
+    }
+
+    public SearchlightPanelScreen(Screen parent, int boxEntityId) {
+        this(parent, LampSession.open(boxEntityId));
+    }
+
+    private SearchlightPanelScreen(Screen parent, LampSession session) {
+        super(Component.literal(session.title), parent,
+                session.page.scene().withFit(FitPolicy.NONE, Space.NONE));
+        this.session = session;
+        session.setCloseAction(this::onClose);
     }
 
     @Override
     protected void init() {
-        resolveLampPos();
-        // 先用底座箱尺寸兜底；readLampState 找到同格灯罩后按灯罩型号规格覆盖。
-        this.model = SearchlightUi.isLargeBox(this.boxEntityId)
-                ? SearchlightModel.LARGE : SearchlightModel.LEGACY;
-        // 面板打开时立刻读一次"这一格"的交互箱：拿到的是数据包写进去的全服共享值（D61）。
-        if (this.lampPos != null && this.minecraft != null && this.minecraft.level != null) {
-            BeamConfigStore.refreshAt(this.minecraft.level, this.lampPos);
-        }
-        readLampState();
-        this.panelWidth = this.model.pitch().stops().size() > 7 ? PANEL_W_LARGE : PANEL_W;
-        this.contentWidth = this.panelWidth - 2 * 8f;
-        this.controlWidth = this.contentWidth - LABEL_W - 4f;
-        this.rotateBtnWidth = (this.controlWidth - 4f) / 2f;
-        this.panelHeight = this.model.hasCone() ? PANEL_H : PANEL_H_LASER;
-        // 射程/张角都从该灯的共享配置读一次；行顺序 = 俯仰 → 张角 → 射程（26.12.16 对调张角/射程）。
-        BeamConfigStore.BeamConfig beamConfig = SearchlightCone.configFor(this.lampPos);
-        this.rangeBlocks = Math.round(beamConfig.range());
-        this.coneIndex = nearestConeIndex(beamConfig.angleDeg());
-        this.brightnessPercent = Math.round(beamConfig.brightness());
-        List<IWidgetFactory<? extends OreWidget>> widgets = new ArrayList<>();
-        widgets.add(this::powerRow);
-        widgets.add(this::rotateRow);
-        widgets.add(this::tiltRow);
-        if (this.model.hasCone()) {
-            widgets.add(this::coneRow);
-        }
-        widgets.add(this::rangeRow);
-        widgets.add(this::brightnessRow);
-        widgets.add(context -> button(context, "完成", ButtonVariant.PRIMARY, this.contentWidth, this::onClose));
-        HiOreHost.mount(this, sceneModel(widgets));
+        super.init();
+        syncPage();
     }
 
-    /**
-     * `OreSegmentedControl` 没有 onChanged 回调：每 tick 轮询选中项，变化才处理。
-     * 俯仰按 {@link SearchlightModel} 的档位表生成 {@code /trigger airport.ui} 命令；
-     * 张角/射程走共享通道
-     * （{@link #applyBeamConfig()} 先乐观写本机，停手后 {@code /trigger airport.fov|airport.range}）。
-     */
     @Override
     public void tick() {
         super.tick();
-        if (this.tiltControl != null) {
-            int index = this.tiltControl.selected();
-            if (index != this.tiltIndex) {
-                this.tiltIndex = index;
-                SearchlightModel.PitchStop stop = this.model.pitch().stops().get(index);
-                send(SearchlightCommands.tilt(this.model, stop.degrees()));
-            }
-        }
-        if (this.coneControl != null) {
-            int index = this.coneControl.selected();
-            if (index != this.coneIndex) {
-                this.coneIndex = index;
-                applyBeamConfig();
-            }
-        }
-        flushBeamIfIdle();
-        flushLightIfIdle();
+        this.session.tick();
+        syncPage();
     }
 
-    /** 关面板（完成 / Esc）时把还没发出去的共享值补发一次，避免"改完直接关"丢掉改动。 */
+    private void syncPage() {
+        if (host() != null && host().isMounted()) {
+            this.session.page.sync(host().scene().tree());
+        }
+    }
+
+    @Override
+    public void onClose() {
+        this.session.flush();
+        if (host() != null) {
+            host().unmount();
+        }
+        super.onClose();
+    }
+
     @Override
     public void removed() {
-        flushBeam();
-        flushLight();
+        this.session.flush();
         super.removed();
     }
 
     /**
-     * HiOre 公开构造器只接受 {@link SizeToken}（高度没有 156 这种值），所以用包私有 float 构造器
-     * 精确给出面板尺寸；失败时回退到公开 token（320×200，内容不会被裁掉）。
+     * 单灯面板的状态与回调。构造时读取同格灯罩和共享总线；之后只通过 {@code /trigger} 改服务端，
+     * 并在本机先写配置以保持即时观感。
      */
-    private SceneModel sceneModel(List<IWidgetFactory<? extends OreWidget>> widgets) {
-        try {
-            Constructor<SceneModel> constructor = SceneModel.class.getDeclaredConstructor(
-                    float.class, float.class, OreTheme.class, Space.class, Space.class, List.class);
-            constructor.setAccessible(true);
-            return constructor.newInstance(this.panelWidth, this.panelHeight, PanelTheme.DARK_GLOW,
-                    Space.SM, Space.XS, widgets);
-        } catch (Throwable throwable) {
-            McooLightsClient.LOGGER.warn("探照灯面板自定义尺寸不可用，回退 320×200", throwable);
-            return new SceneModel(SizeToken.MODAL_W_MD, SizeToken.TOOLTIP_MAX_WIDTH, PanelTheme.DARK_GLOW,
-                    Space.SM, Space.XS, widgets);
+    private static final class LampSession implements SearchlightPanelAotScene.Host {
+        private final String title;
+        private final BlockPos lampPos;
+        private final SearchlightModel model;
+        private final SearchlightPanelAotScene page;
+        private Runnable closeAction = () -> Minecraft.getInstance().setScreenAndShow(null);
+
+        private boolean lampOn;
+        private int tiltIndex;
+        private int coneIndex;
+        private int rangeBlocks;
+        private int brightnessPercent;
+        private boolean beamDirty;
+        private int beamStableTicks;
+        private boolean lightDirty;
+        private int lightStableTicks;
+
+        private LampSession(String title, BlockPos lampPos, SearchlightModel model,
+                            boolean lampOn, int tiltIndex, int coneIndex,
+                            int rangeBlocks, int brightnessPercent) {
+            this.title = title;
+            this.lampPos = lampPos;
+            this.model = model;
+            this.lampOn = lampOn;
+            this.tiltIndex = tiltIndex;
+            this.coneIndex = coneIndex;
+            this.rangeBlocks = rangeBlocks;
+            this.brightnessPercent = brightnessPercent;
+            this.page = new SearchlightPanelAotScene(
+                    title,
+                    lampOn,
+                    pitchLabels(model),
+                    tiltIndex,
+                    coneLabels(),
+                    coneIndex,
+                    model.hasCone(),
+                    normalizeRange(rangeBlocks),
+                    normalizeBrightness(brightnessPercent),
+                    this);
         }
-    }
 
-    /** 交互箱在灯的方块内，`blockPosition()` 与同格灯罩一致，所以用它当"这盏灯"的坐标。 */
-    private void resolveLampPos() {
-        if (this.minecraft == null || this.minecraft.level == null) {
-            return;
-        }
-        Entity box = this.minecraft.level.getEntity(this.boxEntityId);
-        if (box != null) {
-            this.lampPos = box.blockPosition();
-        }
-    }
-
-    /** 「电源」标签 + 右侧拨动开关（开关右边缘与滑条右边缘对齐）。 */
-    private OreBox powerRow(ComponentContext context) {
-        OreBox row = row(context);
-        row.style().justifyContent(dev.hiore.layout.LayoutStyle.Justify.SPACE_BETWEEN);
-        OreToggle toggle = new OreToggle(context);
-        toggle.setOn(this.lampOn);
-        toggle.setOnChanged(on -> trigger(ACTION_TOGGLE));
-        toggle.style().width(TOGGLE_W);
-        row.addChild(label(context, "电源", LABEL_W));
-        row.addChild(toggle);
-        return row;
-    }
-
-    /** 「转向」标签 + 两个并排按钮：左「逆时针旋转」、右「顺时针旋转」。 */
-    private OreBox rotateRow(ComponentContext context) {
-        OreBox row = row(context);
-        row.addChild(label(context, "转向", LABEL_W));
-        row.addChild(button(context, "逆时针旋转", ButtonVariant.SECONDARY, this.rotateBtnWidth,
-                () -> trigger(ACTION_ROTATE_CCW)));
-        row.addChild(button(context, "顺时针旋转", ButtonVariant.SECONDARY, this.rotateBtnWidth,
-                () -> trigger(ACTION_ROTATE_CW)));
-        return row;
-    }
-
-    /** 「俯仰」标签 + 分段按钮（档位文字与动作号都来自当前型号的规格表），选中即发 trigger。 */
-    private OreBox tiltRow(ComponentContext context) {
-        OreBox row = row(context);
-        row.addChild(label(context, "俯仰", LABEL_W));
-        List<IText> labels = new ArrayList<>();
-        List<SearchlightModel.PitchStop> stops = this.model.pitch().stops();
-        for (SearchlightModel.PitchStop stop : stops) {
-            labels.add(new LiteralText(degreeLabel(stop.degrees())));
-        }
-        OreSegmentedControl control = new OreSegmentedControl(context, Orientation.HORIZONTAL, labels);
-        control.style().width(this.controlWidth).height(ROW_H);
-        this.tiltIndex = Math.max(0, Math.min(stops.size() - 1, this.tiltIndex));
-        control.select(this.tiltIndex);
-        this.tiltControl = control;
-        row.addChild(control);
-        return row;
-    }
-
-    /** 「射程：100 格」标签 + 滑条（10..200 格，无极）。 */
-    private OreBox rangeRow(ComponentContext context) {
-        OreBox row = row(context);
-        OreLabel value = label(context, rangeLabel(), LABEL_W);
-        this.rangeLabel = value;
-        OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
-        slider.setValue((this.rangeBlocks - RANGE_MIN) / (RANGE_MAX - RANGE_MIN));
-        slider.setOnChanged(v -> {
-            int blocks = Math.round(RANGE_MIN + v * (RANGE_MAX - RANGE_MIN));
-            blocks = Math.max((int) RANGE_MIN, Math.min((int) RANGE_MAX, blocks));
-            if (blocks == this.rangeBlocks) {
-                return;
+        private static LampSession open(int boxEntityId) {
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft == null || minecraft.level == null) {
+                throw new IllegalStateException("没有可用世界");
             }
-            this.rangeBlocks = blocks;
-            slider.setValue((blocks - RANGE_MIN) / (RANGE_MAX - RANGE_MIN));
-            if (this.rangeLabel != null) {
-                this.rangeLabel.setText(new LiteralText(rangeLabel()));
-            }
-            applyBeamConfig();
-        });
-        slider.style().width(this.controlWidth);
-        row.addChild(value);
-        row.addChild(slider);
-        return row;
-    }
-
-    /** 「亮度：100%」标签 + 滑条（10..150%，无极；100 = 原效果，全服共享）。 */
-    private OreBox brightnessRow(ComponentContext context) {
-        OreBox row = row(context);
-        OreLabel value = label(context, brightnessLabel(), LABEL_W);
-        this.brightnessLabel = value;
-        OreSlider slider = new OreSlider(context, SliderMode.CONTINUOUS);
-        slider.setValue((this.brightnessPercent - BRIGHTNESS_MIN) / (BRIGHTNESS_MAX - BRIGHTNESS_MIN));
-        slider.setOnChanged(v -> {
-            int percent = Math.round(BRIGHTNESS_MIN + v * (BRIGHTNESS_MAX - BRIGHTNESS_MIN));
-            percent = Math.max((int) BRIGHTNESS_MIN, Math.min((int) BRIGHTNESS_MAX, percent));
-            if (percent == this.brightnessPercent) {
-                return;
-            }
-            this.brightnessPercent = percent;
-            slider.setValue((percent - BRIGHTNESS_MIN) / (BRIGHTNESS_MAX - BRIGHTNESS_MIN));
-            if (this.brightnessLabel != null) {
-                this.brightnessLabel.setText(new LiteralText(brightnessLabel()));
-            }
-            applyLightConfig();
-        });
-        slider.style().width(this.controlWidth);
-        row.addChild(value);
-        row.addChild(slider);
-        return row;
-    }
-
-    /** 「张角」标签 + 4 档分段按钮（15/30/45/60°，外锥全角），选中即写全服共享值。 */
-    private OreBox coneRow(ComponentContext context) {
-        OreBox row = row(context);
-        row.addChild(label(context, "张角", LABEL_W));
-        List<IText> labels = new ArrayList<>();
-        for (float degree : CONE_ANGLES) {
-            labels.add(new LiteralText((int) degree + "°"));
-        }
-        OreSegmentedControl control = new OreSegmentedControl(context, Orientation.HORIZONTAL, labels);
-        control.style().width(this.controlWidth).height(ROW_H);
-        control.select(this.coneIndex);
-        this.coneControl = control;
-        row.addChild(control);
-        return row;
-    }
-
-    private String rangeLabel() {
-        return "射程：" + this.rangeBlocks + " 格";
-    }
-
-    private String brightnessLabel() {
-        return "亮度：" + this.brightnessPercent + "%";
-    }
-
-    /** 分段按钮的显示文本：整数 + 度符号，正数带 +（0° 不带）。 */
-    private static String degreeLabel(int degree) {
-        return (degree > 0 ? "+" : "") + degree + "°";
-    }
-
-    private static int nearestConeIndex(float angle) {
-        int best = 0;
-        float bestDiff = Float.MAX_VALUE;
-        for (int i = 0; i < CONE_ANGLES.length; i++) {
-            float diff = Math.abs(CONE_ANGLES[i] - angle);
-            if (diff < bestDiff) {
-                bestDiff = diff;
-                best = i;
-            }
-        }
-        return best;
-    }
-
-    private OreBox row(ComponentContext context) {
-        OreBox row = new OreBox(context);
-        row.style().width(this.contentWidth).height(ROW_H)
-                .direction(dev.hiore.layout.LayoutStyle.Direction.ROW)
-                .alignItems(dev.hiore.layout.LayoutStyle.Align.CENTER)
-                .gap(4f);
-        return row;
-    }
-
-    private static OreLabel label(ComponentContext context, String text, float width) {
-        OreLabel label = new OreLabel(context, new LiteralText(text), TypeRole.BODY,
-                LabelOverflow.CLIP, (int) width);
-        label.style().width(width);
-        return label;
-    }
-
-    private static OreButton button(ComponentContext context, String text, ButtonVariant variant,
-                                    float width, Runnable action) {
-        OreButton button = new OreButton(context, variant, ControlSize.MD, new LiteralText(text), action);
-        button.style().width(width);
-        return button;
-    }
-
-    /** 从被点的交互箱找**同一格**的灯罩，读亮度/俯仰，给拨动开关和分段按钮用。
-     *
-     * <p>箱子召在灯的方块角（~0.5 + 高度偏移），灯罩 display 的位置也在同一个方块角，
-     * 所以用 blockPosition 相等来认本灯的灯罩；不能只按包围盒半径找——相邻灯只隔 1 格，
-     * 半径 2.5 会把邻居的灯罩也圈进来，取到谁取决于实体列表顺序（多灯时状态会串）。</p>
-     */
-    private void readLampState() {
-        try {
-            if (this.minecraft == null || this.minecraft.level == null) {
-                return;
-            }
-            Entity box = this.minecraft.level.getEntity(this.boxEntityId);
+            Entity box = minecraft.level.getEntity(boxEntityId);
             if (box == null) {
-                return;
+                throw new IllegalStateException("找不到光束灯交互箱");
             }
             BlockPos lampPos = box.blockPosition();
+            BeamConfigStore.refreshAt(minecraft.level, lampPos);
+            SearchlightCone.BeamState beam = findBeam(minecraft, box, lampPos);
+            if (beam == null) {
+                throw new IllegalStateException("同格没有可识别的光束灯灯罩");
+            }
+            SearchlightModel model = SearchlightModel.fromLens(beam.modelScale(), beam.laser());
+            double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));
+            BeamConfigStore.BeamConfig config = SearchlightCone.configFor(lampPos);
+            int rangeBlocks = clamp(Math.round(config.range()), (int) RANGE_MIN, (int) RANGE_MAX);
+            int brightness = clamp(Math.round(config.brightness()), (int) BRIGHTNESS_MIN, (int) BRIGHTNESS_MAX);
+            int coneIndex = nearestConeIndex(config.angleDeg());
+            String title = SearchlightUi.panelTitle(boxEntityId);
+            return new LampSession(title, lampPos, model, beam.on(),
+                    model.pitch().nearestIndex((float) pitch), coneIndex, rangeBlocks, brightness);
+        }
+
+        private static SearchlightCone.BeamState findBeam(Minecraft minecraft, Entity box, BlockPos lampPos) {
             Display.BlockDisplay best = null;
             Display.BlockDisplay nearest = null;
             double bestDist = Double.MAX_VALUE;
             double nearestDist = Double.MAX_VALUE;
-            for (Display.BlockDisplay display : this.minecraft.level.getEntitiesOfClass(
+            for (Display.BlockDisplay display : minecraft.level.getEntitiesOfClass(
                     Display.BlockDisplay.class, new AABB(lampPos).inflate(2.5))) {
                 SearchlightCone.BeamState beam = SearchlightCone.extract(display);
                 if (beam == null) {
@@ -412,98 +187,211 @@ public final class SearchlightPanelScreen extends Screen {
                     best = display;
                 }
             }
-            // 同格优先；万一灯的方块角对不上（旧存档/手工摆的），退回最近的灯罩
             if (best == null) {
                 best = nearest;
             }
-            if (best == null) {
+            return best == null ? null : SearchlightCone.extract(best);
+        }
+
+        private static List<String> pitchLabels(SearchlightModel model) {
+            List<String> labels = new ArrayList<>();
+            for (SearchlightModel.PitchStop stop : model.pitch().stops()) {
+                labels.add(degreeLabel(stop.degrees()));
+            }
+            return labels;
+        }
+
+        private static List<String> coneLabels() {
+            List<String> labels = new ArrayList<>();
+            for (float angle : CONE_ANGLES) {
+                labels.add((int) angle + "°");
+            }
+            return labels;
+        }
+
+        private static String degreeLabel(int degree) {
+            return (degree > 0 ? "+" : "") + degree + "°";
+        }
+
+        private static int nearestConeIndex(float angle) {
+            int best = 0;
+            float bestDiff = Float.MAX_VALUE;
+            for (int i = 0; i < CONE_ANGLES.length; i++) {
+                float diff = Math.abs(CONE_ANGLES[i] - angle);
+                if (diff < bestDiff) {
+                    bestDiff = diff;
+                    best = i;
+                }
+            }
+            return best;
+        }
+
+        private static int clamp(int value, int min, int max) {
+            return Math.max(min, Math.min(max, value));
+        }
+
+        private static float normalizeRange(int blocks) {
+            return (blocks - RANGE_MIN) / (RANGE_MAX - RANGE_MIN);
+        }
+
+        private static float normalizeBrightness(int percent) {
+            return (percent - BRIGHTNESS_MIN) / (BRIGHTNESS_MAX - BRIGHTNESS_MIN);
+        }
+
+        private static int rangeFromSlider(float value) {
+            float clamped = Math.max(0f, Math.min(1f, value));
+            return clamp(Math.round(RANGE_MIN + clamped * (RANGE_MAX - RANGE_MIN)),
+                    (int) RANGE_MIN, (int) RANGE_MAX);
+        }
+
+        private static int brightnessFromSlider(float value) {
+            float clamped = Math.max(0f, Math.min(1f, value));
+            return clamp(Math.round(BRIGHTNESS_MIN + clamped * (BRIGHTNESS_MAX - BRIGHTNESS_MIN)),
+                    (int) BRIGHTNESS_MIN, (int) BRIGHTNESS_MAX);
+        }
+
+        private void setCloseAction(Runnable closeAction) {
+            this.closeAction = closeAction;
+        }
+
+        @Override
+        public void setPower(boolean value) {
+            this.lampOn = value;
+            trigger(ACTION_TOGGLE);
+        }
+
+        @Override
+        public void rotateCcw() {
+            trigger(ACTION_ROTATE_CCW);
+        }
+
+        @Override
+        public void rotateCw() {
+            trigger(ACTION_ROTATE_CW);
+        }
+
+        @Override
+        public void setPitch(int index) {
+            List<SearchlightModel.PitchStop> stops = this.model.pitch().stops();
+            if (index < 0 || index >= stops.size()) {
                 return;
             }
-            SearchlightCone.BeamState beam = SearchlightCone.extract(best);
-            if (beam == null) {
+            this.tiltIndex = index;
+            send(SearchlightCommands.tilt(this.model, stops.get(index).degrees()));
+        }
+
+        @Override
+        public void setCone(int index) {
+            if (index < 0 || index >= CONE_ANGLES.length || index == this.coneIndex) {
                 return;
             }
-            this.model = SearchlightModel.fromLens(beam.modelScale(), beam.laser());
-            double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));
-            this.lampOn = beam.on();
-            this.tiltIndex = this.model.pitch().nearestIndex((float) pitch);
-        } catch (Throwable throwable) {
-            // 面板显示不能因为读状态失败而崩
+            this.coneIndex = index;
+            applyBeamConfig();
         }
-    }
 
-    /**
-     * 面板内部改张角/射程：先乐观写本机缓存（光柱立刻按新参数画），再排队把共享值发给服务端。
-     * 真正的权威值是数据包写进交互箱 {@code CustomName} 的那份，所有客户端都读它（D61）。
-     */
-    private void applyBeamConfig() {
-        SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[this.coneIndex],
-                this.brightnessPercent);
-        this.beamDirty = true;
-        this.beamStableTicks = 0;
-    }
+        @Override
+        public void setRange(float value) {
+            int blocks = rangeFromSlider(value);
+            if (blocks == this.rangeBlocks) {
+                return;
+            }
+            this.rangeBlocks = blocks;
+            applyBeamConfig();
+        }
 
-    /** 面板内部改亮度：乐观写本机 + 排队发给服务端（走独立的 {@code airport.beamlight} 通道，D63）。 */
-    private void applyLightConfig() {
-        SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[this.coneIndex],
-                this.brightnessPercent);
-        this.lightDirty = true;
-        this.lightStableTicks = 0;
-    }
+        @Override
+        public void setBrightness(float value) {
+            int percent = brightnessFromSlider(value);
+            if (percent == this.brightnessPercent) {
+                return;
+            }
+            this.brightnessPercent = percent;
+            applyLightConfig();
+        }
 
-    /** 改完停手 {@value #BEAM_DEBOUNCE_TICKS} tick 才发：滑条拖动期间只写本机，不发命令。 */
-    private void flushBeamIfIdle() {
-        if (!this.beamDirty) {
-            return;
+        @Override
+        public String rangeLabel(float value) {
+            return rangeFromSlider(value) + " 格";
         }
-        if (++this.beamStableTicks < BEAM_DEBOUNCE_TICKS) {
-            return;
-        }
-        flushBeam();
-    }
 
-    /** 亮度也是拖完停手才发（同一条 10 tick 防抖，独立计数）。 */
-    private void flushLightIfIdle() {
-        if (!this.lightDirty) {
-            return;
+        @Override
+        public String brightnessLabel(float value) {
+            return brightnessFromSlider(value) + "%";
         }
-        if (++this.lightStableTicks < BEAM_DEBOUNCE_TICKS) {
-            return;
-        }
-        flushLight();
-    }
 
-    /** 把当前张角/射程成对发给服务端（{@link SearchlightCommands#beam} 保证先 fov 后 range）。 */
-    private void flushBeam() {
-        if (!this.beamDirty) {
-            return;
+        @Override
+        public void openModHub() {
+            flush();
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft != null) {
+                HiOreModHubScreen.open(minecraft.gui.screen());
+            }
         }
-        this.beamDirty = false;
-        this.beamStableTicks = 0;
-        int angle = (int) CONE_ANGLES[this.coneIndex];
-        for (String command : SearchlightCommands.beam(angle, this.rangeBlocks)) {
-            send(command);
-        }
-    }
 
-    /** 把当前亮度百分比发给服务端（数据包写进 {@code mcoo_beam_light} 亮度总线）。 */
-    private void flushLight() {
-        if (!this.lightDirty) {
-            return;
+        @Override
+        public void close() {
+            this.closeAction.run();
         }
-        this.lightDirty = false;
-        this.lightStableTicks = 0;
-        send(SearchlightCommands.brightness(this.brightnessPercent));
-    }
 
-    private void trigger(int action) {
-        send(SearchlightCommands.trigger(SearchlightCommands.OBJECTIVE_UI, action));
-    }
-
-    private void send(String command) {
-        if (this.minecraft == null || this.minecraft.player == null) {
-            return;
+        private void applyBeamConfig() {
+            SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[this.coneIndex],
+                    this.brightnessPercent);
+            this.beamDirty = true;
+            this.beamStableTicks = 0;
         }
-        this.minecraft.player.connection.sendCommand(command);
+
+        private void applyLightConfig() {
+            SearchlightCone.setConfig(this.lampPos, this.rangeBlocks, CONE_ANGLES[this.coneIndex],
+                    this.brightnessPercent);
+            this.lightDirty = true;
+            this.lightStableTicks = 0;
+        }
+
+        private void tick() {
+            if (this.beamDirty && ++this.beamStableTicks >= BEAM_DEBOUNCE_TICKS) {
+                flushBeam();
+            }
+            if (this.lightDirty && ++this.lightStableTicks >= BEAM_DEBOUNCE_TICKS) {
+                flushLight();
+            }
+        }
+
+        private void flush() {
+            flushBeam();
+            flushLight();
+        }
+
+        private void flushBeam() {
+            if (!this.beamDirty) {
+                return;
+            }
+            this.beamDirty = false;
+            this.beamStableTicks = 0;
+            int angle = (int) CONE_ANGLES[this.coneIndex];
+            for (String command : SearchlightCommands.beam(angle, this.rangeBlocks)) {
+                send(command);
+            }
+        }
+
+        private void flushLight() {
+            if (!this.lightDirty) {
+                return;
+            }
+            this.lightDirty = false;
+            this.lightStableTicks = 0;
+            send(SearchlightCommands.brightness(this.brightnessPercent));
+        }
+
+        private void trigger(int action) {
+            send(SearchlightCommands.trigger(SearchlightCommands.OBJECTIVE_UI, action));
+        }
+
+        private void send(String command) {
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft == null || minecraft.player == null) {
+                return;
+            }
+            minecraft.player.connection.sendCommand(command);
+        }
     }
 }

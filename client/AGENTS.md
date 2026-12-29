@@ -2,7 +2,7 @@
 
 > 本目录是 `E:\Harness\Mcoo-Lights-Addition`（灯光数据包）仓库里的**客户端模组子项目**；
 > 仓库根 `AGENTS.md` 的通用约束仍然适用，本文件只写客户端部分。
-> 单一事实源：功能与契约见 `README.md` 与 `docs/PAPI-OVERRIDE.md`；**客户端版本号 = `client/VERSION`**（独立于数据包，构建时自动读取）。
+> 单一事实源：功能与契约见 `README.md` 与 `docs/*.md`（UI 接入与 AOT 坑见 `docs/HIORE-UI-CONTRACT.md`）；**客户端版本号 = `client/VERSION`**（独立于数据包，构建时自动读取）。
 
 ---
 
@@ -21,6 +21,7 @@
 | mod id | `mcoo_lights` |
 | 包名 | `dev.mcoo.lights` |
 | 环境 | `client` |
+| 客户端 UI 前置 | HiOre 2.0 `>=26.74.100`（可选；Vue 3 AOT 场景 + Modern 主题） |
 
 ## 2. 构建与验证
 
@@ -28,6 +29,7 @@
 
 - JDK 25：`C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon`
 - Gradle 9.9.1：`E:\Harness\_tools\gradle-9.9.1\bin\gradle.bat`
+- Node.js 24+（仅构建期，HiOre Vue AOT 需要）
 
 ```powershell
 $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon"
@@ -35,6 +37,15 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 ```
 
 产物：`client\build\libs\mcoo-lights-client-<VERSION>+mc26.2.jar`（`<VERSION>` 来自 `client/VERSION`，独立于数据包 `VERSION`）。
+
+构建前置（不进仓库；`client/.gitignore` 已忽略 `libs/` 与 `.gradle/`）：
+
+- `client/libs/hiore2.0-26.74.100+26.2.jar`：HiOre 2.0 的 `compileOnly` API；
+- `client/libs/hiore-maven/`：HiOre 2.0 的 `dev.hiore.vue` Gradle 插件本地 Maven 仓库，由 `settings.gradle` 引用；
+- `client/.gradle/hiore-vue/node_modules`：Vue 工具缓存；缺失时先运行 `gradle hioreInstallVueTools`（需要网络与 Node.js 24+）。
+
+`build` 会自动执行 `hioreCompileVue` / `hioreValidateVue`。发布 jar 内不得出现 HiOre 类、`.vue`、`.cjs`、
+`node_modules` 或 JS 引擎。可用 `-Phiore_jar=<path>` 覆盖 compileOnly jar（插件仓库仍从 `client/libs/hiore-maven` 解析）。
 
 **完成标准**：构建通过 + 客户端能启动且无 Mixin 报错 + 日志出现 `Mcoo Lights Client 已加载`。
 只编译通过不算完成。
@@ -72,7 +83,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.31+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `26.12.32+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -106,6 +117,10 @@ L 面板「光束灯」开关同时控制激光光束），
 数据包 26.42.0（D76）进一步把底座简化为黑色单底板、灯弓降矮变细，共 10 件；数据包 26.43.0（D77）把灯弓材质改为灰色混凝土；数据包 26.44.0（D78）把灯弓厚度恢复、宽度收窄；数据包 26.45.0（D79）加长灯箱、灯孔内嵌、灯弓前后宽 4px（13 件）；数据包 26.46.0（D80）把转轴盖改成黑色；客户端无需再升级）。
 **26.12.31 = issue #1 客户端规则整理**（俯仰档位表/动作号收拢到 `SearchlightModel`，`/trigger` 命令生成收拢到
 `SearchlightCommands`；面板与复制器共用，数据包、协议、存档、渲染与交互策略不变；已发布纯客户端 `v26.12.31`）。
+**26.12.32 = HiOre 2.0 Vue AOT UI**（`ClientRenderPanel.vue` / `SearchlightPanel.vue` 编成 Modern 512×288 卡片界面；
+接入 `HiOreModCatalog.registerLauncher`，模组中心卡片可以点击打开 L 面板，`fabric.mod.json` 中文简介控制在两行内；
+`PanelIcons` / `PanelTheme` 与旧低层 widget 面板删除；单灯协议、10 tick 防抖、渲染、复制器与数据包不变；
+HiOre 最低版本升到 26.74.100，仍是可选 UI 前置；本地构建，尚未发布）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -128,13 +143,11 @@ src/main/java/dev/mcoo/lights/
   client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
   client/RenderSettings.java       客户端渲染设置（L 键面板）：PAPI灯 / 探照灯 / 光束精度六档，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
-  ui/SearchlightUi.java            面板入口：HiOre 是否可用、交互箱尺寸识别（含大灯/激光灯 0.65×0.325 判定）+ 同格光束灯/激光灯灯罩校验（D72，排除普通灯 0.5×0.5 通用箱）、激光灯标题「激光灯控制」、反射打开屏幕
-  ui/PanelTheme.java               两个面板共用主题：OreTokens.DARK.derive() + ACCENT_LIP 淡黄 0xFFFFE08A（选中段下唇 / PRIMARY 按钮下唇）
-  ui/SearchlightPanelScreen.java   HiOre 控制面板（低层 widget：电源行 / 转向并排 / 俯仰分段按钮（大灯/激光灯 13 档 -90..+90 每 15°、其余 7 档 -45..+45 每 15°）/ 张角 4 档分段按钮 / 射程 10..200 滑条 / **亮度 10..150% 无极滑条** / 完成；**旧/小 320×180，大灯 480×180，26 号激光灯 480×156 且隐藏张角行**；26.12.19 起删掉张角/射程注释行）；张角/射程走 `/trigger airport.fov` + `airport.range`（先 fov 后 range），亮度走 `/trigger airport.beamlight`；两条通道各自 10 tick 防抖、都是全服共享
-  ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化；返回 boolean 给按键层决定是否放行
-  ui/ClientRenderPanelScreen.java  客户端渲染面板（320×250：标题行 汉堡 + 模组名；下一行 OreTabs「⚙ 设置/ⓘ 关于」；设置页 = 客户端渲染两个并排 OreToggle / 探照灯光束精度六档 / 完成；关于页 = 版本/简介/GPL-3.0/致谢/作者/Copyright，无完成按钮；FitPolicy.CONTAIN）
-  ui/PanelIcons.java               页签图标：IconRegistry 注册 8×8 `mcoo_lights:gear` / `mcoo_lights:info`（HiOre 内置没有齿轮/info）
-  ui/HiOreModSwitcher.java         跨模组切换注册：HiOreScreenRegistry 注册 `mcoo_lights:panel`（opener = L 面板），没装 HiOre 跳过
+  ui/SearchlightUi.java            面板入口：HiOre 是否可用（最低 26.74.100）、交互箱尺寸识别（含大灯/激光灯 0.65×0.325 判定）+ 同格光束灯/激光灯灯罩校验（D72，排除普通灯 0.5×0.5 通用箱）、标题（含「小/大光束灯」「激光灯」）、反射打开屏幕并传 parent
+  ui/SearchlightPanelScreen.java   Vue AOT 单灯面板宿主：`SearchlightPanel.vue` → Modern 512×288 + FitPolicy.NONE；页头标题来自 SearchlightUi；Host 回调发电源/转向/俯仰（`airport.ui`）、张角+射程（先 fov 后 range）、亮度（`airport.beamlight`）；张角/射程/亮度 10 tick 防抖、全服共享、本地乐观更新；三型号共用，激光灯把张角控件替换成固定平行光束提示
+  ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化（传当前 parent）；返回 boolean 给按键层决定是否放行
+  ui/ClientRenderPanelScreen.java  客户端渲染面板宿主：`ClientRenderPanel.vue` → Modern 512×288 + FitPolicy.NONE；页头（模组中心/完成）、渲染/关于两页、PAPI/光束灯开关与光束精度六档；设置写 RenderSettings；拥有 parent 返回链
+  ui/HiOreModSwitcher.java         注册 HiOreScreenRegistry（跨模组切换）与 HiOreModCatalog.registerLauncher（模组中心卡片打开 L 面板），available = SearchlightUi::available；没装 HiOre 跳过
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖（RenderSettings.papi 关时直接不介入）
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
   mixin/DisplayEntityRenderStateMixin.java  给展示实体渲染状态挂光束参数
@@ -148,6 +161,9 @@ src/main/java/dev/mcoo/lights/
   mixin/SearchlightPanelMixin.java          MultiPlayerGameMode.interact → 右键光束灯开面板（三尺寸 + 同格灯罩校验；潜行放行）
   mixin/SearchlightCopyMixin.java           MultiPlayerGameMode.attack → 「灯光参数复制器」潜行复制 / 普通左键粘贴；命中灯则取消攻击包，按住去抖
   mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick + BeamOcclusion.tick + SearchlightCopyTool.tick（不依赖 Fabric API 的 tick 钩子）
+src/main/vue/
+  ClientRenderPanel.vue           L 面板 SFC：Modern 512×288，渲染/关于两页 + 模组中心入口
+  SearchlightPanel.vue            单灯 SFC：Modern 512×288，灯体控制/光束参数两卡；三型号共用，激光隐藏张角控件
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json
@@ -156,17 +172,35 @@ src/main/resources/
 docs/PAPI-OVERRIDE.md              PAPI 识别与判定契约（与数据包对齐）
 docs/SEARCHLIGHT-BEAM.md           探照灯光束契约（识别字段 / 开关 / 方向 / 长度 / 管线）
 docs/SEARCHLIGHT-COPY.md           「灯光参数复制器」契约（工具 / 手势 / 六字段 / trigger 协议 / 剪贴板 / 限制）
-docs/SEARCHLIGHT-PANEL.md          探照灯 HiOre 控制面板契约（入口 / 动作 id / trigger 协议 / 行顺序 / 选中条颜色 / 复用）
-docs/CLIENT-SETTINGS-PANEL.md      L 键客户端渲染面板契约（按键 / 布局 / 开关+光束精度语义 / 持久化 / 复用）
-docs/LASER-BEAM.md                 26 号激光灯客户端光束契约（识别 quartz_block + 小灯孔 scale / 1 像素白色平行光束 / 面板隐藏张角 / 复用共享总线与复制器）
+docs/SEARCHLIGHT-PANEL.md          单灯 Vue AOT 面板契约（入口 / Vue 源 / 控件 / 动作 id / trigger 协议 / 复用）
+docs/CLIENT-SETTINGS-PANEL.md      L 键 Vue AOT 面板契约（按键 / 页面 / 开关+光束精度语义 / 持久化 / 模组中心入口）
+docs/LASER-BEAM.md                 26 号激光灯客户端光束契约（识别 quartz_block + 小灯孔 scale / 1 像素白色平行光束 / 面板固定平行光提示 / 复用共享总线与复制器）
+docs/HIORE-UI-CONTRACT.md          HiOre 2.0 Vue AOT 接入、固定场景、模组中心、AOT 限制与本项目已知坑
 ```
 
-**可选依赖 HiOre**（Java 25，LGPL-3.0）：`client/build.gradle` 用 `compileOnly` 引它（默认取客户端
-mods 目录的 `hiore-*.jar`，可用 `-Phiore_jar=<path>` 覆盖）；`fabric.mod.json` 用 `suggests` 声明
-（面板需要 **≥ 26.52.57**，用到 `OreBox` / `OreSurface` / `OreToggle`）。**没装 HiOre**：`SearchlightUi`
-跳过面板，右键走数据包原生交互；L 键面板也打不开，按键放行给原版（L 仍是「进度」），模组其余功能照常；
-**装了但版本 < 26.52.57**：客户端启动阶段直接抛 `IllegalStateException` 终止并提示更新
-（旧版没有 `OreBox`，静默跳过只会表现为"右键没反应"，见 `SearchlightUi.checkRequirementOrCrash`）。
-屏幕类只能**反射**实例化——本模组编译到 class 65，HiOre 是 class 69，直接 `new` 会在类加载
-阶段出问题；新加 UI 代码照此办理。**面板用低层 widget API**（`SceneModel` 公开构造器 + `OreBox` +
-`OreButton.style().width(...)`），不要用 `SceneBuilder` 的 `row()` 放动作按钮（宽度会塌成 0）。
+**可选 UI 前置 HiOre 2.0**（Java 25，LGPL-3.0-only）：`fabric.mod.json` 用
+`suggests.hiore = ">=26.74.100"` 声明；`client/build.gradle` 用 `compileOnly` 引
+`client/libs/hiore2.0-26.74.100+26.2.jar`（可用 `-Phiore_jar=<path>` 覆盖），构建期用
+`dev.hiore.vue` 插件把 `src/main/vue/*.vue` AOT 成
+`build/generated/sources/hioreVue/java/dev/mcoo/lights/ui/vue/*AotScene.java`。生成物和 HiOre 都不进发布 jar。
+
+**基础行为不变**：
+
+- **没装 HiOre**：`SearchlightUi` 跳过面板，右键走数据包原生交互；L 键面板打不开，按键放行给原版
+  （L 仍是「进度」），模组其余功能照常。
+- **装了但版本 < 26.74.100**：客户端启动时 `SearchlightUi.checkRequirementOrCrash()` 抛
+  `IllegalStateException` 终止并提示更新（HiOre 2.0 的 Vue AOT/模组中心 API 是面板必需）。
+- 屏幕类仍**只能反射实例化**（本模组编译到 class 65，HiOre 是 class 69）；UI 源码只在
+  `ui/vue/*AotScene` 的公开 `Host` 接口与 `ui/*Screen` 里调用 HiOre 公开 API。
+
+**Vue AOT 面板约定**：
+
+- 根节点 `<hub theme="modern">`；场景固定 512×288，Java 侧一律
+  `page.scene().withFit(FitPolicy.NONE, Space.NONE)`（与 MFS 简单面板一致；不随窗口放大）。
+- 页面标题、页签、卡片、按钮、开关、下拉框、滑条全部由 Vue SFC 渲染；Java 只做状态读取、
+  协议命令、`Host` 回调和 `page.sync(host().scene().tree())`。
+- 模组中心卡片名称/简介来自 `fabric.mod.json` 顶层 `name` / `description`；简介上限两行，
+  超长会省略。`HiOreModCatalog.registerLauncher` 必须注册，否则卡片点击无反应。
+- AOT 语法、CSS token、公开组件、已知编译器坑见 `docs/HIORE-UI-CONTRACT.md`。不要在 Vue 模板里
+  直接读 `props.x` 或恢复旧 `OreBox`/`OreTabs` 低层面板；`v-if` 只放在控件或根级节点上，
+  不要放在嵌套的 `div`/`surface` 上（否则生成的 Java 缺 `lastVis` 字段）。

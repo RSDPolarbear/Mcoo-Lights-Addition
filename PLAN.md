@@ -11,18 +11,20 @@
 
 ## 1. 当前状态
 
-- **日期**：2026-12-25
-- **版本**：`26.46.0`（唯一事实源 `VERSION`；**已发布 `v26.46.0`**）；客户端 **26.12.31**（**已发布 `v26.12.31`，纯客户端**）
-- **阶段**：数据包 **26.46.0** 已发布（26 号激光灯转轴盖改黑色 D80，简单替换）；此前 **26.38.0** 已发布（D73 大光束灯分层配色），**26.34.0**（D68）、**26.33.0**（D67）；客户端 **26.12.31** 已作为 issue #1 规则重构的纯客户端 Release 发布（数据包保持 26.46.0）
-- **下一轮**：可选面板实时刷新 / `/trigger` 服务端日志噪声 / 客户端模组多人验证；激光灯后续（墙装/多色/可调）待用户提需求
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送到 `origin/main`）；最新 Release **`v26.12.31`**（纯客户端，数据包不变）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**（数据包 26.38.0 + 客户端 26.12.27）、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**、**`v26.12.17`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
-- **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色 / 探照灯光束与面板，D40 起）+ `tools/gen_*.py` 生成器/自检；旧单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
+- **日期**：2026-12-30
+- **版本**：`26.46.0`（唯一事实源 `VERSION`；**已发布 `v26.46.0`**）；客户端 **26.12.32**（**本地构建，尚未发布**；最新已发布客户端仍为 `v26.12.31`）
+- **阶段**：数据包 **26.46.0** 已发布（26 号激光灯转轴盖改黑色 D80）；客户端 26.12.32 完成 HiOre 2.0 Vue AOT UI 重塑并接入模组中心（D81，本地证据齐备）；这轮不改数据包、协议或渲染
+- **下一轮**：等待用户指示是否发布客户端 26.12.32；发布时按既有流程补 DEPLOY/Release 资产并更新客户端 26.12.31 → 26.12.32。功能候选：面板实时刷新 / `/trigger` 服务端日志噪声 / 客户端模组多人验证；激光灯后续（墙装/多色/可调）待用户提需求
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 含本次本地提交；**尚未推送**）；最新 Release **`v26.12.31`**（纯客户端，数据包不变）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**（数据包 26.38.0 + 客户端 26.12.27）、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**、**`v26.12.17`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
+- **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色 / 光束灯面板 / HiOre 2.0 Vue AOT UI，D40 起；UI 契约 `client/docs/HIORE-UI-CONTRACT.md`）+ `tools/gen_*.py` 生成器/自检；旧单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
 
 ## 6. 路线图
 
 ### 已完成
+
+- [x] **HiOre 2.0 Vue AOT UI 重塑（客户端 26.12.32，D81，2026-12-30，本地构建未发布）**：L 键全局面板和单灯面板改为 `ClientRenderPanel.vue` / `SearchlightPanel.vue` → Vue 3 AOT + Modern 512×288 卡片界面；接入 `HiOreModCatalog.registerLauncher`，模组中心卡片可点击打开 L 面板；`fabric.mod.json` 中文简介两行完整；删除旧 `PanelIcons` / `PanelTheme` 与低层面板；HiOre 最低版本升到 26.74.100（仍可选，无 HiOre 启动/L 回退已验证）。Gradle + `hioreValidateVue` 通过；隔离 profile 实机验证 L/关于/模组中心/大、小、激光面板，开关与精度写盘，射程/亮度/旋转触发共享总线与实体标签。jar 130275 字节，SHA-1 `3851df2d1a690fa1cc957e98c72f9c337a5aefae`；证据 `docs/evidence/2026-12-30-hiore2-vue-ui.md`。
 
 - [x] **发布客户端 v26.12.31（纯客户端，2026-12-25）**：`v26.12.31` 只附 `mcoo-lights-client-26.12.31+mc26.2.jar`（106052 字节，SHA-1 `12150e6c`），Release id `496454723`；数据包保持 26.46.0 不变，未重新上传。已装入 PCL 主实例 `26.2-Fabric 0.19.3\mods`（删除 26.12.30、放入 26.12.31），下次启动生效。发布与复核见 `docs/evidence/2026-12-25-release-26.12.31.md`。
 
@@ -334,6 +336,7 @@
 | 2026-12-24 | `docs/evidence/2026-12-24-laser-lamp.md` | 26 号激光灯转轴盖改黑色（D80，26.46.0 + 客户端 26.12.30）：13 件独立移动头（黑色单底板/灰色混凝土 4px 宽灯弓/黑转轴盖/扁长灯箱/内嵌小石英灯孔）；简单替换，只做离线检查；26.39.0–26.45.0 中间外观废弃 |
 | 2026-12-24 | `docs/evidence/2026-12-24-searchlight-rule-refactor.md` | 客户端 26.12.31（issue #1）：`SearchlightModel` + `SearchlightCommands` 统一俯仰表/trigger 顺序；Gradle、自检 108 项、数据包动作对照、隔离 profile 启动 |
 | 2026-12-25 | `docs/evidence/2026-12-25-release-26.12.31.md` | 发布纯客户端 v26.12.31：仅客户端 26.12.31 附件（106052 字节，SHA-1 `12150e6c`），数据包 26.46.0 不变；Release id `496454723`；PCL 主实例换装并校验 |
+| 2026-12-30 | `docs/evidence/2026-12-30-hiore2-vue-ui.md` | 客户端 26.12.32（D81）：HiOre 2.0 Vue AOT + Modern 512×288 UI；模组中心 `registerLauncher` + 两行中文简介；L/关于/大灯/小灯/激光灯/无 HiOre 实机；AOT 坑与 jar 校验 |
 | 2026-12-10 | `docs/evidence/2026-12-10-client-render-panel.md` | 客户端 26.12.13 客户端渲染面板（D55）：L 键（KeyMapping + OptionsMixin + KeyboardHandlerMixin，避开「进度」同键）、HiOre 320×142 面板、两个并排开关、关 PAPI=服务端兜底/关探照灯=不画光束不算遮挡、`mcoo_lights_render.txt` 持久化；实机冻结法 PAPI A/B、光柱 A/B、改键/重启读回、右键面板保留 |
 | 2026-12-10 | `docs/evidence/2026-12-10-client-beam-segments-range.md` | 客户端 26.12.14 光束精度六档 + 射程默认 100/上限 200（D56）：`RenderSettings.segments` 与 `SearchlightCone`/`BeamOcclusion` 动态段数、L 面板 `OreSegmentedControl`、`BeamConfigStore` 默认/上限、`LAMP_RADIUS 208`；实机 16/32/128 切换、默认 100/拖到 200、200 格 ×128 段光柱、耗时日志 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-panel-segmented.md` | 客户端 26.12.15 单灯面板俯仰/张角改分段按钮（D57）：`OreSegmentedControl` + `tick()` 轮询、俯仰 trigger / 张角本机配置、射程仍无极滑条；实机面板截图、+15°→`airport_ptilt_p15`、60°→配置、恢复 -30°/45° |

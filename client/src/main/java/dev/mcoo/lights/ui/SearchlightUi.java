@@ -14,19 +14,19 @@ import net.minecraft.world.phys.AABB;
 /**
  * 探照灯面板入口：HiOre 是可选依赖，**没装**时退回"数据包原生交互"（不弹面板、不报错）。
  *
- * <p>但**装了旧版 HiOre**（低于面板要求）时不再静默跳过：客户端启动阶段直接抛错终止游戏，
- * 并给出"更新 HiOre"的明确提示。原因：旧版（如 26.46.57）没有 {@code OreBox}，面板类根本
- * 加载不了，静默跳过只会表现为"右键没反应"，排查成本很高。</p>
+ * <p>但**装了旧版 HiOre**（低于 2.0 面板要求）时不再静默跳过：客户端启动阶段直接抛错终止游戏，
+ * 并给出"更新 HiOre"的明确提示。新版面板依赖 HiOre 2.0 的 Vue AOT 与模组中心 API，旧版
+ * 根本加载不了；静默跳过只会表现为"右键没反应"，排查成本很高。</p>
  *
  * <p>HiOre 的 class 版本是 69（Java 25），本模组编译目标是 21，所以屏幕类只能反射实例化，
  * 避免没装 HiOre 的玩家在类加载阶段就炸。</p>
  */
 public final class SearchlightUi {
-    /** 面板用低层 OreBox/OreButton 拼"一行两个按钮"，需要 HiOre >= 26.52.57。 */
-    private static final int[] MIN_HIORE = {26, 52, 57};
+    /** Vue AOT 面板与模组中心入口需要 HiOre 2.0 >= 26.74.100。 */
+    private static final int[] MIN_HIORE = {26, 74, 100};
     /** 已装 HiOre 的版本号（未装 = null）。 */
     private static final String HIORE_VERSION = detectHioreVersion();
-    /** 面板可用（没装 HiOre，或版本够）。 */
+    /** 面板可用（装了 HiOre 且版本够）。 */
     private static final boolean HIORE = HIORE_VERSION != null && versionAtLeast(HIORE_VERSION, MIN_HIORE);
     /** 装了 HiOre 但版本太低 → 启动时直接崩。 */
     private static final boolean HIORE_TOO_OLD = HIORE_VERSION != null && !HIORE;
@@ -57,7 +57,7 @@ public final class SearchlightUi {
     /**
      * 客户端启动时调用：**装了 HiOre 但版本低于面板要求** → 抛异常终止游戏。
      *
-     * <p>26.46.57 及更旧的版本没有 {@code OreBox}，面板类无法加载；静默跳过会让玩家只看到
+     * <p>旧版没有 HiOre 2.0 的 Vue AOT/模组中心 API，面板类无法加载；静默跳过会让玩家只看到
      * "右键没反应"。这里硬失败，日志/崩溃报告里能直接看到要更新 HiOre。没装 HiOre 不触发
      * （面板是可选功能，数据包原生开关照常可用）。</p>
      */
@@ -179,19 +179,6 @@ public final class SearchlightUi {
         return false;
     }
 
-    /** 大光束灯（26.36.0 移动头模型，26.37.0 起俯仰 ±90° 每 15° 共 13 档）的底座箱是 0.65×0.325。 */
-    public static boolean isLargeBox(int boxEntityId) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft == null || minecraft.level == null) {
-            return false;
-        }
-        Entity entity = minecraft.level.getEntity(boxEntityId);
-        if (!(entity instanceof Interaction)) {
-            return false;
-        }
-        return size(entity.getBbWidth(), 0.65f) && size(entity.getBbHeight(), 0.325f);
-    }
-
     private static boolean size(float actual, float expected) {
         return Math.abs(actual - expected) < EPS;
     }
@@ -202,7 +189,8 @@ public final class SearchlightUi {
         }
         try {
             Class<?> type = Class.forName("dev.mcoo.lights.ui.SearchlightPanelScreen");
-            Object screen = type.getConstructor(int.class).newInstance(boxEntityId);
+            Screen parent = Minecraft.getInstance().gui.screen();
+            Object screen = type.getConstructor(Screen.class, int.class).newInstance(parent, boxEntityId);
             Minecraft.getInstance().setScreenAndShow((Screen) screen);
         } catch (Throwable throwable) {
             McooLightsClient.LOGGER.error("探照灯面板打开失败（HiOre）", throwable);
