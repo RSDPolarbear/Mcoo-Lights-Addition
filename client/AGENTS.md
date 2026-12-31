@@ -120,7 +120,7 @@ L 面板「光束灯」开关同时控制激光光束），
 **26.12.32 = HiOre 2.0 Vue AOT UI**（`ClientRenderPanel.vue` / `SearchlightPanel.vue` 编成 Modern 512×288 卡片界面；
 接入 `HiOreModCatalog.registerLauncher`，模组中心卡片可以点击打开 L 面板，`fabric.mod.json` 中文简介控制在两行内；
 `PanelIcons` / `PanelTheme` 与旧低层 widget 面板删除；单灯协议、10 tick 防抖、渲染、复制器与数据包不变；
-HiOre 最低版本升到 26.74.100，仍是可选 UI 前置；本地构建，尚未发布）。
+HiOre 最低版本升到 26.74.100，仍是可选 UI 前置；当时本地构建，后随 27.1.4 发布）。
 **27.1.1 = UI 视觉重塑**（L / 单灯面板改为深海军蓝 + 信号绿的 SOFT 派生主题 `LightsPanelTheme`，左右侧栏 +
 主区卡片布局，启用 HiOre HD 字体并在关闭/移除时恢复；两面板接入模组中心返回后的 AOT 条件组重入修复，
 L 面板保留当前页签，单灯面板固定页标题「灯具控制」+ 灯型副标题；控制/协议/10 tick 防抖/渲染/复制器与数据包不变）。

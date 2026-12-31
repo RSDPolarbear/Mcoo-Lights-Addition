@@ -50,7 +50,7 @@
 - **资源包冻结（D32，26.22.0）**：从 26.22.0 起资源包停止更新；`build.py` 只出数据包、Release 只附数据包，资源包留作旧存档 26.8.0 前旧灯兼容。
 - **客户端模组（D40，当前 27.1.4，已发布 `v27.1.4`）**：`client/` 是纯客户端 Fabric 26.2 / Java 25 子项目，mod id `mcoo_lights`，版本独立于数据包（`client/VERSION`）。核心功能不依赖 Fabric API；UI 用可选 HiOre 2.0（`suggests >=26.74.100`，HiOre class 69 → 屏幕类反射实例化），没装 HiOre 时启动、渲染、L 回退均已实测（旧 HiOre 启动硬失败）。当前能力：PAPI 每帧逐玩家着色、光束灯/激光灯客户端光束与遮挡、L 面板、单灯面板、模组中心卡片、灯光参数复制器、HiOre 2.0 Vue AOT + 深海军蓝 / 淡黄色 UI + 俯仰步进器；模组 logo 为用户提供的 SVG（PCL/Fabric `icon` 与 HiOre 菜单纹理）。**PAPI 多人各自颜色仍待实测**。构建前置于 `client/libs`（HiOre 2.0 jar + Vue AOT 插件本地 Maven，Node.js 24+，均不进发布 jar）。许可 GPL-3.0-only；契约 `client/AGENTS.md`、`client/docs/HIORE-UI-CONTRACT.md`。
 - **L 键全局面板（当前 27.1.4；历史 D55/D56/D59）**：原版 `KeyMapping` 默认 **L**（分类 `Mcoo Lights`，`OptionsMixin` 进按键列表，**不依赖 Fabric API**）；`KeyboardHandlerMixin` 在 `keyPress` HEAD 优先打开面板（与「进度」同键时面板优先；HiOre 不可用或打开失败则放行给原版）。界面为 `ClientRenderPanel.vue` 深海军蓝底板 / 淡黄色强调 SOFT 派生 512×288：侧栏「设置 → 渲染 / 关于 / 模组中心」，主区页头「完成」；渲染页两个开关（PAPI 灯头 / 光束灯·激光灯，关 = 未装模组效果）+ 光束精度六档（16/24/32/48/64/128，默认 32）；关于页含版本/GPL-3.0/HiOre 致谢。设置写 `config/mcoo_lights_render.txt`，只影响本机。契约 `client/docs/CLIENT-SETTINGS-PANEL.md`、`client/docs/HIORE-UI-CONTRACT.md`。
-- **仓库**：`main` 本地已提交本次改动、工作区干净（尚未推送）；最新 Release **`v26.12.31`**（纯客户端 26.12.31，数据包仍 26.46.0）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**（数据包 26.27.0 + 客户端 26.12.16）与 **`v26.12.17`**（纯客户端）均有 GitHub Release。发布页 https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.38.0 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
+- **仓库**：`main` 已推送、工作区干净；最新 Release **`v27.1.4`**（纯客户端 27.1.4，数据包仍 26.46.0，id `505746221`）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v27.1.4`**、**`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**（数据包 26.27.0 + 客户端 26.12.16）与 **`v26.12.17`**（纯客户端）均有 GitHub Release。发布页 https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.4 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
 - **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前未运行（25566/25575 未监听）**，需要时按 §5 启动服务器，再用 `E:\Harness\_launch\launch-lights-test.bat` 开客户端。数据包已同步到 **26.46.0**（158 文件；本轮 1500 区域 UI 测试灯/平台/forceload 已清理，`BeamTest` 回到出生点）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**EMP 测试**：原来的 470–540 测试光束灯已被清场；玩家 `RSDPolarbear` 已加 `airport_cleaner` 标签；主客户端 mods 已替换为 **27.1.4** jar（`[墨客小筑]mcoo-lights-client-27.1.4+mc26.2.jar`，163131 字节，SHA-1 `7aab215c`），旧 jar 已删除；隔离 UI 测试 profile `E:\Harness\_test_lights` 也已装 27.1.4（临时 MFS 抽屉测试依赖/配置已清理），测试服已停止。
 - **下一步**：**UI 阶段收尾，数据包 26.46.0（`v26.46.0`）与客户端 27.1.4（`v27.1.4`）均已发布并推送**；PCL 主实例已换装 27.1.4。阶段结束，等待用户新需求或缺陷反馈。后续可选：① 面板打开期间实时刷新（§2 任务 1）；② `/trigger` 服务端日志噪声（§2 任务 2）；③ 客户端模组多人验证；④ 总线值手动清空入口；⑤ 激光灯后续（墙面/多色等）待用户提需求。
 
@@ -127,7 +127,7 @@
 - 产物 `mcoo-lights-client-27.1.1+mc26.2.jar`（140676 字节，SHA-1 `f672027b76a1ee26aaebec8062912ca45105d524`）；
   数据包 26.46.0 未动。
 
-### 上一轮（2026-12-30）：HiOre 2.0 Vue AOT UI（客户端 26.12.32，D81，本地构建）
+### 上一轮（2026-12-30）：HiOre 2.0 Vue AOT UI（客户端 26.12.32，D81，后随 27.1.4 发布）
 
 - 新增 `client/src/main/vue/ClientRenderPanel.vue` / `SearchlightPanel.vue`，经 HiOre 2.0
   `dev.hiore.vue` AOT 生成 Java 场景；`ClientRenderPanelScreen` / `SearchlightPanelScreen`
@@ -141,7 +141,7 @@
   放行给原版进度。构建 `hioreValidateVue OK (2 files)` + Gradle 通过。
 - 产物 130275 字节，SHA-1 `3851df2d1a690fa1cc957e98c72f9c337a5aefae`；jar 内无 HiOre/.vue/.cjs；
   已装 PCL 主实例。证据 `docs/evidence/2026-12-30-hiore2-vue-ui.md`，
-  UI 契约 `client/docs/HIORE-UI-CONTRACT.md`。数据包保持 26.46.0，未推送/未发布。
+  UI 契约 `client/docs/HIORE-UI-CONTRACT.md`。数据包保持 26.46.0；客户端 26.12.32 随后已随 `v27.1.4` 发布。
 
 ### 上一轮（2026-12-25）：发布客户端 v26.12.31 + PCL 换装
 

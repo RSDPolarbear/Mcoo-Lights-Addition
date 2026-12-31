@@ -164,10 +164,10 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**数据包**（�
 
 版本号格式 `YY.F.B`：`YY` 年份后两位，`F` 功能更新累计，`B` 修复累计（跨年归零）。
 
-到 [Releases](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases) 下载对应版本；当前数据包发布 **[v26.46.0](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.0)**，最近已发布客户端 26.12.31 在 [v26.12.31](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.12.31)（数据包不变）；仓库里的客户端开发版是 26.12.32（未发布）：
+到 [Releases](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases) 下载对应版本；当前数据包发布 **[v26.46.0](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.0)**，最近已发布客户端 27.1.4 在 [v27.1.4](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.4)（数据包不变）：
 
 - `Mcoo-Lights-addition-<版本>-datapack.zip` —— 数据包（服务端，**必需**）
-- `mcoo-lights-client-<版本>+mc26.2.jar` —— 客户端模组（**可选**，纯客户端，服务端不用装；26.12.31 附件在 v26.12.31 发布页，26.12.32 为本地构建）
+- `mcoo-lights-client-<版本>+mc26.2.jar` —— 客户端模组（**可选**，纯客户端，服务端不用装；27.1.4 附件在 v27.1.4 发布页）
 - 资源包自 26.22.0 后冻结：只有 26.22.0 一份，供旧存档兼容，新版本不再附带
 
 许可证与致谢见仓库根目录；客户端模组为 **GPL-3.0-only**（见 `client/LICENSE`）。
