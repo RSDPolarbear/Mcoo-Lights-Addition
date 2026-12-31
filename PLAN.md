@@ -12,10 +12,10 @@
 ## 1. 当前状态
 
 - **日期**：2027-01-01
-- **版本**：`26.46.0`（唯一事实源 `VERSION`；**已发布 `v26.46.0`**）；客户端 **27.1.4**（**本地构建，尚未发布**；最新已发布客户端仍为 `v26.12.31`）
-- **阶段**：数据包 **26.46.0** 已发布（26 号激光灯转轴盖改黑色 D80）；客户端 27.1.4 替换模组 logo 与 HiOre 切换菜单图标（D85，本地证据齐备）；这轮不改数据包、协议或渲染
-- **下一轮**：等待用户指示是否继续调整 UI 或发布客户端 27.1.4；发布时按既有流程补 DEPLOY/Release 资产。主 PCL 实例已替换为 27.1.4（旧 jar 已删除，文件哈希与构建产物一致）。功能候选：面板实时刷新 / `/trigger` 服务端日志噪声 / 客户端模组多人验证；激光灯后续（墙装/多色/可调）待用户提需求
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 含本次本地提交；**尚未推送**）；最新 Release **`v26.12.31`**（纯客户端，数据包不变）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**（数据包 26.38.0 + 客户端 26.12.27）、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**、**`v26.12.17`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
+- **版本**：`26.46.0`（唯一事实源 `VERSION`；**已发布 `v26.46.0`**）；客户端 **27.1.4**（**已发布 `v27.1.4`**；纯客户端 Release）
+- **阶段**：**UI 视觉重塑阶段收尾**。数据包 **26.46.0** 已发布（26 号激光灯转轴盖改黑色 D80）；客户端 27.1.4 完成侧栏卡片布局、淡黄主题、俯仰步进器/居中数值与防抖、重挂载修复、新模组 logo 与 HiOre 切换菜单图标，并已发布 `v27.1.4`；数据包、协议、渲染与复制器未动
+- **下一轮**：阶段结束，等待新需求或缺陷反馈。主 PCL 实例已替换为 27.1.4（旧 jar 已删除，文件哈希与构建产物一致）。后续可选：面板实时刷新 / `/trigger` 服务端日志噪声 / 客户端模组多人验证 / 总线值手动清空入口；激光灯后续（墙装/多色/可调）待用户提需求
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送）；最新 Release **`v27.1.4`**（纯客户端，数据包不变）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v27.1.4`**、**`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**（数据包 26.38.0 + 客户端 26.12.27）、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**、**`v26.12.17`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色 / 光束灯面板 / HiOre 2.0 Vue AOT UI，D40 起；UI 契约 `client/docs/HIORE-UI-CONTRACT.md`）+ `tools/gen_*.py` 生成器/自检；旧单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
@@ -24,7 +24,7 @@
 
 ### 已完成
 
-- [x] **模组 logo 与 HiOre 菜单图标（客户端 27.1.4，D85，2027-01-01，本地构建未发布）**：用户提供 `05 Mcoo Lights Client.svg`；保留源 SVG，生成 128×128 RGBA PNG；`fabric.mod.json` 设置标准 `icon`，HiOre 切换菜单 `Entry` 改用 `textureIconId=mcoo_lights:textures/gui/icon.png`（替代 `OreIcons.MENU` 三条杠）。Gradle 构建通过；隔离 profile 临时加载 MFS 依赖，打开 HiOre 抽屉实机确认 Mcoo Lights 前显示新 logo；临时依赖/配置清理；jar 163131 字节，SHA-1 `7aab215cd06f081837b944a1edc3e796b4ed6dcd`；证据 `docs/evidence/2027-01-01-lights-logo.md`。
+- [x] **模组 logo 与 HiOre 菜单图标（客户端 27.1.4，D85，已发布 `v27.1.4`）**：用户提供 `05 Mcoo Lights Client.svg`；保留源 SVG，生成 128×128 RGBA PNG；`fabric.mod.json` 设置标准 `icon`，HiOre 切换菜单 `Entry` 改用 `textureIconId=mcoo_lights:textures/gui/icon.png`（替代 `OreIcons.MENU` 三条杠）。Gradle 构建通过；隔离 profile 临时加载 MFS 依赖，打开 HiOre 抽屉实机确认 Mcoo Lights 前显示新 logo；临时依赖/配置清理；jar 163131 字节，SHA-1 `7aab215cd06f081837b944a1edc3e796b4ed6dcd`；证据 `docs/evidence/2027-01-01-lights-logo.md`、`docs/evidence/2027-01-01-release-27.1.4.md`。
 - [x] **淡黄色主题 + 俯仰数值居中（客户端 27.1.3，D84，2027-01-01，本地构建未发布）**：`LightsPanelTheme` 背景/卡片色不变，强调色/选中态/开关/滑条/主按钮改淡黄；俯仰数值改 Java slot `OreLabel(TextAlign.CENTER)` 居中并随 `setPitch` 刷新（按钮动态 setText 不重绘的临时方案已撤回）。Gradle + `hioreValidateVue OK (2 files)`；实机 L 渲染页淡黄主题、单灯 +30° 居中、点击 `+` 到 +45° 并仅发 `airport.ui=26`、服务端 `airport_ptilt_p45`；测试场清理；jar 142659 字节，SHA-1 `9ebfe53c021c413c30cb3ff5391c89e8964f8ba5`；证据 `docs/evidence/2027-01-01-yellow-theme-centered-pitch.md`。
 
 - [x] **单灯俯仰步进器 + 防抖（客户端 27.1.2，D83，2027-01-01，本地构建未发布）**：HiOre 13 档 dropdown 高 236 设计像素且无滚动，被 512×288 画布裁掉 `+75°`/`+90°`；改为 `− / 当前角度 / +` 步进器，Host `stepPitch`/`pitchLabel` 按型号 7/13 档夹取；俯仰命令 10 tick 防抖、关闭 flush、同档位不重发。Gradle + `hioreValidateVue OK (2 files)`；实机大灯快速连点至 `-90°`/`+90°` 各只发最终 `airport.ui=17`/`29`，小灯至 `+45°` 发 `16`，关闭 flush 发 `28`，无刷命令踢出；测试场清理；jar 141662 字节，SHA-1 `721ad039e40bffe243f1fe935a038e0ee7d4e96d`；证据 `docs/evidence/2027-01-01-pitch-stepper.md`。

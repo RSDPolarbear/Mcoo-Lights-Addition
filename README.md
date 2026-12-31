@@ -8,7 +8,7 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**数据包**（�
 - 不需要装 mod，服务器和客户端都不用。
 - 灯是展示实体，不是方块：不能挖、没有碰撞、不提供真实照明。
 - **回收统一用「潜行 + 右键」**（26.25.0 起），普通右键不会回收，避免手滑把灯收走。
-- 当前版本：数据包 **26.46.0**（已发布 [v26.46.0](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.0)，共 25 种灯）；可选客户端模组开发版 **26.12.32**（HiOre 2.0 Vue AOT 新 UI，尚未发布；最近已发布客户端为 [v26.12.31](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.12.31)）。
+- 当前版本：数据包 **26.46.0**（已发布 [v26.46.0](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.0)，共 25 种灯）；可选客户端模组 **27.1.4**（已发布 [v27.1.4](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.4)，深海军蓝 / 淡黄色现代 UI、新 logo 与俯仰步进器）。
 
 ---
 
