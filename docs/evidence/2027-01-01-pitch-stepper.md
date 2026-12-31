@@ -63,3 +63,5 @@
   - 安装后 SHA-1 `721ad039e40bffe243f1fe935a038e0ee7d4e96d` 与构建产物一致；
   - 隔离 `_test_lights` profile 同为 27.1.2。
 - 数据包保持 26.46.0 不变；本次未推送、未打 tag、未发 Release。
+- 后续：27.1.3 进一步将主题强调色改淡黄、俯仰数值改 Java slot 居中（见
+  `docs/evidence/2027-01-01-yellow-theme-centered-pitch.md`），主 PCL 已换装 27.1.3。

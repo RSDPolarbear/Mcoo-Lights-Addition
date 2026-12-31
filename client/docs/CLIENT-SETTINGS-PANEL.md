@@ -4,7 +4,7 @@
 > 模组中心接入与版本门控。它与右键单灯面板（`SEARCHLIGHT-PANEL.md`）是两个独立入口：
 > 右键面板管点中的那一盏灯，本面板管**本机全局渲染设置**。
 > 当前 UI 从 **26.12.32** 起由 `src/main/vue/ClientRenderPanel.vue` 经 HiOre 2.0 Vue AOT
-> 生成；**27.1.1** 起改为深海军蓝 / 信号绿 SOFT 派生主题、左侧栏 + 主区卡片布局与 HD 字体。
+> 生成；**27.1.1** 起改为侧栏 + 主区卡片布局与 HD 字体，**27.1.3** 起为深海军蓝底板 / 淡黄色强调主题。
 > 旧 320×250 / 低层 `OreTabs` 页面和旧 `PanelIcons`/`PanelTheme` 已删除。通用接入规则见
 > `HIORE-UI-CONTRACT.md`。
 > 「光束灯 / 激光灯」开关是共用光束渲染器的总开关，同时隐藏 26 号激光灯平行光束。
@@ -43,7 +43,7 @@
 `LightsPanelTheme.THEME`（SOFT 派生），`FitPolicy.NONE` + `Space.NONE`：
 
 ```text
-┌ Mcoo / LIGHTS CLIENT / v27.1.2 ┐  渲染                    [完成]
+┌ Mcoo / LIGHTS CLIENT / v27.1.3 ┐  渲染                    [完成]
 │ 设置                             │  管理客户端灯光显示与光束精度。
 │ [渲染]  ← 当前                   │ ┌ 客户端渲染 ──┐ ┌ 光束精度 ─────┐
 │  关于                            │ │ PAPI 灯头  ● │ │ 遮挡与分段 [32▾] │
@@ -92,7 +92,7 @@
 | 含义 | 段数越高，墙边/建筑边缘的截断越细；代价是每盏灯每 4 tick 的 `ClientLevel.clip` 射线数和锥面三角形数线性增加 |
 | 实现 | `RenderSettings.segments()`；`SearchlightCone.radials()` / `emitCone` 与 `BeamOcclusion.cast` 都读它；`setSegments()` 会 `BeamOcclusion.reset()`，下一轮按新段数重算 |
 | UI 写入 | Vue `dropdown` 的 `@select` 调 Java Host，立即 `RenderSettings.setSegments`；不再靠 tick 轮询 `OreSegmentedControl` |
-| 选中样式 | 定制 SOFT 主题的亮绿主色（`#5DFC7A`）+ 深绿 `secondary` 导航选中背景；旧 `PanelTheme` 的淡黄 `ACCENT_LIP` 已删除 |
+| 选中样式 | 定制 SOFT 主题的淡黄主色（`#FFE08A`）+ 暖暗金 `secondary` 导航选中背景（`#3B321B`）；旧 `PanelTheme` 的淡黄 `ACCENT_LIP` 已删除 |
 | 默认 | 32（约 11.25°/段；45° 锥、200 格射程时远端弦长约 16 格） |
 
 实现门控点：
@@ -145,7 +145,7 @@
 
 ## 6. 验证
 
-当前版本（27.1.2，HiOre 2.0 `26.74.100+26.2`，隔离 profile）：
+当前版本（27.1.3，HiOre 2.0 `26.74.100+26.2`，隔离 profile）：
 
 - 构建：`hioreValidateVue OK (2 files)` + `gradle build` 通过；
 - L 键打开：深海军蓝侧栏 + 主区卡片、渲染/关于两页、PAPI 与光束灯开关、光束精度 32→64、设置文件写入；

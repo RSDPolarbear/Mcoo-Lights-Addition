@@ -4,8 +4,8 @@
 > 对外名是**光束灯**（26.31.0 / D64）；代码、标签与文件名里的 `Searchlight` / `search`
 > 是内部类型名，不随显示名改。
 > 当前 UI 从 **26.12.32** 起是 `src/main/vue/SearchlightPanel.vue` 经 HiOre 2.0 Vue AOT
-> 生成的 512×288 卡片面板；**27.1.1** 起改为深海军蓝 / 信号绿 SOFT 派生主题、侧栏 + 双卡布局
-> 与 HD 字体，**27.1.2** 起俯仰改为步进器 + 10 tick 防抖。旧 320×180 / 480×156 低层 `OreBox` 面板已删除。通用接入规则见
+> 生成的 512×288 卡片面板；**27.1.1** 起改为侧栏 + 双卡布局与 HD 字体，**27.1.3** 起为深海军蓝底板 /
+> 淡黄色强调主题，**27.1.2** 起俯仰改为步进器 + 10 tick 防抖。旧 320×180 / 480×156 低层 `OreBox` 面板已删除。通用接入规则见
 > `HIORE-UI-CONTRACT.md`。
 
 ## 1. 依赖与版本门控
@@ -63,7 +63,9 @@
   俯仰列表/选中项、张角列表/选中项、是否有张角、初始射程/亮度（均为 `Float`）、
   模组版本字符串 `modVersion`（侧栏品牌行使用）。
 - 俯仰步进器走 Host 的 `stepPitch(index, direction)` / `pitchLabel(index)`：按 `SearchlightModel`
-  的 7/13 档夹取，Vue 只显示当前档位文本；两侧按钮 id 为 `lamp-pitch-down` / `lamp-pitch-up`。
+  的 7/13 档夹取；两侧按钮 id 为 `lamp-pitch-down` / `lamp-pitch-up`。中间的 `pitch-value` 是
+  Java slot：`SearchlightPanelScreen` 放入 `OreLabel(..., TextAlign.CENTER)`，在 `setPitch` 改变档位时
+  `setText` 刷新（`OreButton.setText` 不标脏，不能用来做动态数值）；Vue fallback label 仅作无宿主兜底。
   `setPitch` 同档位直接忽略，连续改动走 10 tick 防抖，关闭时 `flush()` 立即发出最终档位。
 - `init()` 后与每个 `tick()` 调用 `page.sync(host().scene().tree())`。
 - 从模组中心返回重挂载时，`init()` 通过侧栏按钮切换两次内部 `refreshPulse` 条件并再次
@@ -84,7 +86,7 @@
 | 完成 / Esc | 关闭面板并 flush 未发送的值 |
 
 **为什么不用旧低层布局**：26.12.32 起页面是网页式 Vue 组件；27.1.1 起由
-`LightsPanelTheme`（SOFT 派生）统一渲染深海军蓝表面、亮绿开关/滑条、深绿次要按钮与 HD 字体。
+`LightsPanelTheme`（SOFT 派生）统一渲染深海军蓝底板、淡黄开关/滑条与主按钮、暖暗金次要按钮与 HD 字体。
 旧的 `SceneModel` + `OreBox`/`OreSegmentedControl` 布局和旧 `PanelTheme` 已删除，不要再恢复。
 
 ## 4. 共享值协议（D61 / D63）

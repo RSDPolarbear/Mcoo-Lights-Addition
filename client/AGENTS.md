@@ -83,7 +83,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `27.1.2+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `27.1.3+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -127,6 +127,9 @@ L 面板保留当前页签，单灯面板固定页标题「灯具控制」+ 灯�
 **27.1.2 = 单灯俯仰步进器 + 防抖**（短下拉在固定 512×288 画布会截断 13 档末尾，单灯俯仰改为 `− / 当前角度 / +`
 步进器；Host 新增 `stepPitch` / `pitchLabel`，按型号 7/13 档夹取；俯仰命令加入 10 tick 防抖并在关闭时 flush，
 连续快速点击只发送最终角度）。
+**27.1.3 = 淡黄色主题与俯仰数值居中**（`LightsPanelTheme` 背景 / 卡片深海军蓝保持不变，强调色、选中态、
+开关、滑条、焦点与主按钮改淡黄色；单灯俯仰数值改为 Java slot 的 `OreLabel`（`TextAlign.CENTER`）居中显示，
+`setPitch` 时刷新；`OreButton.setText` 不标脏的问题已实证并避开）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -150,7 +153,7 @@ src/main/java/dev/mcoo/lights/
   client/RenderSettings.java       客户端渲染设置（L 键面板）：PAPI灯 / 探照灯 / 光束精度六档，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
   ui/SearchlightUi.java            面板入口：HiOre 是否可用（最低 26.74.100）、交互箱尺寸识别（含大灯/激光灯 0.65×0.325 判定）+ 同格光束灯/激光灯灯罩校验（D72，排除普通灯 0.5×0.5 通用箱）、标题（含「小/大光束灯」「激光灯」）、反射打开屏幕并传 parent
-  ui/LightsPanelTheme.java         两面板共用的深海军蓝 / 信号绿主题：从 OreTokens.SOFT 派生，覆盖表面、文字、强调色、按钮、开关、滑条与紧凑字号度量（27.1.1）
+  ui/LightsPanelTheme.java         两面板共用的深海军蓝 / 淡黄色主题：从 OreTokens.SOFT 派生，背景与卡片色不变，覆盖强调色、选中态、按钮、开关、滑条、焦点环与紧凑字号度量（27.1.3）
   ui/SearchlightPanelScreen.java   Vue AOT 单灯面板宿主：`SearchlightPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；页标题固定「灯具控制」、副标题显示灯型；Host 回调发电源/转向/俯仰（`airport.ui`）、张角+射程（先 fov 后 range）、亮度（`airport.beamlight`）；俯仰由 `stepPitch`/`pitchLabel` 按型号 7/13 档步进并 10 tick 防抖；张角/射程/亮度 10 tick 防抖、全服共享、本地乐观更新；三型号共用，激光灯把张角控件替换成固定平行光束提示
   ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化（传当前 parent）；返回 boolean 给按键层决定是否放行
   ui/ClientRenderPanelScreen.java  客户端渲染面板宿主：`ClientRenderPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；侧栏与主区、渲染/关于两页、PAPI/光束灯开关与光束精度六档；设置写 RenderSettings；拥有 parent 返回链
@@ -202,7 +205,7 @@ docs/HIORE-UI-CONTRACT.md          HiOre 2.0 Vue AOT 接入、固定场景、模
 
 **Vue AOT 面板约定**：
 
-- 根节点 `<hub theme="soft">`，Java 侧用 `LightsPanelTheme.THEME`（`OreTokens.SOFT` 派生深海军蓝 / 信号绿）；
+- 根节点 `<hub theme="soft">`，Java 侧用 `LightsPanelTheme.THEME`（`OreTokens.SOFT` 派生深海军蓝 / 淡黄色）；
   场景固定 512×288，`page.scene().withFit(FitPolicy.NONE, Space.NONE)`（不随窗口放大）。
 - 页面标题、页签、卡片、按钮、开关、下拉框、滑条全部由 Vue SFC 渲染；Java 只做状态读取、
   协议命令、`Host` 回调和 `page.sync(host().scene().tree())`。

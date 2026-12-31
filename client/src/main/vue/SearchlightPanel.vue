@@ -141,7 +141,11 @@ function keepPanel() {
               <div direction="row" class="row">
                 <label class="grow">俯仰</label>
                 <button id="lamp-pitch-down" variant="secondary" class="step" @click="pitchDown">−</button>
-                <label class="pitch-value">{{ pitchText }}</label>
+                <div direction="row" class="pitch-value-slot" align="center">
+                  <slot name="pitch-value">
+                    <label class="pitch-value">{{ pitchText }}</label>
+                  </slot>
+                </div>
                 <button id="lamp-pitch-up" variant="secondary" class="step" @click="pitchUp">+</button>
               </div>
               <div direction="column" class="rotate-block" gap="xs">
@@ -274,9 +278,13 @@ function keepPanel() {
   height: var(--size-control-md);
   flex-shrink: 0;
 }
-.pitch-value {
+.pitch-value-slot {
   width: var(--size-ok);
   flex-shrink: 0;
+  justify-content: center;
+}
+.pitch-value {
+  width: var(--size-ok);
 }
 .rotate-block {
   gap: var(--space-xs);

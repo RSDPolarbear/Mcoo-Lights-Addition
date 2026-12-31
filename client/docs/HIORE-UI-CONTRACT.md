@@ -1,4 +1,4 @@
-# HiOre 2.0 Vue AOT UI 契约（客户端，26.12.32 起；27.1.1 视觉重塑；27.1.2 俯仰步进器）
+# HiOre 2.0 Vue AOT UI 契约（客户端，26.12.32 起；27.1.1 侧栏重塑；27.1.2 俯仰步进器；27.1.3 淡黄主题）
 
 本文是 MLA 客户端 UI 的当前事实源。旧版 `PanelTheme` / `PanelIcons` 与低层
 `SceneModel` + `OreBox` 面板已在 26.12.32 删除；不要再恢复。
@@ -45,7 +45,7 @@ build/generated/sources/hioreVue/java/dev/mcoo/lights/ui/vue/
 src/main/java/dev/mcoo/lights/ui/
         ClientRenderPanelScreen.java   extends HiOreScreen
         SearchlightPanelScreen.java    extends HiOreScreen
-        LightsPanelTheme.java          深海军蓝 / 信号绿 SOFT 派生主题
+        LightsPanelTheme.java          深海军蓝底板 / 淡黄色强调 SOFT 派生主题
         ClientRenderPanelUi.java       (反射入口)
         SearchlightUi.java             (反射入口 + 版本门控)
         HiOreModSwitcher.java          (跨模组切换 + 模组中心注册)
@@ -65,7 +65,9 @@ Java 只负责：
 - 根节点为 `<hub theme="soft">`（`hub` 产出 `SizeToken.HUB_WIDTH × HUB_HEIGHT`
   = 512×288）；模板只能有一个根节点。Java 侧同时传入 `LightsPanelTheme.THEME`：
   它从 `OreTokens.SOFT` 派生，使用深海军蓝表面（`#11151D` / `#171C26` / `#1C222E`）、
-  亮绿强调色（`#5DFC7A`）、深绿次要按钮和浅色文字。
+  淡黄色强调色（`#FFE08A`）、暖暗金选中态（`#3B321B`）和浅色文字；27.1.3 起底板 / 卡片色保持
+  深海军蓝不变，只替换强调色、开关、滑条、焦点与选中态。俯仰数值改由 Java slot 的 `OreLabel`
+  （`TextAlign.CENTER`）显示，详见 §4.2 与 §7。
 - Java 侧统一：
 
 ```java
@@ -107,7 +109,8 @@ super(title, parent, page.scene().withFit(FitPolicy.NONE, Space.NONE),
   侧栏底部「模组中心」，主区页头右侧「完成」，与 L 面板相同。
 - 左卡「灯体控制」：电源开关、俯仰步进器（`−` / 当前角度 / `+`；旧/小 7 档、大灯/激光灯 13 档）、
   左转/右转 22.5°。俯仰按 `SearchlightModel` 的档位表夹取，Host 提供 `stepPitch` / `pitchLabel`；
-  俯仰命令 10 tick 防抖，关闭时 flush。电源/转向仍立即发 `airport.ui` 动作 1/2/3。
+  俯仰命令 10 tick 防抖，关闭时 flush；数值显示由模板 `slot name="pitch-value"` 的 Java 居中
+  `OreLabel` 提供，`setPitch` 刷新。电源/转向仍立即发 `airport.ui` 动作 1/2/3。
 - 右卡「光束参数」：
   - 光束灯有张角下拉（15/30/45/60°）；
   - 激光灯没有张角下拉，显示「固定细平行光束，无张角。」；
@@ -194,6 +197,11 @@ HiOreModCatalog.registerLauncher(McooLightsClient.MOD_ID,
     夹取，不能把长档位表塞回普通 dropdown。步进器连续点击需 10 tick 防抖，避免短时间发送多条
     `/trigger airport.ui` 被服务器判为刷命令；Vue AOT 脚本不支持嵌套调用、一元负号和动态数组下标，
     步进计算与角度文案放 Java Host。
+13. 居中动态数值不要用 `OreButton`：`OreButton.setText` 不调用 `markDirty`，实测服务端已改到 +30°
+    而按钮仍停在 0°。使用 `<slot name="pitch-value">` + Java `OreLabel(..., TextAlign.CENTER)`，
+    在 `setPitch` 调 `setText` 才会重新排版；槽位宽 `var(--size-ok)`=60 设计像素。
+14. 主题只换强调色时保持 `SURFACE_BASE` / `SURFACE_CARD` / `SURFACE_RAISED_*` 不变；改
+    `SECONDARY_*` 为对应暖暗金色以保持选中态协调，亮黄主按钮用深色 `TEXT_ON_ACCENT`。
 
 ## 8. 验证清单
 

@@ -5,8 +5,14 @@ import dev.hiore.adapter262.HiOreScreen;
 import dev.hiore.adapter262.OreFonts;
 import dev.hiore.api.FitPolicy;
 import dev.hiore.components.KeyCodes;
+import dev.hiore.components.LabelOverflow;
+import dev.hiore.components.LiteralText;
+import dev.hiore.components.OreLabel;
 import dev.hiore.components.OreWidget;
+import dev.hiore.components.TextAlign;
 import dev.hiore.theme.Space;
+import dev.hiore.theme.SizeToken;
+import dev.hiore.theme.TypeRole;
 import dev.mcoo.lights.McooLightsClient;
 import dev.mcoo.lights.client.BeamConfigStore;
 import dev.mcoo.lights.client.SearchlightCone;
@@ -137,6 +143,7 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         private final BlockPos lampPos;
         private final SearchlightModel model;
         private final SearchlightPanelAotScene page;
+        private OreLabel pitchReadout;
         private Runnable closeAction = () -> Minecraft.getInstance().setScreenAndShow(null);
 
         private boolean lampOn;
@@ -174,6 +181,13 @@ public final class SearchlightPanelScreen extends HiOreScreen {
                     normalizeBrightness(brightnessPercent),
                     modVersion(),
                     this);
+            this.page.slot("pitch-value", context -> {
+                this.pitchReadout = new OreLabel(context,
+                        new LiteralText(pitchLabel(this.tiltIndex)),
+                        TypeRole.LABEL, LabelOverflow.ELLIPSIS,
+                        SizeToken.MODAL_OK_W.value(), 1, TextAlign.CENTER);
+                return this.pitchReadout;
+            });
         }
 
         private static LampSession open(int boxEntityId) {
@@ -338,8 +352,15 @@ public final class SearchlightPanelScreen extends HiOreScreen {
                 return;
             }
             this.tiltIndex = index;
+            syncPitchReadout();
             this.tiltDirty = true;
             this.tiltStableTicks = 0;
+        }
+
+        private void syncPitchReadout() {
+            if (this.pitchReadout != null) {
+                this.pitchReadout.setText(new LiteralText(pitchLabel(this.tiltIndex)));
+            }
         }
 
         @Override

@@ -318,9 +318,9 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
   还要求**同格**有 `SearchlightCone.extract` 可识别的光束灯灯罩；普通机场灯/PAPI 的 0.5×0.5 通用箱与老灯
   灯头箱同尺寸，不再误弹面板。老灯的 0.5×0.5/0.375×0.25 额外箱保留（同格有灯罩即可打开面板）。
 - 俯仰控制协议（D71）：旧/小 7 档与大灯旧 7 角度继续用 `airport.ui 10..16`；大灯 13 档用
-  `airport.ui 17..29`（旧客户端仍 7 档，不会误改新角度）。当前（27.1.2+）单灯面板是
-  HiOre 2.0 Vue AOT 深海军蓝 / 信号绿 SOFT 派生 512×288 侧栏 + 两卡界面，大灯/激光灯与旧/小分别使用 13/7 档俯仰步进器
-  （`− / 当前角度 / +`，10 tick 防抖、关闭 flush、边界夹取）；
+  `airport.ui 17..29`（旧客户端仍 7 档，不会误改新角度）。当前（27.1.3+）单灯面板是
+  HiOre 2.0 Vue AOT 深海军蓝 / 淡黄色 SOFT 派生 512×288 侧栏 + 两卡界面，大灯/激光灯与旧/小分别使用 13/7 档俯仰步进器
+  （`− / 居中只读角度 / +`，数值由 Java slot `OreLabel(TextAlign.CENTER)` 显示，10 tick 防抖、关闭 flush、边界夹取）；
   复制器按目标尺寸量化/夹取后发对应动作号；大灯姿态表 16×13=208 套/安装方式。
 
 ### 3.16 激光灯（26 号，26.46.0 外观定稿；26.39.0–26.45.0 的中间外观均已废弃）
@@ -342,7 +342,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
   姿态走独立的 `search_apply_pose_laser_*`，由 `search_apply_pose` 先按 `airport_laser` 分派。
 - 交互箱 = 大光束灯同款 **0.65×0.325**（地面箱底 y=0、吊装箱底 y=0.675）；普通右键开关/开面板，
   潜行 + 右键回收；回收按 `airport_light_laser` 返还 `激光灯` 纸（大灯纸名行排除该标签）。
-- **客户端面板**：与光束灯共用 `SearchlightPanel.vue` 的 HiOre 2.0 深海军蓝 / 信号绿 SOFT 派生
+- **客户端面板**：与光束灯共用 `SearchlightPanel.vue` 的 HiOre 2.0 深海军蓝 / 淡黄色 SOFT 派生
   512×288 侧栏 + 两卡面板，固定页标题「灯具控制」+ 副标题「激光灯控制」；张角下拉由「固定细平行光束，无张角。」替代，俯仰 13 档仍发
   `airport.ui 17..29`，射程/亮度沿用同格共享总线；底部提示不提“张角”；
   灯光参数复制器对激光灯同样生效（张角字段对激光灯无视觉效果）。
@@ -582,6 +582,7 @@ Mcoo-Lights-addition 是 Minecraft Java Edition **26.2** 的**纯原版**灯光�
 | D81 | HiOre 2.0 Vue AOT UI 重塑与模组中心接入（客户端 26.12.32） | 已确认（实机，本地构建尚未发布） | 用户 2026-12-30：HiOre 更新了，按新能力优化 UI；聚合页（模组中心）需要 mod 自己接入；简介多写一点、写中文、可以展示两行；用网页标准开发 GUI，不受旧版本限制。**实现**：新增 `client/src/main/vue/{ClientRenderPanel,SearchlightPanel}.vue`，经 HiOre 2.0 `dev.hiore.vue` AOT 成 `*AotScene`；两个屏幕改 `extends HiOreScreen`，用 Modern 主题、固定 512×288、`withFit(FitPolicy.NONE, Space.NONE)`；L 面板两页（渲染/关于），单灯面板两卡（灯体控制/光束参数，大/小/激光共用），激光灯以固定平行光提示替代张角下拉；删除旧 `PanelIcons`/`PanelTheme` 与低层 `OreBox` 面板。接入模组中心：`fabric.mod.json` 改中文简介（两行完整）、`suggests.hiore >=26.74.100`，`HiOreModSwitcher` 增调 `HiOreModCatalog.registerLauncher("mcoo_lights", ...)`；`HiOreScreenRegistry` 旧入口保留。屏幕构造传 parent；`ClientRenderPanelUi`/`SearchlightUi` 反射入口同步传当前屏幕。HiOre 仍为**可选 UI 前置**：无 HiOre 时面板跳过、L 走原版进度、右键回退数据包交互，启动实测无类加载错误；旧版 <26.74.100 仍在启动硬失败。数据包 26.46.0、`/trigger` 协议、10 tick 防抖、渲染、复制器与存档不变。**验证**：`hioreValidateVue OK (2 files)`、`gradle build` 通过；隔离 profile 实测 L 渲染/关于、设置写盘（PAPI=false/segments=64 及恢复）、模组中心卡片两行简介与点击打开、 大/小/激光单灯面板、射程/亮度/旋转触发 `mcoo_beam` / `mcoo_beam_light` / `airport_dir_*`、无 HiOre 启动并 L 走原版进度。jar 130275 字节，SHA-1 `3851df2d1a690fa1cc957e98c72f9c337a5aefae`；证据 `docs/evidence/2026-12-30-hiore2-vue-ui.md`，通用 AOT 契约 `client/docs/HIORE-UI-CONTRACT.md` |
 | D82 | UI 视觉重塑：深海军蓝 / 信号绿 + 侧栏 + HD 字体（客户端 27.1.1） | 已确认（用户参考图，实机） | 用户 2027-01-01：“要继续修改 UI，现在还是太朴素了，可以参考这种”，参考 Mcoo Flight Simulator 设置页。**实现**：新增 `LightsPanelTheme`（从 `OreTokens.SOFT` 派生，`#11151D` / `#171C26` / `#1C222E` 表面、`#5DFC7A` 强调色、深绿 secondary）；两面板改为侧栏导航 + 主区标题/卡片、圆角 `toolbar` 卡片，启用 HarmonyOS Sans（HD）并在关闭/移除恢复；L 面板「渲染 / 关于」由侧栏切换，单灯固定页标题「灯具控制」+ 灯型副标题；修复模组中心返回重挂载的 AOT 条件组（L 记当前页签并重切、单灯用侧栏按钮切换内部条件）；数据与协议、10 tick 防抖、渲染、复制器、存档不变。**验证**：Gradle + `hioreValidateVue OK (2 files)`；隔离 profile + 测试服实机 L 渲染/关于、模组中心往返、PAPI 与精度持久化、大/小/激光面板、射程 `142` 总线 `mcoo_beam 142 45`、右转 `airport.ui=2` → `airport_dir_1`；测试场清理；jar 140676 字节，SHA-1 `f672027b76a1ee26aaebec8062912ca45105d524`；证据 `docs/evidence/2027-01-01-lights-ui-redesign.md`，契约 `client/docs/HIORE-UI-CONTRACT.md` |
 | D83 | 俯仰角改步进器 + 10 tick 防抖（客户端 27.1.2） | 已确认（用户反馈“俯仰角度显示不全”，实机） | HiOre `OreDropdown` 弹层 13 项固定 236 设计像素且无滚动，512×288 画布会裁掉 `+75°` / `+90°`；改为 `− / 当前角度 / +` 步进器，Host `stepPitch(index,direction)` 按型号 7/13 档夹取、`pitchLabel(index)` 返回 `±xx°`。俯仰命令 10 tick 防抖，连续点击只发最终动作，关闭面板 flush；同档位不重发。**验证**：`hioreValidateVue OK (2 files)` + Gradle；大灯 rapid `−` 到 `-90°` 仅发 `airport.ui=17`、rapid `+` 到 `+90°` 仅发 `29`，服务端标签 `airport_ptilt_m90` / `p90`；小灯到 `+45°` 仅发 `16`；关闭 flush 收到 `28`，无刷命令踢出；jar 141662 字节，SHA-1 `721ad039e40bffe243f1fe935a038e0ee7d4e96d`；证据 `docs/evidence/2027-01-01-pitch-stepper.md` |
+| D84 | UI 主题改淡黄 + 俯仰数值居中（客户端 27.1.3） | 已确认（用户反馈截图，实机） | 用户 2027-01-01：数字参数要在 `−` 与 `+` 中间居中，整体 UI 主题色改为淡黄色，底板颜色不变。**实现**：`LightsPanelTheme` 保持 `SURFACE_BASE #11151D` / `SURFACE_CARD #171C26` / `SURFACE_RAISED_DEFAULT #1C222E` 等底色不变，强调色改 `#FFE08A`、选中态改暖暗金 `#3B321B`，焦点 / 滑条 / 开关 / 主按钮与文字强调同步淡黄；单灯俯仰数值用 `pitch-value` Java slot 的 `OreLabel(..., TextAlign.CENTER)` 宽 60 居中显示，`setPitch` 刷新；尝试 `OreButton.setText` 因不标脏停在旧值，已撤回。**验证**：实机 L 渲染页为淡黄主题，单灯 `+30°` 居中，点击 `+` 更新为 `+45°` 且 10 tick 防抖后发 `airport.ui=26`、服务端标签 `airport_ptilt_p45`，玩家在线；jar 142659 字节，SHA-1 `9ebfe53c021c413c30cb3ff5391c89e8964f8ba5`；主 PCL 与隔离 profile 已换装；证据 `docs/evidence/2027-01-01-yellow-theme-centered-pitch.md` |
 
 ---
 
