@@ -4,8 +4,9 @@
 > 模组中心接入与版本门控。它与右键单灯面板（`SEARCHLIGHT-PANEL.md`）是两个独立入口：
 > 右键面板管点中的那一盏灯，本面板管**本机全局渲染设置**。
 > 当前 UI 从 **26.12.32** 起由 `src/main/vue/ClientRenderPanel.vue` 经 HiOre 2.0 Vue AOT
-> 生成（Modern 512×288 卡片页面）；旧 320×250 / 低层 `OreTabs` 页面和自定义
-> `PanelIcons`/`PanelTheme` 已删除。通用接入规则见 `HIORE-UI-CONTRACT.md`。
+> 生成；**27.1.1** 起改为深海军蓝 / 信号绿 SOFT 派生主题、左侧栏 + 主区卡片布局与 HD 字体。
+> 旧 320×250 / 低层 `OreTabs` 页面和旧 `PanelIcons`/`PanelTheme` 已删除。通用接入规则见
+> `HIORE-UI-CONTRACT.md`。
 > 「光束灯 / 激光灯」开关是共用光束渲染器的总开关，同时隐藏 26 号激光灯平行光束。
 
 ## 1. 入口与按键
@@ -38,32 +39,36 @@
 
 ## 2. 页面内容
 
-`ClientRenderPanelScreen` 托管 `ClientRenderPanelAotScene`，场景固定 512×288、Modern 主题，
-`FitPolicy.NONE` + `Space.NONE`。顶部是一行页头，下面是「渲染 / 关于」页签：
+`ClientRenderPanelScreen` 托管 `ClientRenderPanelAotScene`，场景固定 512×288、
+`LightsPanelTheme.THEME`（SOFT 派生），`FitPolicy.NONE` + `Space.NONE`：
 
 ```text
-Mcoo Lights Client                          [模组中心] [完成]
-现代灯光控制 · 客户端渲染设置
-┌────────────── 渲染 ──────────────┬──────────── 关于 ────────────┐
-│ 客户端渲染                       │ 光束精度                      │
-│  PAPI 灯头                  [●]   │ 遮挡射线与锥面分段             │
-│  光束灯 / 激光灯            [●]   │ [32 段          ▾]            │
-│  关闭 = 未安装模组的效果...       │ 数值越高...也越吃 CPU...       │
-└───────────────────────────────────┴──────────────────────────────┘
-设置即时保存 · 仅影响本机 · 按 L 可再次打开本面板
+┌ Mcoo / LIGHTS CLIENT / v27.1.1 ┐  渲染                    [完成]
+│ 设置                             │  管理客户端灯光显示与光束精度。
+│ [渲染]  ← 当前                   │ ┌ 客户端渲染 ──┐ ┌ 光束精度 ─────┐
+│  关于                            │ │ PAPI 灯头  ● │ │ 遮挡与分段 [32▾] │
+│                                  │ │ 光束灯/激光灯●│ │ 两行说明         │
+│ [模组中心]                       │ └──────────────┘ └────────────────┘
+│                                  │ 设置即时保存 · 仅影响本机 · 按 L 可再次打开
+└──────────────────────────────────┘
 ```
 
-- 页头：左侧 `Mcoo Lights Client` 与副标题；右侧「模组中心」（ghost）和「完成」（primary）。
-- 页签按钮由本模组 Vue 按钮实现：当前页 `primary`，另一页 `ghost`；不使用 `<tabs>`。
+- 左侧栏（`var(--size-md)`=128 宽）：`Mcoo` / `LIGHTS CLIENT` / 版本号品牌区、「设置」分组、
+  「渲染 / 关于」两个导航按钮（当前页 `secondary` 深绿，另一页 `ghost`）、底部「模组中心」（ghost）。
+- 主区：页头 `渲染` / `关于` 标题与副标题（标题 `role="title"`），右侧「完成」（`primary`）。
+  不再使用旧顶部页签行；页面切换由侧栏导航按钮 + `v-if` 完成。
+- 切换页签时 Vue 的 `selectRender` / `selectAbout` 同步调用 `Host.setTab`，Java 记录当前页，
+  供模组中心返回重挂载时恢复；重入修复见 `HIORE-UI-CONTRACT.md` §7。
 - **渲染页**：
   - 卡片「客户端渲染」：`PAPI 灯头`、`光束灯 / 激光灯` 两个开关；
   - 卡片「光束精度」：`dropdown` 六档 16/24/32/48/64/128，默认 32；
-  - 底部提示条。
+  - 关闭说明拆为两行短标签，底部保留提示条。
 - **关于页**：版本（从 Fabric mod metadata 动态读）、中文简介、GPL-3.0 声明、
   HiOre 2.0 / Vue 3 AOT 说明、HiOre/Mcoo 致谢、作者/版权；页头仍有「完成」。
 - 两个开关的 Host 回调直接写 `RenderSettings.setPapi` / `setSearchlight`；精度下拉写
   `RenderSettings.setSegments`。写入即生效并落盘，下一帧渲染读取。
-- `page.scene()` 作为固定场景传给 `HiOreScreen`；`init()` 后和每个 `tick()` 调
+- `page.scene().withFit(FitPolicy.NONE, Space.NONE)` 与 `LightsPanelTheme.THEME` 传给 `HiOreScreen`；
+  面板显示期间启用 HarmonyOS Sans，`onClose()`/`removed()` 恢复字体；`init()` 后和每个 `tick()` 调
   `page.sync(host().scene().tree())`。
 - 页面关闭路径：`完成` → `Host.close` → `ClientRenderPanelScreen.onClose()` → unmount 后
   返回 parent；Esc 走 `HiOreScreen.onClose()` 的同一路径。
@@ -87,7 +92,7 @@ Mcoo Lights Client                          [模组中心] [完成]
 | 含义 | 段数越高，墙边/建筑边缘的截断越细；代价是每盏灯每 4 tick 的 `ClientLevel.clip` 射线数和锥面三角形数线性增加 |
 | 实现 | `RenderSettings.segments()`；`SearchlightCone.radials()` / `emitCone` 与 `BeamOcclusion.cast` 都读它；`setSegments()` 会 `BeamOcclusion.reset()`，下一轮按新段数重算 |
 | UI 写入 | Vue `dropdown` 的 `@select` 调 Java Host，立即 `RenderSettings.setSegments`；不再靠 tick 轮询 `OreSegmentedControl` |
-| 选中样式 | Modern 主题默认主色；旧 `PanelTheme` 的淡黄 `ACCENT_LIP` 已删除 |
+| 选中样式 | 定制 SOFT 主题的亮绿主色（`#5DFC7A`）+ 深绿 `secondary` 导航选中背景；旧 `PanelTheme` 的淡黄 `ACCENT_LIP` 已删除 |
 | 默认 | 32（约 11.25°/段；45° 锥、200 格射程时远端弦长约 16 格） |
 
 实现门控点：
@@ -133,21 +138,24 @@ Mcoo Lights Client                          [模组中心] [完成]
 `description` 为纯中文说明（见文件），实测在 HiOre 2.0 26.74.100 的卡片刻度下两行完整显示，
 不带省略号。改简介后必须重开模组中心验证；超过两行会被 HiOre 自动省略，不增加卡片高度。
 
-**入口按钮**：Vue 页头的「模组中心」调用
+**入口按钮**：Vue 侧栏底部的「模组中心」调用
 `HiOreModHubScreen.open(Minecraft.getInstance().gui.screen())`；当前屏幕为 L 面板，因此
 从模组中心关闭会按 HiOre 的屏幕栈回到进入模组中心前的屏幕。
 **单灯面板**也有「模组中心」按钮，但不在模组中心注册自己的卡片（仍只有 L 面板这张卡）。
 
 ## 6. 验证
 
-当前版本（26.12.32，HiOre 2.0 `26.74.100+26.2`，隔离 profile）：
+当前版本（27.1.1，HiOre 2.0 `26.74.100+26.2`，隔离 profile）：
 
 - 构建：`hioreValidateVue OK (2 files)` + `gradle build` 通过；
-- L 键打开：渲染/关于两页、PAPI 与光束灯开关、光束精度 32→64、设置文件写入；
+- L 键打开：深海军蓝侧栏 + 主区卡片、渲染/关于两页、PAPI 与光束灯开关、光束精度 32→64、设置文件写入；
 - 模组中心：显示 `Mcoo Lights Client` 卡片，简介两行完整；点击卡片打开 L 面板；
+- 从模组中心返回并再次按 Esc 重挂载后，页面内容仍完整、当前页签不丢；
+- 面板显示期间字体为 HarmonyOS Sans（HD），关闭后恢复；
 - 去掉 HiOre 后仍能启动，L 键放行给原版进度，日志只有一次
   `客户端渲染面板需要 HiOre >= 26.74.100` 提示；
-- 证据与截图：`../../docs/evidence/2026-12-30-hiore2-vue-ui.md`。
+- 证据与截图：`../../docs/evidence/2026-12-30-hiore2-vue-ui.md`、
+  `../../docs/evidence/2027-01-01-lights-ui-redesign.md`。
 
 旧版本的验证记录仍在 `../../docs/evidence/`：`2026-12-10-client-render-panel.md`、
 `...-client-beam-segments-range.md`、`...-panel-lip-row-swap.md`、

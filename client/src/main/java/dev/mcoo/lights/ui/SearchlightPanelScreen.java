@@ -2,13 +2,18 @@ package dev.mcoo.lights.ui;
 
 import dev.hiore.adapter262.HiOreModHubScreen;
 import dev.hiore.adapter262.HiOreScreen;
+import dev.hiore.adapter262.OreFonts;
 import dev.hiore.api.FitPolicy;
+import dev.hiore.components.KeyCodes;
+import dev.hiore.components.OreWidget;
 import dev.hiore.theme.Space;
+import dev.mcoo.lights.McooLightsClient;
 import dev.mcoo.lights.client.BeamConfigStore;
 import dev.mcoo.lights.client.SearchlightCone;
 import dev.mcoo.lights.client.SearchlightCommands;
 import dev.mcoo.lights.client.SearchlightModel;
 import dev.mcoo.lights.ui.vue.SearchlightPanelAotScene;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.core.BlockPos;
@@ -23,8 +28,8 @@ import java.util.List;
 /**
  * 单盏光束灯的控制面板（右键交互箱打开）。
  *
- * <p>界面由 {@code SearchlightPanel.vue} 经 HiOre 2.0 Vue AOT 生成，使用 Modern 主题与
- * 512×288 卡片布局。所有型号共用同一页面；大灯/激光灯按规格显示 13 档俯仰，激光灯隐藏张角行。
+ * <p>界面由 {@code SearchlightPanel.vue} 经 HiOre 2.0 Vue AOT 生成，使用深海军蓝 / 信号绿
+ * 的自定义 SOFT 主题与 512×288 侧栏布局。所有型号共用同一页面；大灯/激光灯按规格显示 13 档俯仰，激光灯隐藏张角行。
  * 面板仍通过数据包的 {@code /trigger} 协议执行：电源/转向/俯仰走 {@code airport.ui}，
  * 张角+射程走 {@code airport.fov}→{@code airport.range}，亮度走 {@code airport.beamlight}。</p>
  *
@@ -45,6 +50,8 @@ public final class SearchlightPanelScreen extends HiOreScreen {
     private static final int BEAM_DEBOUNCE_TICKS = 10;
 
     private final LampSession session;
+    private OreFonts.Snapshot fontSnapshot;
+    private boolean initialized;
 
     public SearchlightPanelScreen(int boxEntityId) {
         this((Screen) null, boxEntityId);
@@ -56,15 +63,23 @@ public final class SearchlightPanelScreen extends HiOreScreen {
 
     private SearchlightPanelScreen(Screen parent, LampSession session) {
         super(Component.literal(session.title), parent,
-                session.page.scene().withFit(FitPolicy.NONE, Space.NONE));
+                session.page.scene().withFit(FitPolicy.NONE, Space.NONE),
+                LightsPanelTheme.THEME);
         this.session = session;
         session.setCloseAction(this::onClose);
     }
 
     @Override
     protected void init() {
+        boolean reentering = this.initialized;
+        enterHdFont();
         super.init();
         syncPage();
+        if (reentering) {
+            this.session.resyncConditionalContent();
+            syncPage();
+        }
+        this.initialized = true;
     }
 
     @Override
@@ -86,13 +101,31 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         if (host() != null) {
             host().unmount();
         }
+        leaveHdFont();
         super.onClose();
     }
 
     @Override
     public void removed() {
         this.session.flush();
+        leaveHdFont();
         super.removed();
+    }
+
+    private void enterHdFont() {
+        if (this.fontSnapshot == null) {
+            this.fontSnapshot = OreFonts.snapshot();
+        }
+        if (!OreFonts.isHdFontActive()) {
+            OreFonts.setBodyFamily(OreFonts.Family.HARMONY);
+        }
+    }
+
+    private void leaveHdFont() {
+        if (this.fontSnapshot != null) {
+            OreFonts.restore(this.fontSnapshot);
+            this.fontSnapshot = null;
+        }
     }
 
     /**
@@ -137,6 +170,7 @@ public final class SearchlightPanelScreen extends HiOreScreen {
                     model.hasCone(),
                     normalizeRange(rangeBlocks),
                     normalizeBrightness(brightnessPercent),
+                    modVersion(),
                     this);
         }
 
@@ -213,6 +247,12 @@ public final class SearchlightPanelScreen extends HiOreScreen {
             return (degree > 0 ? "+" : "") + degree + "°";
         }
 
+        private static String modVersion() {
+            return FabricLoader.getInstance().getModContainer(McooLightsClient.MOD_ID)
+                    .map(container -> container.getMetadata().getVersion().getFriendlyString())
+                    .orElse("unknown");
+        }
+
         private static int nearestConeIndex(float angle) {
             int best = 0;
             float bestDiff = Float.MAX_VALUE;
@@ -252,6 +292,22 @@ public final class SearchlightPanelScreen extends HiOreScreen {
 
         private void setCloseAction(Runnable closeAction) {
             this.closeAction = closeAction;
+        }
+
+        /**
+         * 同一场景重新挂载后，通过侧栏的唯一按钮切换一次内部脉冲条件并切回，
+         * 让 AOT 条件组重新填回（面板内容没有可见或协议变化）。
+         */
+        private void resyncConditionalContent() {
+            pressPanelButton();
+            pressPanelButton();
+        }
+
+        private void pressPanelButton() {
+            OreWidget button = this.page.control("lamp-nav-active");
+            if (button != null) {
+                button.keyPressed(KeyCodes.ENTER, 0);
+            }
         }
 
         @Override

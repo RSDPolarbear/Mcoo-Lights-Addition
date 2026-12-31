@@ -4,8 +4,9 @@
 > 对外名是**光束灯**（26.31.0 / D64）；代码、标签与文件名里的 `Searchlight` / `search`
 > 是内部类型名，不随显示名改。
 > 当前 UI 从 **26.12.32** 起是 `src/main/vue/SearchlightPanel.vue` 经 HiOre 2.0 Vue AOT
-> 生成的 Modern 512×288 卡片面板；旧 320×180 / 480×156 低层 `OreBox` 面板已删除。
-> 通用接入规则见 `HIORE-UI-CONTRACT.md`。
+> 生成的 512×288 卡片面板；**27.1.1** 起改为深海军蓝 / 信号绿 SOFT 派生主题、侧栏 + 双卡布局
+> 与 HD 字体。旧 320×180 / 480×156 低层 `OreBox` 面板已删除。通用接入规则见
+> `HIORE-UI-CONTRACT.md`。
 
 ## 1. 依赖与版本门控
 
@@ -38,24 +39,32 @@
 
 ## 3. 页面内容
 
-- 根节点 `<hub theme="modern">`，固定 **512×288**；Java 侧
-  `page.scene().withFit(FitPolicy.NONE, Space.NONE)`。
-- 页头：灯型标题（来自 `SearchlightUi.panelTitle`）、「模组中心」、「完成」。
+- 根节点 `<hub theme="soft">`，固定 **512×288**；Java 侧把
+  `page.scene().withFit(FitPolicy.NONE, Space.NONE)` 与 `LightsPanelTheme.THEME` 传给 `HiOreScreen`。
+- 左侧栏（128 宽）：`Mcoo` / `LIGHTS CLIENT` / 版本号品牌区、「控制」分组下的当前页
+  「灯具控制」（`secondary` 深绿）以及底部「模组中心」（ghost）。
+- 主区页头：固定页标题「灯具控制」+ 以 `SearchlightUi.panelTitle` 开头的副标题
+  （如「大光束灯控制 · 调整姿态、光束与共享参数。」），右侧「完成」（`primary`）。
   「模组中心」打开 `HiOreModHubScreen.open(currentScreen)`；「完成」/ Esc 关闭到 parent，
   关闭前 flush 待发防抖命令。
-- 两张卡片：
+- 面板显示期间启用 HarmonyOS Sans（HD），关闭/移除时恢复原字体快照。
+- 两张 `variant="toolbar"` 卡片：
   - **灯体控制**：电源开关、俯仰下拉、水平转向（左转/右转 22.5°）。
   - **光束参数**：张角下拉、射程滑条、亮度滑条；激光灯没有张角下拉，显示
     「固定细平行光束，无张角。」。底部提示在激光灯下不再提「张角」。
-- 控件不使用旧的分段按钮；俯仰/张角都是下拉框，射程/亮度是无极滑条。
+- 控件不使用旧的分段按钮；俯仰/张角都是下拉框，射程/亮度是无极滑条。卡片内边距为 `xs`，
+  行控件右侧保留 `var(--space-sm)`；射程/亮度各占一组「标题 + 当前值 + 滑条」。
 - 页面源码为 `SearchlightPanel.vue`，Java 宿主为 `SearchlightPanelScreen`，
   宿主通过生成的 `SearchlightPanelAotScene.Host` 接收回调：
   `setPower` / `rotateCcw` / `rotateCw` / `setPitch` / `setCone` / `setRange` /
   `setBrightness` / `rangeLabel` / `brightnessLabel` / `openModHub` / `close`。
 - 射程/亮度显示文字由宿主返回（`100 格` / `100%`），模板不做 `Math` 换算。
 - 页面构造参数 = Vue `defineProps` 字段顺序（含 Host 最后一个）：灯型标题、初始电源、
-  俯仰列表/选中项、张角列表/选中项、是否有张角、初始射程/亮度（均为 `Float`）。
+  俯仰列表/选中项、张角列表/选中项、是否有张角、初始射程/亮度（均为 `Float`）、
+  模组版本字符串 `modVersion`（侧栏品牌行使用）。
 - `init()` 后与每个 `tick()` 调用 `page.sync(host().scene().tree())`。
+- 从模组中心返回重挂载时，`init()` 通过侧栏按钮切换两次内部 `refreshPulse` 条件并再次
+  `syncPage()`，强制 AOT 重建所有 `v-if` 控件（否则张角/固定平行光等条件分支会消失）。
 - 打开时读同格灯罩和共享总线：型号按 `SearchlightModel.fromLens`，初始俯仰按当前角度取最近档，
   张角按共享值取最近档，射程/亮度按共享值读取（缺省 100 格 / 45° / 100%）。
 - 激光灯按大灯 13 档俯仰处理，标题「激光灯控制」。
@@ -71,9 +80,9 @@
 | 模组中心 | 打开 HiOre 内置模组中心 |
 | 完成 / Esc | 关闭面板并 flush 未发送的值 |
 
-**为什么不用旧低层布局**：26.12.32 起页面是网页式 Vue 组件，卡片、页头、下拉、滑条由
-HiOre Modern 主题渲染；旧的 `SceneModel` + `OreBox`/`OreSegmentedControl` 布局和 `PanelTheme`
-已删除。不要再恢复低层面板。
+**为什么不用旧低层布局**：26.12.32 起页面是网页式 Vue 组件；27.1.1 起由
+`LightsPanelTheme`（SOFT 派生）统一渲染深海军蓝表面、亮绿开关/滑条、深绿次要按钮与 HD 字体。
+旧的 `SceneModel` + `OreBox`/`OreSegmentedControl` 布局和旧 `PanelTheme` 已删除，不要再恢复。
 
 ## 4. 共享值协议（D61 / D63）
 
@@ -131,7 +140,8 @@ HiOre Modern 主题渲染；旧的 `SceneModel` + `OreBox`/`OreSegmentedControl`
 
 ## 8. 给别的灯复用
 
-1. 新建自己的 Vue SFC（根 `<hub theme="modern">`、固定 512×288、卡片布局）；
+1. 新建自己的 Vue SFC（根 `<hub theme="soft">`、固定 512×288、侧栏 + 卡片布局，并复用
+   `LightsPanelTheme.THEME` 与 HD 字体生命周期）；
 2. 新建 `XxxPanelScreen extends HiOreScreen`，实现生成的 `Host` 接口，构造时传 parent；
    在 `init`/`tick` 调 `page.sync(host().scene().tree())`，关闭时 flush + 必要时 `unmount`；
 3. 在新的 `XxxUi` 里做可用性/版本判断和反射入口；mixin 只负责识别交互目标；

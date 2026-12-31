@@ -1,4 +1,4 @@
-# HiOre 2.0 Vue AOT UI 契约（客户端，26.12.32 起）
+# HiOre 2.0 Vue AOT UI 契约（客户端，26.12.32 起；27.1.1 视觉重塑）
 
 本文是 MLA 客户端 UI 的当前事实源。旧版 `PanelTheme` / `PanelIcons` 与低层
 `SceneModel` + `OreBox` 面板已在 26.12.32 删除；不要再恢复。
@@ -45,6 +45,7 @@ build/generated/sources/hioreVue/java/dev/mcoo/lights/ui/vue/
 src/main/java/dev/mcoo/lights/ui/
         ClientRenderPanelScreen.java   extends HiOreScreen
         SearchlightPanelScreen.java    extends HiOreScreen
+        LightsPanelTheme.java          深海军蓝 / 信号绿 SOFT 派生主题
         ClientRenderPanelUi.java       (反射入口)
         SearchlightUi.java             (反射入口 + 版本门控)
         HiOreModSwitcher.java          (跨模组切换 + 模组中心注册)
@@ -61,39 +62,49 @@ Java 只负责：
 
 ## 3. 固定场景
 
-- 根节点只能是 `<hub theme="modern">`（`hub` 产出 `SizeToken.HUB_WIDTH × HUB_HEIGHT`
-  = 512×288）；模板只能有一个根节点。
+- 根节点为 `<hub theme="soft">`（`hub` 产出 `SizeToken.HUB_WIDTH × HUB_HEIGHT`
+  = 512×288）；模板只能有一个根节点。Java 侧同时传入 `LightsPanelTheme.THEME`：
+  它从 `OreTokens.SOFT` 派生，使用深海军蓝表面（`#11151D` / `#171C26` / `#1C222E`）、
+  亮绿强调色（`#5DFC7A`）、深绿次要按钮和浅色文字。
 - Java 侧统一：
 
 ```java
-super(title, parent, page.scene().withFit(FitPolicy.NONE, Space.NONE));
+super(title, parent, page.scene().withFit(FitPolicy.NONE, Space.NONE),
+        LightsPanelTheme.THEME);
 ```
 
   与 MFS 简单面板一致，固定设计画布，不随窗口放大、不重排。窗口逻辑尺寸不足 512×288
   时会显示不全；这是固定设计画布的已知边界。
-- 根 `padding` 为 `Space.LG`，子项间距 `Space.SM`；卡片内边距用 `padding="sm"`。
-- 所有界面文字用中文（品牌/型号英文除外）。标题栏按钮「模组中心」「完成」保留。
+- 面板显示期间使用 `OreFonts` 保存/启用 HarmonyOS Sans（HD），在 `removed()` / `onClose()`
+  恢复快照；字体只影响面板，不改变游戏其它界面的字体设置。
+- 整体是「左侧栏 + 右主区」：侧栏 `surface variant="card"`、宽 `var(--size-md)`=128，
+  内层内容宽 `var(--size-sm)`=96；主区 `flex-grow:1`，页头右侧放「完成」，
+  侧栏底部放「模组中心」。卡片用 `variant="toolbar"`、`padding="xs"`；行控件保留右侧
+  `var(--space-sm)` 内边距。
+- 所有界面文字用中文（品牌/型号英文除外）。「模组中心」保留在侧栏，「完成」保留在页头。
 
 ## 4. 当前页面
 
 ### 4.1 L 键全局面板（`ClientRenderPanel.vue`）
 
-- 页头：`Mcoo Lights Client` + 副标题「现代灯光控制 · 客户端渲染设置」；
-  「模组中心」打开 `HiOreModHubScreen.open(currentScreen)`；「完成」关闭。
-- 页签：**渲染** / **关于**。当前页签主按钮 `primary`，未选中 `ghost`；
-  用两个具名按钮 + `v-if`，不要用 `<tabs>`（保持 hover/选中高度一致）。
+- 侧栏：`Mcoo` / `LIGHTS CLIENT` / 版本号品牌区，「设置」分组下是 **渲染** / **关于** 两个导航按钮；
+  当前页用 `secondary`（深绿），未选中用 `ghost`。底部「模组中心」打开
+  `HiOreModHubScreen.open(currentScreen)`；主区页头右侧「完成」关闭。
+- 主区页头：`渲染` / `关于` 标题（`role="title"`）与单行副标题；不再使用旧顶部页签行。
 - 渲染页：
   - 卡片「客户端渲染」：`PAPI 灯头`、`光束灯 / 激光灯` 两个开关，直接写
     `RenderSettings`（即时保存、仅本机生效）；
   - 卡片「光束精度」：`dropdown`，六档 16/24/32/48/64/128，写入 `RenderSettings.segments`；
-  - 底部提示「设置即时保存 · 仅影响本机 · 按 L 可再次打开本面板」。
+  - 卡片说明拆成两行短标签，底部提示条「设置即时保存 · 仅影响本机 · 按 L 可再次打开本面板」。
 - 关于页：版本（`FabricLoader` 的 mcoo_lights 版本）、中文简介、GPL-3.0、
   HiOre 2.0 / Vue 3 AOT、作者/版权。
 
 ### 4.2 单灯面板（`SearchlightPanel.vue`）
 
-- 页头标题来自 `SearchlightUi.panelTitle(boxEntityId)`（「光束灯控制」「小光束灯控制」
-  「大光束灯控制」「激光灯控制」）；「模组中心」「完成」与 L 面板相同。
+- 页标题固定为 `灯具控制`（`role="title"` 的 60 设计像素 AOT 默认测量宽度只够 4 个汉字），
+  副标题以 `SearchlightUi.panelTitle(boxEntityId)` 开头，显示「光束灯控制」「小光束灯控制」
+  「大光束灯控制」「激光灯控制」+ `· 调整姿态、光束与共享参数。`。
+  侧栏底部「模组中心」，主区页头右侧「完成」，与 L 面板相同。
 - 左卡「灯体控制」：电源开关、俯仰下拉（旧/小 7 档、大灯/激光灯 13 档）、
   左转/右转 22.5°。分别走 `airport.ui` 动作 1/2/3 和 `SearchlightModel` 的俯仰动作表。
 - 右卡「光束参数」：
@@ -168,6 +179,15 @@ HiOreModCatalog.registerLauncher(McooLightsClient.MOD_ID,
    只允许单类选择器和有限布局属性，不支持的规则会让 `hioreValidateVue` 失败。
 8. AOT 生成的 `Host` 接口顺序/类型由 `defineProps` 决定，Java 的构造函数参数顺序必须与
    `.vue` 中 `defineProps` 完全一致；末尾为 `Host`。改 props 后同时改 Java 构造调用。
+9. `label role="title"` 的 AOT 默认文本测量宽度是 `MODAL_OK_W`=60（构造时已按该宽度省略），
+   事后在 CSS 里设置宽度不会重新测量文本。长页面标题应改用 `role="label"`/`role="heading"`
+   或拆成固定短标题 + 说明副标题；本模组单灯页即固定「灯具控制」，灯型放副标题。
+10. HiOre 26.74.100+26.2 的 AOT 条件组在同一个 `SceneModel` 从模组中心返回重挂载后不会自动填回，
+    `syncConditionals(false)` 只在条件值变化时重建。L 面板通过 `Host.setTab` 记录页签，
+    重新 `init()` 时对未激活的页签按钮 `keyPressed(ENTER, 0)` 再切回当前页；
+    单灯面板无页签，使用侧栏按钮对内部 `refreshPulse` 条件切换两次。两处都必须在重新挂载后
+    调用 `syncPage()`，否则只剩静态侧栏。
+11. `OreLabel` 默认为单行省略，卡片里的长说明要拆成多个短标签；不要依赖浏览器式自动换行。
 
 ## 8. 验证清单
 
@@ -178,11 +198,14 @@ gradle -p client build
 
 - 启动隔离 profile（HiOre 2.0 + Fabric API）：
   - 日志出现 `Mcoo Lights Client 已加载`、`HiOre 跨模组切换与模组中心入口已注册`；
-  - L 键打开面板，渲染/关于切换；PAPI 与光束精度写入 `config/mcoo_lights_render.txt`；
+  - L 键打开面板，侧栏「渲染/关于」切换；PAPI 与光束精度写入 `config/mcoo_lights_render.txt`；
   - 模组中心卡片显示中文两行简介，点击卡片打开 L 面板；
   - 大光束灯、小光束灯、激光灯右键面板分别打开对应标题；激光灯无张角控件但保留提示；
   - 调射程/亮度后数据库存更新（`mcoo_beam` / `mcoo_beam_light`），旋转后灯体 `airport_dir_*` 改变；
+  - 从模组中心返回后再次触发重挂载：L 的渲染/关于内容仍在、当前页签不丢，单灯两卡仍在；
+  - 面板显示期间为 HarmonyOS Sans（HD），关闭后游戏界面字体恢复；
   - 去掉 HiOre 仍可启动，L 走原版进度，不出现 `NoClassDefFoundError`。
 - 发布 jar 检查：无 `dev/hiore/`、`.vue`、`.cjs`、`node_modules`。
 
-实机证据见 `docs/evidence/2026-12-30-hiore2-vue-ui.md`。
+实机证据见 `docs/evidence/2026-12-30-hiore2-vue-ui.md`；视觉重塑与重入修复见
+`docs/evidence/2027-01-01-lights-ui-redesign.md`。

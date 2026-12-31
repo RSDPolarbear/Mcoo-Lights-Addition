@@ -11,10 +11,10 @@
 
 ## 1. 当前状态
 
-- **日期**：2026-12-30
-- **版本**：`26.46.0`（唯一事实源 `VERSION`；**已发布 `v26.46.0`**）；客户端 **26.12.32**（**本地构建，尚未发布**；最新已发布客户端仍为 `v26.12.31`）
-- **阶段**：数据包 **26.46.0** 已发布（26 号激光灯转轴盖改黑色 D80）；客户端 26.12.32 完成 HiOre 2.0 Vue AOT UI 重塑并接入模组中心（D81，本地证据齐备）；这轮不改数据包、协议或渲染
-- **下一轮**：等待用户指示是否发布客户端 26.12.32；发布时按既有流程补 DEPLOY/Release 资产并更新客户端 26.12.31 → 26.12.32。功能候选：面板实时刷新 / `/trigger` 服务端日志噪声 / 客户端模组多人验证；激光灯后续（墙装/多色/可调）待用户提需求
+- **日期**：2027-01-01
+- **版本**：`26.46.0`（唯一事实源 `VERSION`；**已发布 `v26.46.0`**）；客户端 **27.1.1**（**本地构建，尚未发布**；最新已发布客户端仍为 `v26.12.31`）
+- **阶段**：数据包 **26.46.0** 已发布（26 号激光灯转轴盖改黑色 D80）；客户端 27.1.1 完成深海军蓝 / 信号绿 UI 视觉重塑、侧栏布局、HD 字体与模组中心重挂载修复（D82，本地证据齐备）；这轮不改数据包、协议或渲染
+- **下一轮**：等待用户指示是否继续调整 UI 或发布客户端 27.1.1；发布时按既有流程补 DEPLOY/Release 资产。主 PCL 实例仍装 26.12.32，未替换。功能候选：面板实时刷新 / `/trigger` 服务端日志噪声 / 客户端模组多人验证；激光灯后续（墙装/多色/可调）待用户提需求
 - **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 含本次本地提交；**尚未推送**）；最新 Release **`v26.12.31`**（纯客户端，数据包不变）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**（数据包 26.38.0 + 客户端 26.12.27）、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**、**`v26.12.17`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色 / 光束灯面板 / HiOre 2.0 Vue AOT UI，D40 起；UI 契约 `client/docs/HIORE-UI-CONTRACT.md`）+ `tools/gen_*.py` 生成器/自检；旧单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
@@ -23,6 +23,8 @@
 ## 6. 路线图
 
 ### 已完成
+
+- [x] **UI 视觉重塑（客户端 27.1.1，D82，2027-01-01，本地构建未发布）**：新增 `LightsPanelTheme`（SOFT 派生深海军蓝 / 信号绿）；L 与单灯面板改为侧栏 + 主区卡片，启用 HarmonyOS Sans HD 并在关闭恢复；L 保留当前页签，单灯固定标题「灯具控制」+ 灯型副标题；修复模组中心返回重挂载后的 AOT 条件组丢失。Gradle + `hioreValidateVue OK (2 files)`；隔离 profile + 测试服实机 L 渲染/关于、模组中心往返、PAPI/精度持久化、大/小/激光面板、射程 `142` 总线 `mcoo_beam 142 45`、右转 `airport.ui=2` → `airport_dir_1`；测试场清理。jar 140676 字节，SHA-1 `f672027b76a1ee26aaebec8062912ca45105d524`；证据 `docs/evidence/2027-01-01-lights-ui-redesign.md`。
 
 - [x] **HiOre 2.0 Vue AOT UI 重塑（客户端 26.12.32，D81，2026-12-30，本地构建未发布）**：L 键全局面板和单灯面板改为 `ClientRenderPanel.vue` / `SearchlightPanel.vue` → Vue 3 AOT + Modern 512×288 卡片界面；接入 `HiOreModCatalog.registerLauncher`，模组中心卡片可点击打开 L 面板；`fabric.mod.json` 中文简介两行完整；删除旧 `PanelIcons` / `PanelTheme` 与低层面板；HiOre 最低版本升到 26.74.100（仍可选，无 HiOre 启动/L 回退已验证）。Gradle + `hioreValidateVue` 通过；隔离 profile 实机验证 L/关于/模组中心/大、小、激光面板，开关与精度写盘，射程/亮度/旋转触发共享总线与实体标签。jar 130275 字节，SHA-1 `3851df2d1a690fa1cc957e98c72f9c337a5aefae`；证据 `docs/evidence/2026-12-30-hiore2-vue-ui.md`。
 
@@ -337,6 +339,7 @@
 | 2026-12-24 | `docs/evidence/2026-12-24-searchlight-rule-refactor.md` | 客户端 26.12.31（issue #1）：`SearchlightModel` + `SearchlightCommands` 统一俯仰表/trigger 顺序；Gradle、自检 108 项、数据包动作对照、隔离 profile 启动 |
 | 2026-12-25 | `docs/evidence/2026-12-25-release-26.12.31.md` | 发布纯客户端 v26.12.31：仅客户端 26.12.31 附件（106052 字节，SHA-1 `12150e6c`），数据包 26.46.0 不变；Release id `496454723`；PCL 主实例换装并校验 |
 | 2026-12-30 | `docs/evidence/2026-12-30-hiore2-vue-ui.md` | 客户端 26.12.32（D81）：HiOre 2.0 Vue AOT + Modern 512×288 UI；模组中心 `registerLauncher` + 两行中文简介；L/关于/大灯/小灯/激光灯/无 HiOre 实机；AOT 坑与 jar 校验 |
+| 2027-01-01 | `docs/evidence/2027-01-01-lights-ui-redesign.md` | 客户端 27.1.1（D82）：深海军蓝 / 信号绿 `LightsPanelTheme`、侧栏 + 主区卡片、HarmonyOS Sans HD、模组中心重挂载条件组修复；L 渲染/关于/持久化、三种单灯、滑条/旋转协议、测试场清理 |
 | 2026-12-10 | `docs/evidence/2026-12-10-client-render-panel.md` | 客户端 26.12.13 客户端渲染面板（D55）：L 键（KeyMapping + OptionsMixin + KeyboardHandlerMixin，避开「进度」同键）、HiOre 320×142 面板、两个并排开关、关 PAPI=服务端兜底/关探照灯=不画光束不算遮挡、`mcoo_lights_render.txt` 持久化；实机冻结法 PAPI A/B、光柱 A/B、改键/重启读回、右键面板保留 |
 | 2026-12-10 | `docs/evidence/2026-12-10-client-beam-segments-range.md` | 客户端 26.12.14 光束精度六档 + 射程默认 100/上限 200（D56）：`RenderSettings.segments` 与 `SearchlightCone`/`BeamOcclusion` 动态段数、L 面板 `OreSegmentedControl`、`BeamConfigStore` 默认/上限、`LAMP_RADIUS 208`；实机 16/32/128 切换、默认 100/拖到 200、200 格 ×128 段光柱、耗时日志 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-panel-segmented.md` | 客户端 26.12.15 单灯面板俯仰/张角改分段按钮（D57）：`OreSegmentedControl` + `tick()` 轮询、俯仰 trigger / 张角本机配置、射程仍无极滑条；实机面板截图、+15°→`airport_ptilt_p15`、60°→配置、恢复 -30°/45° |

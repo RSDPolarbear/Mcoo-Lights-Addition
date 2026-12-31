@@ -21,7 +21,7 @@
 | mod id | `mcoo_lights` |
 | 包名 | `dev.mcoo.lights` |
 | 环境 | `client` |
-| 客户端 UI 前置 | HiOre 2.0 `>=26.74.100`（可选；Vue 3 AOT 场景 + Modern 主题） |
+| 客户端 UI 前置 | HiOre 2.0 `>=26.74.100`（可选；Vue 3 AOT 场景 + SOFT 派生定制主题） |
 
 ## 2. 构建与验证
 
@@ -83,7 +83,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `26.12.32+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `27.1.1+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -121,6 +121,9 @@ L 面板「光束灯」开关同时控制激光光束），
 接入 `HiOreModCatalog.registerLauncher`，模组中心卡片可以点击打开 L 面板，`fabric.mod.json` 中文简介控制在两行内；
 `PanelIcons` / `PanelTheme` 与旧低层 widget 面板删除；单灯协议、10 tick 防抖、渲染、复制器与数据包不变；
 HiOre 最低版本升到 26.74.100，仍是可选 UI 前置；本地构建，尚未发布）。
+**27.1.1 = UI 视觉重塑**（L / 单灯面板改为深海军蓝 + 信号绿的 SOFT 派生主题 `LightsPanelTheme`，左右侧栏 +
+主区卡片布局，启用 HiOre HD 字体并在关闭/移除时恢复；两面板接入模组中心返回后的 AOT 条件组重入修复，
+L 面板保留当前页签，单灯面板固定页标题「灯具控制」+ 灯型副标题；控制/协议/10 tick 防抖/渲染/复制器与数据包不变）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -144,9 +147,10 @@ src/main/java/dev/mcoo/lights/
   client/RenderSettings.java       客户端渲染设置（L 键面板）：PAPI灯 / 探照灯 / 光束精度六档，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
   ui/SearchlightUi.java            面板入口：HiOre 是否可用（最低 26.74.100）、交互箱尺寸识别（含大灯/激光灯 0.65×0.325 判定）+ 同格光束灯/激光灯灯罩校验（D72，排除普通灯 0.5×0.5 通用箱）、标题（含「小/大光束灯」「激光灯」）、反射打开屏幕并传 parent
-  ui/SearchlightPanelScreen.java   Vue AOT 单灯面板宿主：`SearchlightPanel.vue` → Modern 512×288 + FitPolicy.NONE；页头标题来自 SearchlightUi；Host 回调发电源/转向/俯仰（`airport.ui`）、张角+射程（先 fov 后 range）、亮度（`airport.beamlight`）；张角/射程/亮度 10 tick 防抖、全服共享、本地乐观更新；三型号共用，激光灯把张角控件替换成固定平行光束提示
+  ui/LightsPanelTheme.java         两面板共用的深海军蓝 / 信号绿主题：从 OreTokens.SOFT 派生，覆盖表面、文字、强调色、按钮、开关、滑条与紧凑字号度量（27.1.1）
+  ui/SearchlightPanelScreen.java   Vue AOT 单灯面板宿主：`SearchlightPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；页标题固定「灯具控制」、副标题显示灯型；Host 回调发电源/转向/俯仰（`airport.ui`）、张角+射程（先 fov 后 range）、亮度（`airport.beamlight`）；张角/射程/亮度 10 tick 防抖、全服共享、本地乐观更新；三型号共用，激光灯把张角控件替换成固定平行光束提示
   ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化（传当前 parent）；返回 boolean 给按键层决定是否放行
-  ui/ClientRenderPanelScreen.java  客户端渲染面板宿主：`ClientRenderPanel.vue` → Modern 512×288 + FitPolicy.NONE；页头（模组中心/完成）、渲染/关于两页、PAPI/光束灯开关与光束精度六档；设置写 RenderSettings；拥有 parent 返回链
+  ui/ClientRenderPanelScreen.java  客户端渲染面板宿主：`ClientRenderPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；侧栏与主区、渲染/关于两页、PAPI/光束灯开关与光束精度六档；设置写 RenderSettings；拥有 parent 返回链
   ui/HiOreModSwitcher.java         注册 HiOreScreenRegistry（跨模组切换）与 HiOreModCatalog.registerLauncher（模组中心卡片打开 L 面板），available = SearchlightUi::available；没装 HiOre 跳过
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖（RenderSettings.papi 关时直接不介入）
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
@@ -162,8 +166,8 @@ src/main/java/dev/mcoo/lights/
   mixin/SearchlightCopyMixin.java           MultiPlayerGameMode.attack → 「灯光参数复制器」潜行复制 / 普通左键粘贴；命中灯则取消攻击包，按住去抖
   mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick + BeamOcclusion.tick + SearchlightCopyTool.tick（不依赖 Fabric API 的 tick 钩子）
 src/main/vue/
-  ClientRenderPanel.vue           L 面板 SFC：Modern 512×288，渲染/关于两页 + 模组中心入口
-  SearchlightPanel.vue            单灯 SFC：Modern 512×288，灯体控制/光束参数两卡；三型号共用，激光隐藏张角控件
+  ClientRenderPanel.vue           L 面板 SFC：自定义 SOFT 512×288，深海军蓝侧栏 + 主区，渲染/关于两页 + 模组中心入口
+  SearchlightPanel.vue            单灯 SFC：自定义 SOFT 512×288，侧栏 + 灯体控制/光束参数两卡；三型号共用，激光隐藏张角控件
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json
@@ -195,12 +199,14 @@ docs/HIORE-UI-CONTRACT.md          HiOre 2.0 Vue AOT 接入、固定场景、模
 
 **Vue AOT 面板约定**：
 
-- 根节点 `<hub theme="modern">`；场景固定 512×288，Java 侧一律
-  `page.scene().withFit(FitPolicy.NONE, Space.NONE)`（与 MFS 简单面板一致；不随窗口放大）。
+- 根节点 `<hub theme="soft">`，Java 侧用 `LightsPanelTheme.THEME`（`OreTokens.SOFT` 派生深海军蓝 / 信号绿）；
+  场景固定 512×288，`page.scene().withFit(FitPolicy.NONE, Space.NONE)`（不随窗口放大）。
 - 页面标题、页签、卡片、按钮、开关、下拉框、滑条全部由 Vue SFC 渲染；Java 只做状态读取、
   协议命令、`Host` 回调和 `page.sync(host().scene().tree())`。
 - 模组中心卡片名称/简介来自 `fabric.mod.json` 顶层 `name` / `description`；简介上限两行，
   超长会省略。`HiOreModCatalog.registerLauncher` 必须注册，否则卡片点击无反应。
+- 面板显示期间启用 HiOre HD 字体，关闭/移除时恢复快照；AOT 条件组在模组中心返回重挂载后需切页重建
+  （L 面板切当前页签，单灯面板用侧栏按钮切换内部条件），细节见 `docs/HIORE-UI-CONTRACT.md` §7。
 - AOT 语法、CSS token、公开组件、已知编译器坑见 `docs/HIORE-UI-CONTRACT.md`。不要在 Vue 模板里
   直接读 `props.x` 或恢复旧 `OreBox`/`OreTabs` 低层面板；`v-if` 只放在控件或根级节点上，
   不要放在嵌套的 `div`/`surface` 上（否则生成的 Java 缺 `lastVis` 字段）。
