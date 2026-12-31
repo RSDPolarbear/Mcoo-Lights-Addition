@@ -144,6 +144,8 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         private int coneIndex;
         private int rangeBlocks;
         private int brightnessPercent;
+        private boolean tiltDirty;
+        private int tiltStableTicks;
         private boolean beamDirty;
         private int beamStableTicks;
         private boolean lightDirty;
@@ -332,8 +334,27 @@ public final class SearchlightPanelScreen extends HiOreScreen {
             if (index < 0 || index >= stops.size()) {
                 return;
             }
+            if (index == this.tiltIndex) {
+                return;
+            }
             this.tiltIndex = index;
-            send(SearchlightCommands.tilt(this.model, stops.get(index).degrees()));
+            this.tiltDirty = true;
+            this.tiltStableTicks = 0;
+        }
+
+        @Override
+        public int stepPitch(int index, int direction) {
+            int last = this.model.pitch().stops().size() - 1;
+            return clamp(index + (direction > 0 ? 1 : -1), 0, last);
+        }
+
+        @Override
+        public String pitchLabel(int index) {
+            List<SearchlightModel.PitchStop> stops = this.model.pitch().stops();
+            if (index < 0 || index >= stops.size()) {
+                return "0°";
+            }
+            return degreeLabel(stops.get(index).degrees());
         }
 
         @Override
@@ -404,6 +425,9 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         }
 
         private void tick() {
+            if (this.tiltDirty && ++this.tiltStableTicks >= BEAM_DEBOUNCE_TICKS) {
+                flushTilt();
+            }
             if (this.beamDirty && ++this.beamStableTicks >= BEAM_DEBOUNCE_TICKS) {
                 flushBeam();
             }
@@ -413,8 +437,21 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         }
 
         private void flush() {
+            flushTilt();
             flushBeam();
             flushLight();
+        }
+
+        private void flushTilt() {
+            if (!this.tiltDirty) {
+                return;
+            }
+            this.tiltDirty = false;
+            this.tiltStableTicks = 0;
+            List<SearchlightModel.PitchStop> stops = this.model.pitch().stops();
+            if (this.tiltIndex >= 0 && this.tiltIndex < stops.size()) {
+                send(SearchlightCommands.tilt(this.model, stops.get(this.tiltIndex).degrees()));
+            }
         }
 
         private void flushBeam() {

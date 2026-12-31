@@ -6,6 +6,8 @@ interface Host {
   rotateCcw(): void
   rotateCw(): void
   setPitch(index: number): void
+  stepPitch(index: number, delta: number): number
+  pitchLabel(index: number): string
   setCone(index: number): void
   setRange(value: Float): void
   setBrightness(value: Float): void
@@ -39,6 +41,7 @@ const coneVisible = ref<boolean>(props.hasCone)
 const range = ref<Float>(props.initialRange)
 const brightness = ref<Float>(props.initialBrightness)
 const version = ref<string>(props.modVersion)
+const pitchText = computed(() => props.host.pitchLabel(pitch.value))
 const rangeText = computed(() => props.host.rangeLabel(range.value))
 const brightnessText = computed(() => props.host.brightnessLabel(brightness.value))
 const refreshPulse = ref<boolean>(false)
@@ -59,6 +62,16 @@ function rotateCw() {
 function onPitch(value: number) {
   pitch.value = value
   props.host.setPitch(value)
+}
+
+function pitchDown() {
+  pitch.value = props.host.stepPitch(pitch.value, 0)
+  props.host.setPitch(pitch.value)
+}
+
+function pitchUp() {
+  pitch.value = props.host.stepPitch(pitch.value, 1)
+  props.host.setPitch(pitch.value)
 }
 
 function onCone(value: number) {
@@ -127,7 +140,9 @@ function keepPanel() {
               </div>
               <div direction="row" class="row">
                 <label class="grow">俯仰</label>
-                <dropdown id="lamp-pitch" class="control" :items="pitchOptions" :selected="pitch" @select="onPitch" />
+                <button id="lamp-pitch-down" variant="secondary" class="step" @click="pitchDown">−</button>
+                <label class="pitch-value">{{ pitchText }}</label>
+                <button id="lamp-pitch-up" variant="secondary" class="step" @click="pitchUp">+</button>
               </div>
               <div direction="column" class="rotate-block" gap="xs">
                 <label role="label">水平转向</label>
@@ -252,6 +267,15 @@ function keepPanel() {
 }
 .control {
   width: var(--size-sm);
+  flex-shrink: 0;
+}
+.step {
+  width: var(--size-control-lg);
+  height: var(--size-control-md);
+  flex-shrink: 0;
+}
+.pitch-value {
+  width: var(--size-ok);
   flex-shrink: 0;
 }
 .rotate-block {

@@ -1,4 +1,4 @@
-# HiOre 2.0 Vue AOT UI 契约（客户端，26.12.32 起；27.1.1 视觉重塑）
+# HiOre 2.0 Vue AOT UI 契约（客户端，26.12.32 起；27.1.1 视觉重塑；27.1.2 俯仰步进器）
 
 本文是 MLA 客户端 UI 的当前事实源。旧版 `PanelTheme` / `PanelIcons` 与低层
 `SceneModel` + `OreBox` 面板已在 26.12.32 删除；不要再恢复。
@@ -105,8 +105,9 @@ super(title, parent, page.scene().withFit(FitPolicy.NONE, Space.NONE),
   副标题以 `SearchlightUi.panelTitle(boxEntityId)` 开头，显示「光束灯控制」「小光束灯控制」
   「大光束灯控制」「激光灯控制」+ `· 调整姿态、光束与共享参数。`。
   侧栏底部「模组中心」，主区页头右侧「完成」，与 L 面板相同。
-- 左卡「灯体控制」：电源开关、俯仰下拉（旧/小 7 档、大灯/激光灯 13 档）、
-  左转/右转 22.5°。分别走 `airport.ui` 动作 1/2/3 和 `SearchlightModel` 的俯仰动作表。
+- 左卡「灯体控制」：电源开关、俯仰步进器（`−` / 当前角度 / `+`；旧/小 7 档、大灯/激光灯 13 档）、
+  左转/右转 22.5°。俯仰按 `SearchlightModel` 的档位表夹取，Host 提供 `stepPitch` / `pitchLabel`；
+  俯仰命令 10 tick 防抖，关闭时 flush。电源/转向仍立即发 `airport.ui` 动作 1/2/3。
 - 右卡「光束参数」：
   - 光束灯有张角下拉（15/30/45/60°）；
   - 激光灯没有张角下拉，显示「固定细平行光束，无张角。」；
@@ -188,6 +189,11 @@ HiOreModCatalog.registerLauncher(McooLightsClient.MOD_ID,
     单灯面板无页签，使用侧栏按钮对内部 `refreshPulse` 条件切换两次。两处都必须在重新挂载后
     调用 `syncPage()`，否则只剩静态侧栏。
 11. `OreLabel` 默认为单行省略，卡片里的长说明要拆成多个短标签；不要依赖浏览器式自动换行。
+12. HiOre `OreDropdown` 弹层高度 = `items × 18 + 2` 且无滚动；13 档俯仰下拉在 512×288 画布中会
+    被裁掉末尾档位（`+75°` / `+90°`）。单灯俯仰因此用 `− / 当前角度 / +` 步进器，由 Host 按 7/13 档
+    夹取，不能把长档位表塞回普通 dropdown。步进器连续点击需 10 tick 防抖，避免短时间发送多条
+    `/trigger airport.ui` 被服务器判为刷命令；Vue AOT 脚本不支持嵌套调用、一元负号和动态数组下标，
+    步进计算与角度文案放 Java Host。
 
 ## 8. 验证清单
 
@@ -202,6 +208,7 @@ gradle -p client build
   - 模组中心卡片显示中文两行简介，点击卡片打开 L 面板；
   - 大光束灯、小光束灯、激光灯右键面板分别打开对应标题；激光灯无张角控件但保留提示；
   - 调射程/亮度后数据库存更新（`mcoo_beam` / `mcoo_beam_light`），旋转后灯体 `airport_dir_*` 改变；
+  - 大灯俯仰 `+` 到 `+90°`、`−` 到 `-90°`，小灯止于 ±45°；快速连点只发最后一条命令，关闭面板 flush；
   - 从模组中心返回后再次触发重挂载：L 的渲染/关于内容仍在、当前页签不丢，单灯两卡仍在；
   - 面板显示期间为 HarmonyOS Sans（HD），关闭后游戏界面字体恢复；
   - 去掉 HiOre 仍可启动，L 走原版进度，不出现 `NoClassDefFoundError`。

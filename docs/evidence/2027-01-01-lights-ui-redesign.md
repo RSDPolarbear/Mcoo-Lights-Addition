@@ -110,3 +110,5 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
   `[墨客小筑]mcoo-lights-client-27.1.1+mc26.2.jar`（140676 字节）；
   安装后 SHA-1 `f672027b76a1ee26aaebec8062912ca45105d524` 与构建产物一致，旧 jar 不存在。
   隔离 `_test_lights` profile 也保留同一 27.1.1 jar。
+- 后续修正：用户随后反馈俯仰角度显示不全，客户端升级为 **27.1.2**（俯仰步进器 + 10 tick 防抖），
+  主 PCL 与隔离 profile 已替换为 27.1.2；详见 `docs/evidence/2027-01-01-pitch-stepper.md`。
