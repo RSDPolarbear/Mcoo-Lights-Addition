@@ -43,7 +43,7 @@
 `LightsPanelTheme.THEME`（SOFT 派生），`FitPolicy.NONE` + `Space.NONE`：
 
 ```text
-┌ Mcoo / LIGHTS CLIENT / v27.1.3 ┐  渲染                    [完成]
+┌ Mcoo / LIGHTS CLIENT / v27.1.4 ┐  渲染                    [完成]
 │ 设置                             │  管理客户端灯光显示与光束精度。
 │ [渲染]  ← 当前                   │ ┌ 客户端渲染 ──┐ ┌ 光束精度 ─────┐
 │  关于                            │ │ PAPI 灯头  ● │ │ 遮挡与分段 [32▾] │
@@ -145,7 +145,7 @@
 
 ## 6. 验证
 
-当前版本（27.1.3，HiOre 2.0 `26.74.100+26.2`，隔离 profile）：
+当前版本（27.1.4，HiOre 2.0 `26.74.100+26.2`，隔离 profile）：
 
 - 构建：`hioreValidateVue OK (2 files)` + `gradle build` 通过；
 - L 键打开：深海军蓝侧栏 + 主区卡片、渲染/关于两页、PAPI 与光束灯开关、光束精度 32→64、设置文件写入；

@@ -2,9 +2,9 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2027-01-01（**数据包 26.46.0（`v26.46.0`）不变；客户端 27.1.3 本地构建（淡黄主题 + 俯仰数值居中），尚未推送/发布；PCL 主实例已换装 27.1.3**）
+> **最后更新**：2027-01-01（**数据包 26.46.0（`v26.46.0`）不变；客户端 27.1.4 本地构建（新模组 logo + HiOre 菜单图标），尚未推送/发布；PCL 主实例已换装 27.1.4**）
 >
-> **当前 UI（客户端 27.1.3）**：HiOre 2.0 Vue AOT + SOFT 派生「深海军蓝底板 + 淡黄色强调」主题（`LightsPanelTheme`，底板色不变），512×288 左侧栏 + 主区卡片，启用 HD 字体并修复模组中心返回重挂载；单灯俯仰为 `− / 居中只读角度 / +` 步进器（13/7 档，10 tick 防抖）；细节以
+> **当前 UI（客户端 27.1.4）**：HiOre 2.0 Vue AOT + SOFT 派生「深海军蓝底板 + 淡黄色强调」主题（`LightsPanelTheme`，底板色不变），512×288 左侧栏 + 主区卡片，启用 HD 字体并修复模组中心返回重挂载；单灯俯仰为 `− / 居中只读角度 / +` 步进器（13/7 档，10 tick 防抖）；品牌 logo 为 `05 Mcoo Lights Client.svg`（PCL/Fabric 元数据 + HiOre 菜单行）；细节以
 > `client/docs/HIORE-UI-CONTRACT.md`、`client/docs/CLIENT-SETTINGS-PANEL.md`、
 > `client/docs/SEARCHLIGHT-PANEL.md` 和 `client/AGENTS.md` 为准。本文件下文凡出现
 > 320×180 / 480×156、低层 `OreBox`/widget、`PanelTheme`/`PanelIcons`、HiOre 26.52.57/26.52.60
@@ -16,8 +16,8 @@
 
 - **项目**：MC Java **26.2** 纯原版灯光包（**数据包**；资源包自 26.22.0 冻结，只服务旧存档）；纸用铁砧改名 → 放进展示框 → 变成**展示实体灯**；**潜行 + 右键**回收纸 + 原框（普通右键不回收）。不注册任何 registry。
 - **规模**：**25 类灯（25 号含旧/小/大 3 个纸名，26 号激光灯）**，全部原版方块、**数据包零资源包引用**；namespace 固定 `airport`；`pack_format` 107（资源包 88 冻结）。
-- **当前版本**：数据包 **26.46.0（已发布 `v26.46.0`；26 号激光灯转轴盖改黑色 D80）**；客户端 **27.1.3**（本地构建、尚未发布；最近已发布仍为 `v26.12.31`，数据包不变）。dist SHA-1 `228ccdf4`，见 DEPLOY。
-- **HiOre 2.0 Vue AOT UI（客户端 27.1.3，本地构建）**：L 面板和单灯面板在 26.12.32 的 Vue AOT 基础上改为 `LightsPanelTheme`（`OreTokens.SOFT` 派生）深海军蓝底板 + 淡黄色强调主题、左侧栏 + 主区卡片、HarmonyOS Sans HD 字体；L 侧栏「渲染 / 关于 / 模组中心」，单灯固定页标题「灯具控制」+ 灯型副标题；增加模组中心返回重挂载时的 AOT 条件组重建。**27.1.2** 将单灯俯仰从会被 512×288 画布裁掉 `+75°/+90°` 的长下拉改为 `− / 当前角度 / +` 步进器，Host 按 7/13 档夹取，俯仰命令 10 tick 防抖、关闭 flush、同档位不重发；**27.1.3** 保持底板/卡片深海军蓝不变，把强调色/选中态/开关/滑条/焦点改淡黄，并用 Java slot 的居中 `OreLabel` 让俯仰数值在 `−` / `+` 正中间。视觉证据 `docs/evidence/2027-01-01-lights-ui-redesign.md`、`2027-01-01-pitch-stepper.md`、`2027-01-01-yellow-theme-centered-pitch.md`；产物 `client/build/libs/mcoo-lights-client-27.1.3+mc26.2.jar`（142659 字节，SHA-1 `9ebfe53c`）。
+- **当前版本**：数据包 **26.46.0（已发布 `v26.46.0`；26 号激光灯转轴盖改黑色 D80）**；客户端 **27.1.4**（本地构建、尚未发布；最近已发布仍为 `v26.12.31`，数据包不变）。dist SHA-1 `228ccdf4`，见 DEPLOY。
+- **HiOre 2.0 Vue AOT UI（客户端 27.1.4，本地构建）**：L 面板和单灯面板在 26.12.32 的 Vue AOT 基础上改为 `LightsPanelTheme`（`OreTokens.SOFT` 派生）深海军蓝底板 + 淡黄色强调主题、左侧栏 + 主区卡片、HarmonyOS Sans HD 字体；L 侧栏「渲染 / 关于 / 模组中心」，单灯固定页标题「灯具控制」+ 灯型副标题；增加模组中心返回重挂载时的 AOT 条件组重建。**27.1.2** 将单灯俯仰从会被 512×288 画布裁掉 `+75°/+90°` 的长下拉改为 `− / 居中角度 / +` 步进器，Host 按 7/13 档夹取，俯仰命令 10 tick 防抖、关闭 flush、同档位不重发；**27.1.3** 保持底板/卡片深海军蓝不变，把强调色/选中态/开关/滑条/焦点改淡黄，并用 Java slot 的居中 `OreLabel` 让俯仰数值在 `−` / `+` 正中间；**27.1.4** 换用用户提供的 `05 Mcoo Lights Client.svg`：保留源 SVG 与 128×128 `icon.png`，`fabric.mod.json` 设置标准 `icon`（PCL/Fabric 模组 logo），HiOre 切换菜单 `Entry` 用 `textureIconId=mcoo_lights:textures/gui/icon.png` 取代 `OreIcons.MENU` 三条杠。视觉证据 `docs/evidence/2027-01-01-lights-ui-redesign.md`、`2027-01-01-pitch-stepper.md`、`2027-01-01-yellow-theme-centered-pitch.md`、`2027-01-01-lights-logo.md`；产物 `client/build/libs/mcoo-lights-client-27.1.4+mc26.2.jar`（163131 字节，SHA-1 `7aab215c`）。
 - **26.12.32 HiOre Vue AOT 首次接入**：L 面板和单灯面板改用 `ClientRenderPanel.vue` / `SearchlightPanel.vue`，删除旧 `PanelIcons` / `PanelTheme` 与低层 `OreBox`；模组中心卡片由 `suggests.hiore >=26.74.100` 自动发现，`HiOreModCatalog.registerLauncher` 点击打开 L 面板，`fabric.mod.json` 中文两行简介；HiOre 仍可选（无 HiOre 启动 / L 回退已验证）。证据 `docs/evidence/2026-12-30-hiore2-vue-ui.md`。
 - **客户端规则整理（issue #1，客户端 26.12.31，已发布 `v26.12.31`）**：新增 `client/SearchlightModel`（型号规格 + 7/13 档 `角度→动作号` 表 + 是否有张角）与 `client/SearchlightCommands`（`tilt` / 固定先 fov 后 range 的 `beam` / `brightness`）；面板按钮/读回、复制器量化/夹取与 trigger 文本共用。数据包 26.46.0、动作号、协议、存档、布局、发送策略与渲染不变。发布校验/证据 `docs/evidence/2026-12-25-release-26.12.31.md`，重构证据 `docs/evidence/2026-12-24-searchlight-rule-refactor.md`。
 - **命名**：25 号光束灯家族（26.35.0 起三纸名：旧 `光束灯` 1.0× / `小光束灯` 0.5× / `大光束灯` 1.3×；26.36.0 大灯改移动头模型；26.37.0 大灯俯仰 13 档；26.38.0 大灯 17 件分层配色）；旧纸名「探照灯」不再转换；内部 tag / 函数 / 脚本 / 文档路径仍叫 `search` / `SEARCHLIGHT-*`（历史 D 记录里的"探照灯"不重写）。
@@ -43,32 +43,47 @@
 - **单灯面板只对光束灯家族打开（D72，客户端 26.12.27，已随 v26.38.0 发布）**：交互箱尺寸匹配后还要求同格有 `SearchlightCone.extract` 可识别的光束灯灯罩，普通机场灯/PAPI 的 0.5×0.5 通用箱不再误弹光束灯面板；老灯 0.5×0.5/0.375×0.25 额外箱保留。实机普通灯右键 3 次无面板、旧/小/大右键分别开 7/7/13 段面板、模拟老灯额外 0.5×0.5 头箱仍可开。数据包 26.37.0 不变；客户端 jar `26.12.27+mc26.2`（99318 字节，SHA-1 `4e3c139e`）；证据 `docs/evidence/2026-12-24-panel-only-searchlight.md`。
 - **大光束灯分层配色（D73，数据包 26.38.0，已发布 v26.38.0）**：大灯从 12 件黑壳改为 **17 件**——灰底座 + 浅灰顶缘 + 铁色提手，铁灰 U 型支架 + 灰色转轴盖，黑灯箱 + 浅灰后盖 + 灰前框 + 白玻璃灯罩 + 白衬板；顶部浅灰盖板按用户要求删除（灯箱顶面保持黑色）。灯罩/枢轴/交互箱/俯仰协议不变，客户端 26.12.27 不变。实机三盏地面灯共 51 个展示实体 + 3 个交互箱，斜前/正/侧/背截图确认分层；数据包 26.38.0（154 文件 210020 字节，SHA-1 `5cefe39e`）；证据 `docs/evidence/2026-12-24-large-lamp-layers.md`。
 - **26 号激光灯（D80 外观定稿，数据包 26.46.0 + 客户端 26.12.30，已随 v26.46.0 发布）**：26.39.0 初版红激光 → 26.40.0 白色平行光/地面+吊装/大灯共用外观 → 26.41.0 独立扁灯箱/小石英灯孔 → 26.42.0 黑色单底板/矮细灯弓 → 26.43.0 灯弓灰色混凝土 → 26.44.0 灯弓厚度恢复、左右收窄 → 26.45.0 灯箱加长、灯孔内嵌、灯弓前后宽 4px。最终——纸名 `激光灯`，**独立 13 件移动头**（黑色单底板 0.75×0.0625×0.5；枢轴 0.38；灰色混凝土横梁（转轴盖黑色） 0.52×0.05×0.25、两臂 0.018×0.37×0.25 @ x=0.249/0.751、转轴盖 0.02×0.10×0.14；扁长黑灯箱 0.46×0.22×0.46 @ z=0.51；前脸 4 条挡板围出 0.14² 小孔；小石英灯孔 0.125×0.125×0.0625 @ z=0.29125，内嵌 0.02），地面 Facing 1 + 吊装 Facing 0，16 向×13 俯仰；转换 `convert_search_laser(_ceiling)` 打 `airport_kind_search_laser(_ceiling)` + `airport_search_size_large` + `airport_laser`；姿态独立 `search_apply_pose_laser_*`，大灯区域保持普通 17 件。**客户端**识别 quartz + 小灯孔 scale，`modelScale=1.3`，白色 1 像素无张角平行光束，单射线遮挡；当前单灯面板用固定平行光提示替代张角下拉；客户端 26.12.30 无需升级。**实机**：地面/吊装各 13 展示 + 0.65×0.325 箱；16/16 yaw；p90/dir_5；墙面不转换；潜行回收；白墙截断。数据包 26.46.0（158 文件 270196 字节，SHA-1 `228ccdf4`）；证据 `docs/evidence/2026-12-24-laser-lamp.md`。
-- **25 号光束灯单灯面板（当前 27.1.3；历史 D48/D71）**：右键光束灯/激光灯交互箱 → 弹 HiOre 2.0 Vue AOT 单灯面板（`SearchlightPanel.vue`，深海军蓝底板 + 淡黄色强调 SOFT 派生主题，512×288 侧栏 + 两卡「灯体控制 / 光束参数」，HD 字体）。电源/转向/俯仰走 `SearchlightModel` + `/trigger airport.ui`（旧/小 7 档、大灯/激光灯 13 档）；俯仰是 `− / 居中只读角度 / +` 步进器（`stepPitch`，Host 按型号夹取，10 tick 防抖、关闭 flush；角度值由 `pitch-value` Java slot 的 `OreLabel(TextAlign.CENTER)` 实时刷新）；张角+射程走 `airport.fov`→`airport.range`，亮度走 `airport.beamlight`；光束与亮度分别 10 tick 防抖，本机乐观写共享配置；激光灯用固定平行光提示替代张角下拉，三型号共用同一布局。固定页标题「灯具控制」+ 灯型副标题；只对三型号光束灯/激光灯打开（D72）；潜行右键仍是回收。`SearchlightPanelMixin` 负责右键拦截，`SearchlightUi` 负责交互箱/灯罩识别、标题和反射，`SearchlightCopyTool` 共用规则。契约 `client/docs/SEARCHLIGHT-PANEL.md`、`client/docs/HIORE-UI-CONTRACT.md`。
+- **25 号光束灯单灯面板（当前 27.1.4；历史 D48/D71）**：右键光束灯/激光灯交互箱 → 弹 HiOre 2.0 Vue AOT 单灯面板（`SearchlightPanel.vue`，深海军蓝底板 + 淡黄色强调 SOFT 派生主题，512×288 侧栏 + 两卡「灯体控制 / 光束参数」，HD 字体）。电源/转向/俯仰走 `SearchlightModel` + `/trigger airport.ui`（旧/小 7 档、大灯/激光灯 13 档）；俯仰是 `− / 居中只读角度 / +` 步进器（`stepPitch`，Host 按型号夹取，10 tick 防抖、关闭 flush；角度值由 `pitch-value` Java slot 的 `OreLabel(TextAlign.CENTER)` 实时刷新）；张角+射程走 `airport.fov`→`airport.range`，亮度走 `airport.beamlight`；光束与亮度分别 10 tick 防抖，本机乐观写共享配置；激光灯用固定平行光提示替代张角下拉，三型号共用同一布局。固定页标题「灯具控制」+ 灯型副标题；只对三型号光束灯/激光灯打开（D72）；潜行右键仍是回收。`SearchlightPanelMixin` 负责右键拦截，`SearchlightUi` 负责交互箱/灯罩识别、标题和反射，`SearchlightCopyTool` 共用规则。契约 `client/docs/SEARCHLIGHT-PANEL.md`、`client/docs/HIORE-UI-CONTRACT.md`。
 - **墙面灯点击箱（D38→D39，26.24.1 / 26.24.2）**：26.24.1 从整格 1.0×1.0 收紧成贴合箱；26.24.2 发现 **`interaction` 的 bbox 以位置为底面中心**（不是箱心），所以把 y 改成**箱底**、整箱下移半个箱高，并贴灯体收紧：13 = 0.5×0.395（长边减半，底 0.3025）、19 = 0.395×0.7075（0.14625）、20 = 0.395×0.395（0.3025）、21 = 0.395×0.7075（0.14625）、22 = 0.395×0.875（底 0.0625，不撑满一格高）、24 = 0.5×0.395（长边减半，底 0.3025）。普通机场灯 0.5×0.5 贴地本来就以 0 为底，不动；PAPI 不动。`check_transforms` 会校验「尺寸 / 位置=箱底 / 完整包住灯体」。
 - **四显示自动闭塞不做（26.24.0 讨论结论）**：四显示=绿/绿黄/黄/红，绿黄是两个灯同亮；游戏里矿车不读灯，多一档预告没有收益，D37 记「不做」。
 - **公路灯光一期收口**：13 机动车 / 19 行人 / 20 黄闪，共 **3 种**（D28）。铁路体系：21 区间 + 22 进站已落地，23 号蓝白调车不做。
 - **资源包冻结（D32，26.22.0）**：从 26.22.0 起资源包停止更新；`build.py` 只出数据包、Release 只附数据包，资源包留作旧存档 26.8.0 前旧灯兼容。
-- **客户端模组（D40，当前 27.1.3 本地构建、尚未发布）**：`client/` 是纯客户端 Fabric 26.2 / Java 25 子项目，mod id `mcoo_lights`，版本独立于数据包（`client/VERSION`）。核心功能不依赖 Fabric API；UI 用可选 HiOre 2.0（`suggests >=26.74.100`，HiOre class 69 → 屏幕类反射实例化），没装 HiOre 时启动、渲染、L 回退均已实测（旧 HiOre 启动硬失败）。当前能力：PAPI 每帧逐玩家着色、光束灯/激光灯客户端光束与遮挡、L 面板、单灯面板、模组中心卡片、灯光参数复制器、HiOre 2.0 Vue AOT + 深海军蓝 / 淡黄色 UI + 俯仰步进器。最新已发布客户端仍为 **26.12.31**；**PAPI 多人各自颜色仍待实测**。构建前置于 `client/libs`（HiOre 2.0 jar + Vue AOT 插件本地 Maven，Node.js 24+，均不进发布 jar）。许可 GPL-3.0-only；契约 `client/AGENTS.md`、`client/docs/HIORE-UI-CONTRACT.md`。
-- **L 键全局面板（当前 27.1.3；历史 D55/D56/D59）**：原版 `KeyMapping` 默认 **L**（分类 `Mcoo Lights`，`OptionsMixin` 进按键列表，**不依赖 Fabric API**）；`KeyboardHandlerMixin` 在 `keyPress` HEAD 优先打开面板（与「进度」同键时面板优先；HiOre 不可用或打开失败则放行给原版）。界面为 `ClientRenderPanel.vue` 深海军蓝底板 / 淡黄色强调 SOFT 派生 512×288：侧栏「设置 → 渲染 / 关于 / 模组中心」，主区页头「完成」；渲染页两个开关（PAPI 灯头 / 光束灯·激光灯，关 = 未装模组效果）+ 光束精度六档（16/24/32/48/64/128，默认 32）；关于页含版本/GPL-3.0/HiOre 致谢。设置写 `config/mcoo_lights_render.txt`，只影响本机。契约 `client/docs/CLIENT-SETTINGS-PANEL.md`、`client/docs/HIORE-UI-CONTRACT.md`。
+- **客户端模组（D40，当前 27.1.4 本地构建、尚未发布）**：`client/` 是纯客户端 Fabric 26.2 / Java 25 子项目，mod id `mcoo_lights`，版本独立于数据包（`client/VERSION`）。核心功能不依赖 Fabric API；UI 用可选 HiOre 2.0（`suggests >=26.74.100`，HiOre class 69 → 屏幕类反射实例化），没装 HiOre 时启动、渲染、L 回退均已实测（旧 HiOre 启动硬失败）。当前能力：PAPI 每帧逐玩家着色、光束灯/激光灯客户端光束与遮挡、L 面板、单灯面板、模组中心卡片、灯光参数复制器、HiOre 2.0 Vue AOT + 深海军蓝 / 淡黄色 UI + 俯仰步进器；模组 logo 为用户提供的 SVG（PCL/Fabric `icon` 与 HiOre 菜单纹理）。最新已发布客户端仍为 **26.12.31**；**PAPI 多人各自颜色仍待实测**。构建前置于 `client/libs`（HiOre 2.0 jar + Vue AOT 插件本地 Maven，Node.js 24+，均不进发布 jar）。许可 GPL-3.0-only；契约 `client/AGENTS.md`、`client/docs/HIORE-UI-CONTRACT.md`。
+- **L 键全局面板（当前 27.1.4；历史 D55/D56/D59）**：原版 `KeyMapping` 默认 **L**（分类 `Mcoo Lights`，`OptionsMixin` 进按键列表，**不依赖 Fabric API**）；`KeyboardHandlerMixin` 在 `keyPress` HEAD 优先打开面板（与「进度」同键时面板优先；HiOre 不可用或打开失败则放行给原版）。界面为 `ClientRenderPanel.vue` 深海军蓝底板 / 淡黄色强调 SOFT 派生 512×288：侧栏「设置 → 渲染 / 关于 / 模组中心」，主区页头「完成」；渲染页两个开关（PAPI 灯头 / 光束灯·激光灯，关 = 未装模组效果）+ 光束精度六档（16/24/32/48/64/128，默认 32）；关于页含版本/GPL-3.0/HiOre 致谢。设置写 `config/mcoo_lights_render.txt`，只影响本机。契约 `client/docs/CLIENT-SETTINGS-PANEL.md`、`client/docs/HIORE-UI-CONTRACT.md`。
 - **仓库**：`main` 本地已提交本次改动、工作区干净（尚未推送）；最新 Release **`v26.12.31`**（纯客户端 26.12.31，数据包仍 26.46.0）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**（数据包 26.27.0 + 客户端 26.12.16）与 **`v26.12.17`**（纯客户端）均有 GitHub Release。发布页 https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.38.0 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
-- **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前未运行（25566/25575 未监听）**，需要时按 §5 启动服务器，再用 `E:\Harness\_launch\launch-lights-test.bat` 开客户端。数据包已同步到 **26.46.0**（158 文件；本轮 1500 区域 UI 测试灯/平台/forceload 已清理，`BeamTest` 回到出生点）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**EMP 测试**：原来的 470–540 测试光束灯已被清场；玩家 `RSDPolarbear` 已加 `airport_cleaner` 标签；主客户端 mods 已替换为 **27.1.3** jar（`[墨客小筑]mcoo-lights-client-27.1.3+mc26.2.jar`，142659 字节，SHA-1 `9ebfe53c`），旧 jar 已删除；隔离 UI 测试 profile `E:\Harness\_test_lights` 也已装 27.1.3，测试服已停止。
-- **下一步**：**数据包 26.46.0（`v26.46.0`）已发布并推送；客户端 27.1.3 本地构建，未推送/未发布**；PCL 主实例已换装 27.1.3。等待用户明确指示是否继续调整 UI 或发布客户端。后续可选：① 面板打开期间实时刷新（§2 任务 1）；② `/trigger` 服务端日志噪声（§2 任务 2）；③ 客户端模组多人验证；④ 总线值手动清空入口；⑤ 激光灯后续（墙面/多色等）待用户提需求。
+- **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前未运行（25566/25575 未监听）**，需要时按 §5 启动服务器，再用 `E:\Harness\_launch\launch-lights-test.bat` 开客户端。数据包已同步到 **26.46.0**（158 文件；本轮 1500 区域 UI 测试灯/平台/forceload 已清理，`BeamTest` 回到出生点）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**EMP 测试**：原来的 470–540 测试光束灯已被清场；玩家 `RSDPolarbear` 已加 `airport_cleaner` 标签；主客户端 mods 已替换为 **27.1.4** jar（`[墨客小筑]mcoo-lights-client-27.1.4+mc26.2.jar`，163131 字节，SHA-1 `7aab215c`），旧 jar 已删除；隔离 UI 测试 profile `E:\Harness\_test_lights` 也已装 27.1.4（临时 MFS 抽屉测试依赖/配置已清理），测试服已停止。
+- **下一步**：**数据包 26.46.0（`v26.46.0`）已发布并推送；客户端 27.1.4 本地构建，未推送/未发布**；PCL 主实例已换装 27.1.4。等待用户明确指示是否继续调整 UI 或发布客户端。后续可选：① 面板打开期间实时刷新（§2 任务 1）；② `/trigger` 服务端日志噪声（§2 任务 2）；③ 客户端模组多人验证；④ 总线值手动清空入口；⑤ 激光灯后续（墙面/多色等）待用户提需求。
 
 ## 1. 现在在哪
 
 | 项 | 值 |
 | :--- | :--- |
-| 版本 / 分支 | `26.46.0` / `main`（数据包 **已发布 `v26.46.0`**；客户端 **27.1.3 本地构建**，尚未推送/发布；最近发布仍为 26.12.31 纯客户端） |
-| 工作区 | 本轮 27.1.3 主题与居中修正本地提交（尚未推送；以 `git status` 为准） |
-| 产物 | `dist/Mcoo-Lights-addition-26.46.0-datapack.zip`（158 文件，270196 字节，只出数据包，SHA-1 `228ccdf4`；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-27.1.3+mc26.2.jar`（142659 字节，SHA-1 `9ebfe53c`，本地构建、未发布，已装入 PCL 主实例与隔离 `_test_lights`；最新发布仍为 26.12.31 的 106052 字节 / `12150e6c`） |
+| 版本 / 分支 | `26.46.0` / `main`（数据包 **已发布 `v26.46.0`**；客户端 **27.1.4 本地构建**，尚未推送/发布；最近发布仍为 26.12.31 纯客户端） |
+| 工作区 | 本轮 27.1.4 logo/图标本地提交（尚未推送；以 `git status` 为准） |
+| 产物 | `dist/Mcoo-Lights-addition-26.46.0-datapack.zip`（158 文件，270196 字节，只出数据包，SHA-1 `228ccdf4`；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-27.1.4+mc26.2.jar`（163131 字节，SHA-1 `7aab215c`，本地构建、未发布，已装入 PCL 主实例与隔离 `_test_lights`；最新发布仍为 26.12.31 的 106052 字节 / `12150e6c`） |
 | 灯具 | 1–26 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / 道口信号灯 4 / **光束灯：旧/小 5 展示、大 17 展示（+1 交互箱）** / **激光灯 13 展示（+1 交互箱，扁长灯箱/内嵌灯孔/4px 灯弓）**（改过张角/射程的光束灯另有 1 个 0 尺寸 `airport_search_bus`，改过亮度再 +1 个 `airport_search_bus_light`；激光灯无总线） |
 | 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 光束灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档、112 套姿态、HiOre 六行面板、射程/张角按灯配置、Iris 光影兼容；**26.27.0**：光束灯**吊装**（D54），已发布 `v26.27.0`；**客户端 26.12.11–22**：光柱遮挡（D52）、玻璃透光/染色（D53）、L 键面板（D55）、光束精度/射程上限（D56）、俯仰张角分段（D57）、选中条淡黄（D58）、HiOre 跨模组切换（D59）、张角/射程全服共享（D61）、面板去注释（D62）、亮度全服共享（D63）、改名光束灯（D64）、**灯光参数复制器（D65）**；**26.28.0–26.32.0（已发布 `v26.32.0`）**：红石灯联动（D60）、张角/射程/亮度全服共享（D61/D63）、改名光束灯（D64）、复制/粘贴工具（D65：`airport.dir` + `airport.power` 两条 trigger）；**26.33.0（已发布 `v26.33.0`）**：EMP 清理雪球（D67，管理员命名雪球落点 32 格清场，不返还）；**26.34.0（已发布 `v26.34.0`）**：9/10 号大灯罩加厚 0.5px（D68，灯罩厚度 0.5px→1px）；**26.35.0（已发布，随 v26.38.0）**：25 号光束灯三尺寸（D69，旧 1.0× / 小 0.5× / 大 1.3×；客户端 26.12.24）；**26.36.0（已发布，随 v26.38.0）**：大光束灯移动头（D70，黑壳白灯罩、俯仰 ±90° 每 30°；客户端 26.12.25）；**26.37.0（已发布，随 v26.38.0）**：大灯俯仰扩到 13 档每 15°（D71；客户端 26.12.26）；**客户端 26.12.27（已发布，随 v26.38.0）**：单灯面板只对光束灯家族打开（D72）；**26.38.0（已发布，随 v26.38.0）**：大光束灯 17 件分层配色（D73，灰底座/铁灰灯弓/黑灯箱，顶部无盖板）；**26.46.0 + 客户端 26.12.30（已发布 `v26.46.0`）**：26 号激光灯转轴盖改黑色（D80）；**客户端 26.12.31（已发布 `v26.12.31`，已装入 PCL）**：issue #1 光束灯面板/复制器规则重构 |
-| 本轮新增 | 客户端 27.1.3（本地构建）：底板不变、强调色改淡黄；俯仰数值用 Java slot 居中并随 `setPitch` 刷新；此前 27.1.2 俯仰步进 + 防抖、27.1.1 视觉重塑；证据 `docs/evidence/2027-01-01-yellow-theme-centered-pitch.md`、`2027-01-01-pitch-stepper.md`、`2027-01-01-lights-ui-redesign.md` |
+| 本轮新增 | 客户端 27.1.4（本地构建）：用户 SVG 作为模组 logo（`fabric.mod.json` icon + 128×128 PNG）；HiOre 切换菜单用 `textureIconId` 替换三条杠；此前 27.1.3 淡黄主题/数值居中、27.1.2 俯仰步进 + 防抖、27.1.1 视觉重塑；证据 `docs/evidence/2027-01-01-lights-logo.md`、`2027-01-01-yellow-theme-centered-pitch.md`、`2027-01-01-pitch-stepper.md`、`2027-01-01-lights-ui-redesign.md` |
 | 未做 | 面板实时刷新（共享值后更明显）、`/trigger` 服务端日志噪声（聊天提示仍按原版显示给本人 + OP）、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、总线值手动清空入口 |
 
 ## 2. 下一步（优先级）
 
-### 本轮完成（2027-01-01）：淡黄色主题 + 俯仰数值居中（客户端 27.1.3，本地构建）
+### 本轮完成（2027-01-01）：新模组 logo + HiOre 菜单图标（客户端 27.1.4，本地构建）
+
+- 用户提供 `C:\Users\Lenovo\Downloads\05 Mcoo Lights Client.svg`：模组 logo 换成它，HiOre 菜单前三条杠也换成它。
+- 保留原始 SVG 到 `assets/mcoo_lights/icon.svg`；Edge headless 渲染为 1024 PNG 后用 Pillow LANCZOS
+  生成 128×128 RGBA `assets/mcoo_lights/icon.png`，同一 PNG 复制到
+  `assets/mcoo_lights/textures/gui/icon.png`。
+- `fabric.mod.json` 增加 `"icon": "assets/mcoo_lights/icon.png"`（PCL / Fabric 模组 logo）；
+  `HiOreModSwitcher` 的 `HiOreScreenRegistry.Entry` 改 `icon=null`、`textureIconId=mcoo_lights:textures/gui/icon.png`，
+  取代 `OreIcons.MENU` 三条杠。
+- 验证：Gradle 构建通过；隔离 profile 临时加载 MFS 依赖，打开隔离客户端 MFS 面板 →「切换模组」→
+  HiOre 抽屉实机看到 `Mcoo Lights` 行显示新 logo、MFS 条目不受影响；临时依赖/配置清理；测试服停止。
+  证据 `docs/evidence/2027-01-01-lights-logo.md`。
+- 产物 `mcoo-lights-client-27.1.4+mc26.2.jar`（163131 字节，SHA-1 `7aab215cd06f081837b944a1edc3e796b4ed6dcd`），
+  已替换 PCL 主实例与隔离 `_test_lights` 的旧 jar；数据包 26.46.0 未动。
+
+### 前一轮（2027-01-01）：淡黄色主题 + 俯仰数值居中（客户端 27.1.3，本地构建）
 
 - 用户要求：数字参数在 `−` / `+` 中间居中；整体 UI 主题色改淡黄色，底板颜色不变。
 - `LightsPanelTheme` 仅替换强调色/选中态：`ACCENT_*` 淡黄 `#FFE08A`、`SECONDARY_*` 暖暗金 `#3B321B`，
@@ -81,7 +96,7 @@
 - 产物 `mcoo-lights-client-27.1.3+mc26.2.jar`（142659 字节，SHA-1 `9ebfe53c021c413c30cb3ff5391c89e8964f8ba5`），
   已替换 PCL 主实例与隔离 `_test_lights` 的旧 jar；数据包 26.46.0 未动。
 
-### 前一轮（2027-01-01）：俯仰步进器 + 防抖（客户端 27.1.2，本地构建）
+### 更前一轮（2027-01-01）：俯仰步进器 + 防抖（客户端 27.1.2，本地构建）
 
 - 用户反馈“俯仰角度显示不全”：HiOre 13 档 dropdown 弹层高 236 设计像素且无滚动，被固定 512×288 画布
   裁掉 `+75°/+90°`；单灯页改为 `− / 当前角度 / +` 步进器，当前值始终完整显示。
@@ -94,7 +109,7 @@
 - 产物 `mcoo-lights-client-27.1.2+mc26.2.jar`（141662 字节，SHA-1 `721ad039e40bffe243f1fe935a038e0ee7d4e96d`），
   已替换 PCL 主实例与隔离 `_test_lights` 的旧 jar；数据包 26.46.0 未动。
 
-### 更前一轮（2027-01-01）：UI 视觉重塑（客户端 27.1.1，本地构建）
+### 再前一轮（2027-01-01）：UI 视觉重塑（客户端 27.1.1，本地构建）
 
 - 参照 Mcoo Flight Simulator 设置页，新增 `LightsPanelTheme`（SOFT 派生深海军蓝 / 信号绿），两个面板改为
   侧栏 + 主区卡片，启用 HarmonyOS Sans（HD）并在关闭/移除时恢复。
@@ -270,7 +285,7 @@ trigger（同值 0 条）；剪贴板只存内存。客户端 `MultiPlayerGameMo
 | 改 26 号激光灯（D74–D80，数据包 26.46.0 + 客户端 26.12.30） | `tools/gen_searchlight.py`（`LASER_PIECES` 13 件独立外观 + `airport_kind_search_laser` + `search_apply_pose_laser_*` + 大灯区域恢复 17 件 + `--check`/`--write`）+ 数据包 `convert_frame` / `convert_frame_ceiling` / `take_lamp_corner`（大灯纸名行排除 `airport_light_laser`）+ 客户端 `SearchlightCone`（小石英灯孔识别 / `modelScale=1.3` / `emitLaser` / `BeamOcclusion` 单射线 / `effectiveConfig`）+ `SearchlightPanel.vue` / `SearchlightPanelScreen`（固定平行光提示，无张角下拉）+ `SearchlightUi` / `SearchlightCopyTool` + `docs/DISPLAY-RENDERING.md` §4.14 + `client/docs/LASER-BEAM.md` + 证据 `docs/evidence/2026-12-24-laser-lamp.md` |
 | 改光束灯型号规格 / trigger 命令（issue #1，客户端 26.12.31） | `client/.../client/SearchlightModel.java` + `SearchlightCommands.java` + `SearchlightPanelScreen.java` + `SearchlightCopyTool.java` + `client/docs/SEARCHLIGHT-{PANEL,COPY}.md` + 证据 `docs/evidence/2026-12-24-searchlight-rule-refactor.md` |
 | 改客户端模组 / PAPI 覆盖 | `client/AGENTS.md` + `client/docs/PAPI-OVERRIDE.md` + `docs/PAPI-MOD-CONTRACT.md` + `client/src/main/java/dev/mcoo/lights/mixin/PapiDisplayMixin.java` |
-| 改 HiOre 2.0 Vue AOT UI（客户端 27.1.3） | `client/AGENTS.md` §2/§4 + `client/docs/HIORE-UI-CONTRACT.md` + `client/src/main/vue/*.vue` + `client/.../ui/{ClientRenderPanel,Searchlight}Screen.java` + `LightsPanelTheme.java` + `HiOreModSwitcher.java` + `client/build.gradle` / `settings.gradle` / `client/.gitignore` + `client/libs` 本地前置说明 + 证据 `docs/evidence/2027-01-01-lights-ui-redesign.md`、`2027-01-01-pitch-stepper.md`、`2027-01-01-yellow-theme-centered-pitch.md`（26.12.32 首版证据 `2026-12-30-hiore2-vue-ui.md`） |
+| 改 HiOre 2.0 Vue AOT UI（客户端 27.1.4） | `client/AGENTS.md` §2/§4 + `client/docs/HIORE-UI-CONTRACT.md` + `client/src/main/vue/*.vue` + `client/.../ui/{ClientRenderPanel,Searchlight}Screen.java` + `LightsPanelTheme.java` + `HiOreModSwitcher.java` + `client/src/main/resources/fabric.mod.json` + `assets/mcoo_lights/{icon.png,icon.svg,textures/gui/icon.png}` + `client/build.gradle` / `settings.gradle` / `client/.gitignore` + `client/libs` 本地前置说明 + 证据 `docs/evidence/2027-01-01-lights-logo.md`、`2027-01-01-yellow-theme-centered-pitch.md`、`2027-01-01-pitch-stepper.md`、`2027-01-01-lights-ui-redesign.md`（26.12.32 首版证据 `2026-12-30-hiore2-vue-ui.md`） |
 | 改单灯面板控件 / 布局 | `client/src/main/vue/SearchlightPanel.vue` + `client/.../ui/SearchlightPanelScreen.java`（Vue AOT Host；自定义 SOFT 512×288；侧栏 + 灯体控制/光束参数两卡；电源/转向/俯仰步进器/张角/射程/亮度；固定页标题 + 灯型副标题）+ `client/docs/SEARCHLIGHT-PANEL.md` + `client/docs/HIORE-UI-CONTRACT.md`（旧 `PanelTheme`/`OreSegmentedControl` 已删除；27.1.1 视觉重塑；27.1.2 俯仰步进器 + 10 tick 防抖；27.1.3 淡黄主题 + 数值 slot 居中） |
 | 改 L 键客户端渲染面板 / 开关 | `client/src/main/vue/ClientRenderPanel.vue` + `client/.../ui/ClientRenderPanel{Screen,Ui}.java` + `client/.../client/RenderSettings.java` + `client/.../client/McooLightsKeys.java` + `client/.../mixin/{OptionsMixin,KeyboardHandlerMixin}.java` + `client/docs/CLIENT-SETTINGS-PANEL.md`（D81；**L 与「进度」同键**，tick 轮询会被 Vanilla 先消费） |
 | 改模组中心 / 跨模组切换 | `client/.../ui/HiOreModSwitcher.java`（`HiOreModCatalog.registerLauncher` + `HiOreScreenRegistry`）+ `ClientRenderPanelUi` + `fabric.mod.json`（`suggests.hiore >=26.74.100`、两行中文简介）+ `client/docs/CLIENT-SETTINGS-PANEL.md` §5 + `HIORE-UI-CONTRACT.md` §5（D81；旧左上角汉堡/`OreTabs` 入口已删除） |
@@ -308,10 +323,10 @@ python tools\check_transforms.py      # 机动车 16 + 黄闪 12 + 区间 16 + �
 ```powershell
 $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon"
 & "E:\Harness\_tools\gradle-9.9.1\bin\gradle.bat" -p "E:\Harness\Mcoo-Lights-Addition\client" build --no-daemon --console=plain
-# 产物 client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar（版本来自 client/VERSION，当前 27.1.3）
+# 产物 client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar（版本来自 client/VERSION，当前 27.1.4）
 # 装进实例（注意用 -LiteralPath，路径里有 [ ]）：
-Copy-Item -LiteralPath "client\build\libs\mcoo-lights-client-27.1.3+mc26.2.jar" `
-  -Destination "E:\Minecraft\PCL\.minecraft\versions\26.2-Fabric 0.19.3\mods\[墨客小筑]mcoo-lights-client-27.1.3+mc26.2.jar" -Force
+Copy-Item -LiteralPath "client\build\libs\mcoo-lights-client-27.1.4+mc26.2.jar" `
+  -Destination "E:\Minecraft\PCL\.minecraft\versions\26.2-Fabric 0.19.3\mods\[墨客小筑]mcoo-lights-client-27.1.4+mc26.2.jar" -Force
 # 只重启客户端（服务器窗口标题也含 Minecraft，别按标题杀）：
 Get-CimInstance Win32_Process -Filter "name='java.exe'" | Where-Object { $_.CommandLine -match 'KnotClient' } | Stop-Process -Force
 Start-Process -FilePath "cmd.exe" -ArgumentList '/c','"E:\Harness\_launch\launch-lights-test.bat"' -WorkingDirectory "E:\Harness\_launch"
@@ -344,7 +359,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 
 ## 6. 关键坑（精简版，详细的看 git 历史和 evidence）
 
-> **26.12.32 起 UI 变更**：低层 HiOre 面板已替换为 Vue AOT；**27.1.1 起**为侧栏布局 + HD 字体 + 模组中心重挂载条件组修复；**27.1.2 起**单灯俯仰为步进器 + 10 tick 防抖；**27.1.3 起**为深海军蓝底板 / 淡黄色强调，俯仰数值 Java slot 居中。以下旧条目中 35/40/44/46/50/53/54 关于 `OreBox`/`OreSegmentedControl`/`OreSlider`/`PanelTheme` 的 UI 细节仅作历史。当前 UI 接入、固定场景与 AOT 坑以 `client/docs/HIORE-UI-CONTRACT.md` 为准。
+> **26.12.32 起 UI 变更**：低层 HiOre 面板已替换为 Vue AOT；**27.1.1 起**为侧栏布局 + HD 字体 + 模组中心重挂载条件组修复；**27.1.2 起**单灯俯仰为步进器 + 10 tick 防抖；**27.1.3 起**为深海军蓝底板 / 淡黄色强调，俯仰数值 Java slot 居中；**27.1.4 起**模组 logo 换为 `05 Mcoo Lights Client.svg`，HiOre 切换菜单用 `textureIconId` 而非三条杠。以下旧条目中 35/40/44/46/50/53/54 关于 `OreBox`/`OreSegmentedControl`/`OreSlider`/`PanelTheme` 的 UI 细节仅作历史。当前 UI 接入、固定场景与 AOT 坑以 `client/docs/HIORE-UI-CONTRACT.md` 为准。
 
 1. **几何只改生成器件表**，然后 `--write` 重写 `convert_now`；绝不手改数据包数值。
 2. 所有灯具实体召唤在**方块角**；回收半径普通 **0.2**、机动车信号 **0.1**；行人灯 / 黄闪灯走普通 0.2。
@@ -411,6 +426,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 63. **Vue AOT 界面重挂载与标题宽度（客户端 27.1.1）**：HiOre 26.74.100+26.2 的 AOT 条件组在同一个 `SceneModel` 重新挂载后不会自动填回；重入时 L 面板要经 `Host.setTab` 记录当前页，再对未选中页签按钮 `keyPressed(ENTER,0)` 切走切回，单灯面板用侧栏按钮切换内部 `refreshPulse` 条件两次，最后 `syncPage()`。`label role="title"` 的 AOT 默认测量宽是 `MODAL_OK_W`=60（构造时已省略），CSS 宽度不会重测；单灯页用固定 4 字标题「灯具控制」，灯型放副标题。面板显示时启用 HarmonyOS Sans，关闭/移除恢复 `OreFonts` 快照。证据 `docs/evidence/2027-01-01-lights-ui-redesign.md`。
 64. **HiOre 下拉高度与俯仰防抖（客户端 27.1.2）**：`OreDropdown` 弹层高度固定 `items×18+2` 且无滚动，13 档在 512×288 会被裁掉末尾；单灯俯仰改为 `− / 当前角度 / +` 步进器，Host `stepPitch(index,direction)` 按型号 7/13 档夹取、`pitchLabel(index)` 返回角度。俯仰改动走 `tiltDirty` 10 tick 防抖，同档位不重发，关闭面板 `flush()`；快速连点只发最终 `airport.ui`，避免刷命令被踢。Vue AOT 脚本不支持嵌套 Host 调用、一元负号、动态数组下标，步进与标签放 Java Host。证据 `docs/evidence/2027-01-01-pitch-stepper.md`。
 65. **淡黄主题与居中数值（客户端 27.1.3）**：`LightsPanelTheme` 只改 `ACCENT_*` / `SECONDARY_*` / 焦点 / 滑条 / 开关等强调色为淡黄色，`SURFACE_*` 深海军蓝底色保持原值。俯仰数字不能靠按钮动态更新（`OreButton.setText` 不 `markDirty`，实测停在旧值）；用模板 `<slot name="pitch-value">` 由 Java 放入 `OreLabel(..., TextAlign.CENTER)`，在 `setPitch` 里 `setText(pitchLabel(index))` 才能居中且实时刷新。证据 `docs/evidence/2027-01-01-yellow-theme-centered-pitch.md`。
+66. **模组 logo 与 HiOre 菜单图标（客户端 27.1.4）**：Fabric/PCL 模组图标走 `fabric.mod.json` 的 `"icon": "assets/mcoo_lights/icon.png"`（128×128 PNG；源 SVG 保存于 `assets/mcoo_lights/icon.svg`）。HiOre 切换菜单的 `HiOreScreenRegistry.Entry` 第三参 `icon` 为 null，第四参 `textureIconId` 用 `mcoo_lights:textures/gui/icon.png`（文件放 `assets/mcoo_lights/textures/gui/icon.png`），才会显示菜单行 logo；继续传 `OreIcons.MENU` 会保留三条杠。证据 `docs/evidence/2027-01-01-lights-logo.md`。
 
 ## 7. 近期改动（26.13 → 26.39）
 
@@ -458,7 +474,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 | 26.45.0 | **激光灯加长灯箱/内嵌灯孔/灯弓前后宽 4px**（D79，本地构建）：body 0.46×0.22×0.46，前脸 4 挡板+内嵌灯孔，yoke Z=0.25，件数 10→13；客户端 26.12.30 不变（158 文件 270193 字节，SHA-1 `9688045e`） |
 | 26.46.0 | **激光灯转轴盖改黑色**（D80，简单替换，本地构建）：gray_concrete→black_concrete；几何/客户端不变（158 文件 270196 字节，SHA-1 `228ccdf4`） |
 
-> 客户端模组版本独立于数据包：26.12.9 = 首版（PAPI 每帧着色），26.12.10 = HiOre 版本硬性检查（D51），26.12.11 = 光柱方块遮挡（D52），26.12.12 = 玻璃透光/染色（D53），26.12.13 = L 键客户端渲染面板（D55），26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200（D56），26.12.15 = 单灯面板俯仰/张角改分段按钮（D57），26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调（D58），26.12.17 = HiOre 跨模组切换 + 设置/关于页（D59，已发布），26.12.18 = 张角/射程全服共享（D61，本地构建），26.12.19 = 面板去掉张角/射程注释行（D62，本地构建），26.12.20 = 光束亮度全服共享（D63，本地构建），26.12.21 = 改名「光束灯」UI 文案（D64，本地构建），**26.12.22 = 灯光参数复制器（D65，本地构建）**，**26.12.24 = 光束灯三尺寸（D69，本地构建）**，**26.12.25 = 大光束灯移动头（D70，本地构建）**，**26.12.26 = 大灯 13 档俯仰/面板 13 段（D71，本地构建）**，**26.12.27 = 单灯面板只对光束灯家族打开（D72，本地构建）**，**26.12.28 = 26 号激光灯细光束初版（D74）、26.12.29 = 激光灯改大灯移动头（D74）、26.12.30 = 激光灯独立外观（D75，本地构建）、26.12.31 = issue #1 客户端规则重构（已发布 `v26.12.31`）、26.12.32 = HiOre 2.0 Vue AOT UI 首版（D81，本地构建）、27.1.1 = UI 视觉重塑（D82，本地构建）、27.1.2 = 俯仰步进器 + 10 tick 防抖（D83，本地构建）、27.1.3 = 淡黄色主题 + 俯仰数值居中（D84，本地构建）**。
+> 客户端模组版本独立于数据包：26.12.9 = 首版（PAPI 每帧着色），26.12.10 = HiOre 版本硬性检查（D51），26.12.11 = 光柱方块遮挡（D52），26.12.12 = 玻璃透光/染色（D53），26.12.13 = L 键客户端渲染面板（D55），26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200（D56），26.12.15 = 单灯面板俯仰/张角改分段按钮（D57），26.12.16 = 选中条淡黄 + 单灯面板张角/射程对调（D58），26.12.17 = HiOre 跨模组切换 + 设置/关于页（D59，已发布），26.12.18 = 张角/射程全服共享（D61，本地构建），26.12.19 = 面板去掉张角/射程注释行（D62，本地构建），26.12.20 = 光束亮度全服共享（D63，本地构建），26.12.21 = 改名「光束灯」UI 文案（D64，本地构建），**26.12.22 = 灯光参数复制器（D65，本地构建）**，**26.12.24 = 光束灯三尺寸（D69，本地构建）**，**26.12.25 = 大光束灯移动头（D70，本地构建）**，**26.12.26 = 大灯 13 档俯仰/面板 13 段（D71，本地构建）**，**26.12.27 = 单灯面板只对光束灯家族打开（D72，本地构建）**，**26.12.28 = 26 号激光灯细光束初版（D74）、26.12.29 = 激光灯改大灯移动头（D74）、26.12.30 = 激光灯独立外观（D75，本地构建）、26.12.31 = issue #1 客户端规则重构（已发布 `v26.12.31`）、26.12.32 = HiOre 2.0 Vue AOT UI 首版（D81，本地构建）、27.1.1 = UI 视觉重塑（D82，本地构建）、27.1.2 = 俯仰步进器 + 10 tick 防抖（D83，本地构建）、27.1.3 = 淡黄色主题 + 俯仰数值居中（D84，本地构建）、27.1.4 = 模组 logo + HiOre 菜单图标（D85，本地构建）**。
 
 ## 8. 新会话开场提示（可直接粘）
 

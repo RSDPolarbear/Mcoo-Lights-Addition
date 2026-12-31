@@ -83,7 +83,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `27.1.3+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `27.1.4+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -130,6 +130,9 @@ L 面板保留当前页签，单灯面板固定页标题「灯具控制」+ 灯�
 **27.1.3 = 淡黄色主题与俯仰数值居中**（`LightsPanelTheme` 背景 / 卡片深海军蓝保持不变，强调色、选中态、
 开关、滑条、焦点与主按钮改淡黄色；单灯俯仰数值改为 Java slot 的 `OreLabel`（`TextAlign.CENTER`）居中显示，
 `setPitch` 时刷新；`OreButton.setText` 不标脏的问题已实证并避开）。
+**27.1.4 = 模组 logo 与 HiOre 菜单图标**（新增用户提供的 `05 Mcoo Lights Client.svg` 原始文件与 128×128 PNG，
+`fabric.mod.json` 设置标准 `icon`；`HiOreModSwitcher` 的切换菜单入口改用
+`textureIconId = mcoo_lights:textures/gui/icon.png`，替代 `OreIcons.MENU` 三条杠）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -177,6 +180,9 @@ src/main/vue/
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json
+  assets/mcoo_lights/icon.png       128×128 模组图标（fabric.mod.json icon，27.1.4）
+  assets/mcoo_lights/icon.svg       用户提供的 Mcoo Lights Client 原始 SVG（27.1.4）
+  assets/mcoo_lights/textures/gui/icon.png  HiOre 菜单行纹理图标（27.1.4）
   assets/mcoo_lights/lang/{en_us,zh_cn}.json   按键名/分类翻译
   assets/mcoo_lights/shaders/core/searchlight_beam.{vsh,fsh}   自建无雾 shader（等价原版 position_color）
 docs/PAPI-OVERRIDE.md              PAPI 识别与判定契约（与数据包对齐）

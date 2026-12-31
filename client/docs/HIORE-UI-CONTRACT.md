@@ -1,4 +1,4 @@
-# HiOre 2.0 Vue AOT UI 契约（客户端，26.12.32 起；27.1.1 侧栏重塑；27.1.2 俯仰步进器；27.1.3 淡黄主题）
+# HiOre 2.0 Vue AOT UI 契约（客户端，26.12.32 起；27.1.1 侧栏重塑；27.1.2 俯仰步进器；27.1.3 淡黄主题；27.1.4 新 logo）
 
 本文是 MLA 客户端 UI 的当前事实源。旧版 `PanelTheme` / `PanelIcons` 与低层
 `SceneModel` + `OreBox` 面板已在 26.12.32 删除；不要再恢复。
@@ -125,6 +125,13 @@ super(title, parent, page.scene().withFit(FitPolicy.NONE, Space.NONE),
 ## 5. 模组中心（聚合页）
 
 - 发现规则：`fabric.mod.json` 的 `suggests.hiore` 声明即可出现在 HiOre 模组中心。
+- 模组 logo：`fabric.mod.json` 的 `"icon": "assets/mcoo_lights/icon.png"` 指向 128×128 PNG
+  （由用户提供的 `assets/mcoo_lights/icon.svg` 光栅化，源 SVG 保留），供 PCL / Fabric 模组元数据使用。
+  HiOre 跨模组切换抽屉的 `HiOreScreenRegistry.Entry` 使用 `icon = null` +
+  `textureIconId = "mcoo_lights:textures/gui/icon.png"`，菜单行因此显示新 logo 而非 `OreIcons.MENU` 三条杠；
+  对应 PNG 同时放在 `assets/mcoo_lights/textures/gui/icon.png`。
+- HiOre 26.74.100 的模组中心卡片仍按上游 `ToolHubScene` 的默认字形显示（其传入 icon 为 `null`），
+  不读取 `fabric.mod.json` 的 icon 作为卡片大图标；模组 logo 在 PCL / Fabric 元数据入口和切换抽屉生效。
 - 必须调用：
 
 ```java

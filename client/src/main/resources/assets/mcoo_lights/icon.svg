@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" role="img" aria-labelledby="title" viewBox="0 0 1024 1024">
+<title id="title">Mcoo Lights Client</title>
+<rect width="1024" height="1024" fill="#0F111A"/>
+<g transform="translate(512 512) scale(1.20930232558) translate(-512 -512)">
+<path fill="#FFFDF7" fill-rule="evenodd" d="M849.2121 580.0000 A344 344 0 1 1 551.5324 170.2791 L521.6697 262.1871 A250 250 0 0 0 406.7508 738.7655 L406.7508 676.7738 L300.1025 529.9850 L478.0863 400.6723 L607.3990 578.6560 L500.7508 656.1405 L500.7508 761.7468 A250 250 0 0 0 752.5743 580.0000 Z"/>
+<path fill="#FFB443" d="M583.4801 175.5084 A344 344 0 0 1 854.1111 548.0000 L624.6803 548.0000 L512.5821 393.7101Z"/>
+<rect id="lamp-face" x="550" y="402" width="32" height="220" transform="rotate(-36 512 512)" fill="#50535C"/>
+</g>
+</svg>

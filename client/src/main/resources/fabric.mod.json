@@ -3,6 +3,7 @@
   "id": "mcoo_lights",
   "version": "${version}",
   "name": "Mcoo Lights Client",
+  "icon": "assets/mcoo_lights/icon.png",
   "description": "纯客户端灯光增强：PAPI 灯头逐玩家着色，光束灯与激光灯的光束、遮挡、玻璃染色，以及现代控制面板和参数复制器。",
   "authors": [
     "RSDPolarbear"

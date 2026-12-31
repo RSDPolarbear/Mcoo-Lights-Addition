@@ -3,7 +3,6 @@ package dev.mcoo.lights.ui;
 import dev.hiore.adapter262.HiOreModCatalog;
 import dev.hiore.adapter262.HiOreScreenRegistry;
 import dev.hiore.components.LiteralText;
-import dev.hiore.components.OreIcons;
 import dev.mcoo.lights.McooLightsClient;
 
 /**
@@ -16,6 +15,8 @@ import dev.mcoo.lights.McooLightsClient;
 public final class HiOreModSwitcher {
     /** 旧跨模组切换器的注册 id；模组中心卡片使用模组 id（{@link McooLightsClient#MOD_ID}）。 */
     public static final String SCREEN_ID = McooLightsClient.MOD_ID + ":panel";
+    /** HiOre 菜单行使用模组 logo，而不是默认的 OreIcons.MENU 三条杠。 */
+    private static final String MENU_ICON_TEXTURE = McooLightsClient.MOD_ID + ":textures/gui/icon.png";
 
     private HiOreModSwitcher() {
     }
@@ -29,8 +30,8 @@ public final class HiOreModSwitcher {
             HiOreScreenRegistry.register(new HiOreScreenRegistry.Entry(
                     SCREEN_ID,
                     new LiteralText("Mcoo Lights"),
-                    OreIcons.MENU,
                     null,
+                    MENU_ICON_TEXTURE,
                     100,
                     SearchlightUi::available,
                     () -> ClientRenderPanelUi.open()
