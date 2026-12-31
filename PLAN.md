@@ -14,7 +14,7 @@
 - **日期**：2027-01-01
 - **版本**：`26.46.0`（唯一事实源 `VERSION`；**已发布 `v26.46.0`**）；客户端 **27.1.1**（**本地构建，尚未发布**；最新已发布客户端仍为 `v26.12.31`）
 - **阶段**：数据包 **26.46.0** 已发布（26 号激光灯转轴盖改黑色 D80）；客户端 27.1.1 完成深海军蓝 / 信号绿 UI 视觉重塑、侧栏布局、HD 字体与模组中心重挂载修复（D82，本地证据齐备）；这轮不改数据包、协议或渲染
-- **下一轮**：等待用户指示是否继续调整 UI 或发布客户端 27.1.1；发布时按既有流程补 DEPLOY/Release 资产。主 PCL 实例仍装 26.12.32，未替换。功能候选：面板实时刷新 / `/trigger` 服务端日志噪声 / 客户端模组多人验证；激光灯后续（墙装/多色/可调）待用户提需求
+- **下一轮**：等待用户指示是否继续调整 UI 或发布客户端 27.1.1；发布时按既有流程补 DEPLOY/Release 资产。主 PCL 实例已替换为 27.1.1（旧 26.12.32 jar 已删除，文件哈希与构建产物一致）。功能候选：面板实时刷新 / `/trigger` 服务端日志噪声 / 客户端模组多人验证；激光灯后续（墙装/多色/可调）待用户提需求
 - **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 含本次本地提交；**尚未推送**）；最新 Release **`v26.12.31`**（纯客户端，数据包不变）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**（数据包 26.38.0 + 客户端 26.12.27）、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**、**`v26.12.17`**：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色 / 光束灯面板 / HiOre 2.0 Vue AOT UI，D40 起；UI 契约 `client/docs/HIORE-UI-CONTRACT.md`）+ `tools/gen_*.py` 生成器/自检；旧单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
@@ -25,6 +25,7 @@
 ### 已完成
 
 - [x] **UI 视觉重塑（客户端 27.1.1，D82，2027-01-01，本地构建未发布）**：新增 `LightsPanelTheme`（SOFT 派生深海军蓝 / 信号绿）；L 与单灯面板改为侧栏 + 主区卡片，启用 HarmonyOS Sans HD 并在关闭恢复；L 保留当前页签，单灯固定标题「灯具控制」+ 灯型副标题；修复模组中心返回重挂载后的 AOT 条件组丢失。Gradle + `hioreValidateVue OK (2 files)`；隔离 profile + 测试服实机 L 渲染/关于、模组中心往返、PAPI/精度持久化、大/小/激光面板、射程 `142` 总线 `mcoo_beam 142 45`、右转 `airport.ui=2` → `airport_dir_1`；测试场清理。jar 140676 字节，SHA-1 `f672027b76a1ee26aaebec8062912ca45105d524`；证据 `docs/evidence/2027-01-01-lights-ui-redesign.md`。
+- 安装：已按用户 2027-01-01 指示替换主 PCL 实例 `mods` 中的旧 26.12.32 jar，现仅保留 `[墨客小筑]mcoo-lights-client-27.1.1+mc26.2.jar`（140676 字节，SHA-1 与产物一致）。
 
 - [x] **HiOre 2.0 Vue AOT UI 重塑（客户端 26.12.32，D81，2026-12-30，本地构建未发布）**：L 键全局面板和单灯面板改为 `ClientRenderPanel.vue` / `SearchlightPanel.vue` → Vue 3 AOT + Modern 512×288 卡片界面；接入 `HiOreModCatalog.registerLauncher`，模组中心卡片可点击打开 L 面板；`fabric.mod.json` 中文简介两行完整；删除旧 `PanelIcons` / `PanelTheme` 与低层面板；HiOre 最低版本升到 26.74.100（仍可选，无 HiOre 启动/L 回退已验证）。Gradle + `hioreValidateVue` 通过；隔离 profile 实机验证 L/关于/模组中心/大、小、激光面板，开关与精度写盘，射程/亮度/旋转触发共享总线与实体标签。jar 130275 字节，SHA-1 `3851df2d1a690fa1cc957e98c72f9c337a5aefae`；证据 `docs/evidence/2026-12-30-hiore2-vue-ui.md`。
 

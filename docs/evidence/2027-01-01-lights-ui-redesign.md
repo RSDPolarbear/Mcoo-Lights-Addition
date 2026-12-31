@@ -104,5 +104,9 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 - 临时测试灯（1500 200 300 区域的 3 盏）与测试平台已通过 RCON 清除，forceload 已移除，
   `BeamTest` 已传送回 `0.5 100 0.5`；隔离客户端与测试服已停止；临时 setup 脚本已删除。
 - 结论：**通过（本地构建，未推送 / 未打 tag / 未发 Release）**。数据包 `26.46.0` 与已发布客户端 `26.12.31`
-  保持不变；客户端 `27.1.1` 仅本地构建并已装入 `_test_lights` 隔离 profile，
-  主 PCL 实例仍保留旧 `26.12.32` jar 未替换。
+  保持不变；客户端 `27.1.1` 仅本地构建。用户 2027-01-01 随后指示“替换到PCL”：
+  主实例 `E:\Minecraft\PCL\.minecraft\versions\26.2-Fabric 0.19.3\mods` 已删除旧
+  `[墨客小筑]mcoo-lights-client-26.12.32+mc26.2.jar`，放入
+  `[墨客小筑]mcoo-lights-client-27.1.1+mc26.2.jar`（140676 字节）；
+  安装后 SHA-1 `f672027b76a1ee26aaebec8062912ca45105d524` 与构建产物一致，旧 jar 不存在。
+  隔离 `_test_lights` profile 也保留同一 27.1.1 jar。
