@@ -83,7 +83,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `27.1.6+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `27.1.7+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -139,6 +139,9 @@ L 面板保留当前页签，单灯面板固定页标题「灯具控制」+ 灯�
 **27.1.6 = 光影下跳过菜单背景模糊**（Iris 开光影时，26.2 的 `blurBeforeThisStratum` 偶尔把面板背后整片背景
 渲染成黑色一帧；L 面板与单灯面板的 `blurBackground()` 改为 `!IrisCompat.shadersActive()`，没开光影仍保留原模糊；
 面板内容、协议、数据包与渲染不变；已发布纯客户端 Release `v27.1.6`）。
+**27.1.7 = 光影下模组界面黑帧兜底**（`GameRendererBlurMixin` 在 Iris shaderpack 激活且当前为非原版
+模组界面时取消 `GameRenderer.processBlurEffect()`；覆盖 HiOre 模组中心、其它 HiOre 面板、Clair de Mcoo
+面板与模组配置界面；原版界面/没开光影保持原样；数据包与协议不变）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -180,6 +183,7 @@ src/main/java/dev/mcoo/lights/
   mixin/SearchlightPanelMixin.java          MultiPlayerGameMode.interact → 右键光束灯开面板（三尺寸 + 同格灯罩校验；潜行放行）
   mixin/SearchlightCopyMixin.java           MultiPlayerGameMode.attack → 「灯光参数复制器」潜行复制 / 普通左键粘贴；命中灯则取消攻击包，按住去抖
   mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick + BeamOcclusion.tick + SearchlightCopyTool.tick（不依赖 Fabric API 的 tick 钩子）
+  mixin/GameRendererBlurMixin.java          Iris 光影下非原版（模组）界面跳过 GameRenderer.processBlurEffect()，防止其它 HiOre/模组 UI 闪黑帧（27.1.7）
 src/main/vue/
   ClientRenderPanel.vue           L 面板 SFC：自定义 SOFT 512×288，深海军蓝侧栏 + 主区，渲染/关于两页 + 模组中心入口
   SearchlightPanel.vue            单灯 SFC：自定义 SOFT 512×288，侧栏 + 灯体控制/光束参数两卡；俯仰 `− / 当前角度 / +` 步进器；显示值用 `computed(() => props.host.xxx())` 实时读取 Host，不在本地缓存初始状态；三型号共用，激光隐藏张角控件

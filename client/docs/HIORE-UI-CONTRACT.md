@@ -84,6 +84,11 @@ super(title, parent, page.scene().withFit(FitPolicy.NONE, Space.NONE),
   默认每帧调用 `extractMenuBackground` 前的 `blurBeforeThisStratum`；开光影时这条 GUI 模糊 pass 偶尔把
   面板背后的整片背景渲染成黑色一帧（面板内容仍正常）。没开光影仍保留原模糊；开光影时背景保持清晰
   （仍由 `extractMenuBackground` 压暗），不改变面板内容、协议或数据包。
+- **其它模组界面兜底（27.1.7）**：`GameRendererBlurMixin` 在 Iris shaderpack 激活且当前 Screen 类名不以
+  `net.minecraft.` 开头时取消 `GameRenderer.processBlurEffect()`。这样 HiOre 自带 `HiOreModHubScreen`
+  （直接调用 `blurBeforeThisStratum`）、其它 HiOreScreen 子类（26.88 的 `SceneCompositor` 模糊路径）
+  以及 Clair de Mcoo 的 `IrisAddonPanelScreen` 等模组界面在光影下都不再走会偶发黑屏的原版模糊 pass。
+  原版界面与没开光影时行为不变。
 - 整体是「左侧栏 + 右主区」：侧栏 `surface variant="card"`、宽 `var(--size-md)`=128，
   内层内容宽 `var(--size-sm)`=96；主区 `flex-grow:1`，页头右侧放「完成」，
   侧栏底部放「模组中心」。卡片用 `variant="toolbar"`、`padding="xs"`；行控件保留右侧

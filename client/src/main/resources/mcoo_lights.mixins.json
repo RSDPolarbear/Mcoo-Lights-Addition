@@ -16,7 +16,8 @@
     "KeyboardHandlerMixin",
     "SearchlightPanelMixin",
     "SearchlightCopyMixin",
-    "MinecraftTickMixin"
+    "MinecraftTickMixin",
+    "GameRendererBlurMixin"
   ],
   "injectors": {
     "defaultRequire": 1
