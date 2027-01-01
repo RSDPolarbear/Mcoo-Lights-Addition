@@ -2,7 +2,7 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2027-01-01（**数据包 26.46.1 本地构建（未发布），修复关灯后无法重新开灯，最新已发布仍 `v26.46.0`；客户端 27.1.5 本地构建（未发布），最新已发布仍 27.1.4；PCL 主实例保持 27.1.4、隔离 `_test_lights` 装 27.1.5；GitHub 仓库为 public，客户端 GPL-3.0-only，根目录许可证待确认**）
+> **最后更新**：2027-01-01（**数据包 26.46.1 本地构建（未发布），修复关灯后无法重新开灯，最新已发布仍 `v26.46.0`；客户端 27.1.5 本地构建（未发布），已装 PCL 主实例与隔离 `_test_lights`，最新已发布仍 27.1.4；GitHub 仓库为 public，客户端 GPL-3.0-only，根目录许可证待确认**）
 >
 > **当前 UI（客户端 27.1.5，UI 自 27.1.4 起未变）**：HiOre 2.0 Vue AOT + SOFT 派生「深海军蓝底板 + 淡黄色强调」主题（`LightsPanelTheme`，底板色不变），512×288 左侧栏 + 主区卡片，启用 HD 字体并修复模组中心返回重挂载；单灯俯仰为 `− / 居中只读角度 / +` 步进器（13/7 档，10 tick 防抖）；品牌 logo 为 `05 Mcoo Lights Client.svg`（PCL/Fabric 元数据 + HiOre 菜单行）；细节以
 > `client/docs/HIORE-UI-CONTRACT.md`、`client/docs/CLIENT-SETTINGS-PANEL.md`、
@@ -54,7 +54,7 @@
 - **L 键全局面板（27.1.4 起；27.1.5 未改；历史 D55/D56/D59）**：原版 `KeyMapping` 默认 **L**（分类 `Mcoo Lights`，`OptionsMixin` 进按键列表，**不依赖 Fabric API**）；`KeyboardHandlerMixin` 在 `keyPress` HEAD 优先打开面板（与「进度」同键时面板优先；HiOre 不可用或打开失败则放行给原版）。界面为 `ClientRenderPanel.vue` 深海军蓝底板 / 淡黄色强调 SOFT 派生 512×288：侧栏「设置 → 渲染 / 关于 / 模组中心」，主区页头「完成」；渲染页两个开关（PAPI 灯头 / 光束灯·激光灯，关 = 未装模组效果）+ 光束精度六档（16/24/32/48/64/128，默认 32）；关于页含版本/GPL-3.0/HiOre 致谢。设置写 `config/mcoo_lights_render.txt`，只影响本机。契约 `client/docs/CLIENT-SETTINGS-PANEL.md`、`client/docs/HIORE-UI-CONTRACT.md`。
 - **仓库**：`main` 已推送至阶段收尾提交 `3e351a5`；其后新会话交接提交的同步状态以 `git status` / `brief.py` 为准。最新 Release **`v27.1.4`**（纯客户端 27.1.4，数据包仍 26.46.0，id `505746221`）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v27.1.4`**、**`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**（数据包 26.27.0 + 客户端 26.12.16）与 **`v26.12.17`**（纯客户端）均有 GitHub Release。发布页 https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.4 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
 - **仓库公开 / 许可证现状（2027-01-01 核对）**：GitHub 仓库 `RSDPolarbear/Mcoo-Lights-Addition` 为 **public**、非 fork、未归档；客户端源码在 `client/`，`client/LICENSE` 为 GPLv3 全文，`fabric.mod.json` 声明 `"license": "GPL-3.0-only"`，所以客户端模组是开源授权。**仓库根目录没有 `LICENSE`**，GitHub API `private=false`、`license=null`、`/license` 返回 404，因此 GitHub 不会显示仓库级许可证标记；数据包根目录授权范围尚未单独声明。用户已问过开源状态，已如实说明；**是否让数据包也按 GPL-3.0-only、并在根目录补统一 `LICENSE` 仍待用户确认**，确认前不要替用户选择许可证，也不要改任何许可文件。
-- **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前未运行（25566/25575 未监听）**，需要时按 §5 启动服务器，再用 `E:\Harness\_test_lights\launch-ui.bat` 开隔离客户端（自动 quickPlay；`_launch\launch-lights-test.bat` 实际指向主实例，勿用于隔离测试）。数据包已同步到 **26.46.1**（158 文件；本轮 1500 区域 UI 测试灯/平台/forceload 已清理，`BeamTest` 回到出生点附近）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**EMP 测试**：原来的 470–540 测试光束灯已被清场；玩家 `RSDPolarbear` 已加 `airport_cleaner` 标签；主客户端 mods 保持 **27.1.4** jar（`[墨客小筑]mcoo-lights-client-27.1.4+mc26.2.jar`，163131 字节，SHA-1 `7aab215c`），旧 jar 已删除；隔离 UI 测试 profile `E:\Harness\_test_lights` 已换装 **27.1.5**（163891 字节，SHA-1 `3569ec4d`；旧 27.1.4 移到 `mods-backup`），测试客户端与测试服已停止，主客户端未动。
+- **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前未运行（25566/25575 未监听）**，需要时按 §5 启动服务器，再用 `E:\Harness\_test_lights\launch-ui.bat` 开隔离客户端（自动 quickPlay；`_launch\launch-lights-test.bat` 实际指向主实例，勿用于隔离测试）。数据包已同步到 **26.46.1**（158 文件；本轮 1500 区域 UI 测试灯/平台/forceload 已清理，`BeamTest` 回到出生点附近）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**EMP 测试**：原来的 470–540 测试光束灯已被清场；玩家 `RSDPolarbear` 已加 `airport_cleaner` 标签；主客户端 mods 已按用户指示换装 **27.1.5** jar（`[墨客小筑]mcoo-lights-client-27.1.5+mc26.2.jar`，163891 字节，SHA-1 `3569ec4d`）；旧 27.1.4 移到 `mods\.mcoo-backups\mcoo-lights-client-27.1.4+mc26.2.jar`；隔离 UI 测试 profile `E:\Harness\_test_lights` 同为 **27.1.5**（旧 27.1.4 移到 `mods-backup`），测试客户端与测试服已停止。
 - **下一步**：**最新已发布数据包仍 26.46.0（`v26.46.0`）、最新已发布客户端仍 27.1.4（`v27.1.4`）；数据包 26.46.1（关灯→开修复）与客户端 27.1.5（面板实时刷新）均已完成本地构建与实机验证，尚未发布/推送。** 后续可选：① `/trigger` 服务端日志噪声（§2 任务 2）；② 客户端模组多人验证；③ 总线值手动清空入口；④ 激光灯后续（墙面/多色等）待用户提需求；⑤ 根目录统一许可证（先确认数据包是否与客户端同为 GPL-3.0-only）。
 
 ## 1. 现在在哪
@@ -63,7 +63,7 @@
 | :--- | :--- |
 | 版本 / 分支 | `26.46.1` / `main`（数据包 **26.46.1 本地构建**，未发布；最新已发布仍 **v26.46.0**；客户端 **27.1.5 本地构建**，未发布；最新已发布仍 **27.1.4**） |
 | 工作区 | 本轮改动与交接/证据提交完成后以 `python tools/brief.py` 核对；`main` 领先远端提交数会随本地提交变化，推送仍需用户明确指示 |
-| 产物 | `dist/Mcoo-Lights-addition-26.46.1-datapack.zip`（158 文件，270346 字节，只出数据包，SHA-1 `d0aaea60`；本地构建，最新已发布仍 26.46.0，资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-27.1.5+mc26.2.jar`（163891 字节，SHA-1 `3569ec4d`，本地构建，仅装入隔离 `_test_lights`；主 PCL 仍 27.1.4） |
+| 产物 | `dist/Mcoo-Lights-addition-26.46.1-datapack.zip`（158 文件，270346 字节，只出数据包，SHA-1 `d0aaea60`；本地构建，最新已发布仍 26.46.0，资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-27.1.5+mc26.2.jar`（163891 字节，SHA-1 `3569ec4d`，本地构建，已装 PCL 主实例与隔离 `_test_lights`） |
 | 灯具 | 1–26 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / 道口信号灯 4 / **光束灯：旧/小 5 展示、大 17 展示（+1 交互箱）** / **激光灯 13 展示（+1 交互箱，扁长灯箱/内嵌灯孔/4px 灯弓）**（改过张角/射程的光束灯另有 1 个 0 尺寸 `airport_search_bus`，改过亮度再 +1 个 `airport_search_bus_light`；激光灯无总线） |
 | 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 光束灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档、112 套姿态、HiOre 六行面板、射程/张角按灯配置、Iris 光影兼容；**26.27.0**：光束灯**吊装**（D54），已发布 `v26.27.0`；**客户端 26.12.11–22**：光柱遮挡（D52）、玻璃透光/染色（D53）、L 键面板（D55）、光束精度/射程上限（D56）、俯仰张角分段（D57）、选中条淡黄（D58）、HiOre 跨模组切换（D59）、张角/射程全服共享（D61）、面板去注释（D62）、亮度全服共享（D63）、改名光束灯（D64）、**灯光参数复制器（D65）**；**26.28.0–26.32.0（已发布 `v26.32.0`）**：红石灯联动（D60）、张角/射程/亮度全服共享（D61/D63）、改名光束灯（D64）、复制/粘贴工具（D65：`airport.dir` + `airport.power` 两条 trigger）；**26.33.0（已发布 `v26.33.0`）**：EMP 清理雪球（D67，管理员命名雪球落点 32 格清场，不返还）；**26.34.0（已发布 `v26.34.0`）**：9/10 号大灯罩加厚 0.5px（D68，灯罩厚度 0.5px→1px）；**26.35.0（已发布，随 v26.38.0）**：25 号光束灯三尺寸（D69，旧 1.0× / 小 0.5× / 大 1.3×；客户端 26.12.24）；**26.36.0（已发布，随 v26.38.0）**：大光束灯移动头（D70，黑壳白灯罩、俯仰 ±90° 每 30°；客户端 26.12.25）；**26.37.0（已发布，随 v26.38.0）**：大灯俯仰扩到 13 档每 15°（D71；客户端 26.12.26）；**客户端 26.12.27（已发布，随 v26.38.0）**：单灯面板只对光束灯家族打开（D72）；**26.38.0（已发布，随 v26.38.0）**：大光束灯 17 件分层配色（D73，灰底座/铁灰灯弓/黑灯箱，顶部无盖板）；**26.46.0 + 客户端 26.12.30（已发布 `v26.46.0`）**：26 号激光灯转轴盖改黑色（D80）；**客户端 26.12.31（已发布 `v26.12.31`，已装入 PCL）**：issue #1 光束灯面板/复制器规则重构 |
 | 本轮新增 | 数据包 26.46.1（本地构建，未发布）：`search_toggle_at` 关→开连切两次修复；客户端 27.1.5（本地构建，未发布）：单灯面板实时刷新；此前 27.1.4 SVG/PNG logo 与 HiOre 切换菜单图标、27.1.3 淡黄主题/数值居中、27.1.2 俯仰步进 + 防抖、27.1.1 视觉重塑；本轮证据 `docs/evidence/2027-01-01-searchlight-toggle-fix.md`、`docs/evidence/2027-01-01-panel-live-refresh.md` |
@@ -82,7 +82,7 @@
   红石灯亮锁定、`return 0` 早退路径与临时 tag 清理；隔离客户端 27.1.5 实机面板关灯后再点电源，
   等待 2.3 秒仍为开、服务端无 off 标签；测试场与进程清理。证据
   `docs/evidence/2027-01-01-searchlight-toggle-fix.md`。
-- 数据包 26.46.1 尚为本地构建，未打 tag / 未发布 / 未推送；客户端 27.1.5 与主 PCL 27.1.4 未改。
+- 数据包 26.46.1 尚为本地构建，未打 tag / 未发布 / 未推送；客户端 27.1.5 随后已按用户指示装入主 PCL（见 `docs/evidence/2027-01-01-pcl-install-27.1.5.md`）。
 
 ### 同日稍早（2027-01-01）：单灯面板实时刷新（客户端 27.1.5，本地构建）
 
@@ -102,7 +102,7 @@
   调 `search_power_on_at` 去掉 off 标签后，第二条又匹配并执行 `search_power_off_at`，导致「电源」
   关→开又回到关；面板宽限期后按实际状态真实回落。后续数据包 26.46.1 用临时 tag 锁存修复（见本轮完成）。
 - 产物 `mcoo-lights-client-27.1.5+mc26.2.jar`（163891 字节，SHA-1
-  `3569ec4d458d4ee3a16f6d2a3f32b0a60d4c3ec2`），仅隔离 profile；主 PCL 仍 27.1.4，
+  `3569ec4d458d4ee3a16f6d2a3f32b0a60d4c3ec2`），仅隔离 profile；主 PCL 当时仍 27.1.4（随后按用户指示换装 27.1.5），
   未打 tag、未发 Release、未推送。当时数据包 26.46.0；随后 26.46.1 本地构建修复关→开。证据 `docs/evidence/2027-01-01-panel-live-refresh.md`。
 
 ### 上一轮（2027-01-01）：UI 阶段收尾，客户端 27.1.4 已发布 `v27.1.4`
@@ -366,7 +366,7 @@ python tools\check_transforms.py      # 机动车 16 + 黄闪 12 + 区间 16 + �
 $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtime-epsilon"
 & "E:\Harness\_tools\gradle-9.9.1\bin\gradle.bat" -p "E:\Harness\Mcoo-Lights-Addition\client" build --no-daemon --console=plain
 # 产物 client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar（版本来自 client/VERSION，当前 27.1.5 本地构建）
-# 只装隔离测试 profile（主 PCL 保持已发布 27.1.4，未经用户指示不要替换）：
+# 只装隔离测试 profile（主 PCL 已按用户指示装 27.1.5；未经用户指示不要再替换）：
 Copy-Item -LiteralPath "client\build\libs\mcoo-lights-client-27.1.5+mc26.2.jar" `
   -Destination "E:\Harness\_test_lights\mods\mcoo-lights-client-27.1.5+mc26.2.jar" -Force
 # 只重启隔离测试客户端（按 gameDir 过滤；别按 KnotClient 全杀，主客户端可能正在运行）：
