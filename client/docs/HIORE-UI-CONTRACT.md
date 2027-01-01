@@ -79,6 +79,11 @@ super(title, parent, page.scene().withFit(FitPolicy.NONE, Space.NONE),
   时会显示不全；这是固定设计画布的已知边界。
 - 面板显示期间使用 `OreFonts` 保存/启用 HarmonyOS Sans（HD），在 `removed()` / `onClose()`
   恢复快照；字体只影响面板，不改变游戏其它界面的字体设置。
+- **Iris 光影下不请求菜单背景模糊（27.1.6）**：`ClientRenderPanelScreen` / `SearchlightPanelScreen`
+  重写 `blurBackground()` 为 `!IrisCompat.shadersActive()`。HiOre 的 `HiOreScreen.extractBackground`
+  默认每帧调用 `extractMenuBackground` 前的 `blurBeforeThisStratum`；开光影时这条 GUI 模糊 pass 偶尔把
+  面板背后的整片背景渲染成黑色一帧（面板内容仍正常）。没开光影仍保留原模糊；开光影时背景保持清晰
+  （仍由 `extractMenuBackground` 压暗），不改变面板内容、协议或数据包。
 - 整体是「左侧栏 + 右主区」：侧栏 `surface variant="card"`、宽 `var(--size-md)`=128，
   内层内容宽 `var(--size-sm)`=96；主区 `flex-grow:1`，页头右侧放「完成」，
   侧栏底部放「模组中心」。卡片用 `variant="toolbar"`、`padding="xs"`；行控件保留右侧
@@ -234,6 +239,7 @@ gradle -p client build
   - 大灯俯仰 `+` 到 `+90°`、`−` 到 `-90°`，小灯止于 ±45°；快速连点只发最后一条命令，关闭面板 flush；
   - 从模组中心返回后再次触发重挂载：L 的渲染/关于内容仍在、当前页签不丢，单灯两卡仍在；
   - 面板显示期间为 HarmonyOS Sans（HD），关闭后游戏界面字体恢复；
+  - Iris 开光影（真实光影包）下反复打开/关闭 L 面板与单灯面板，无整帧背景全黑；关闭光影时仍有原菜单模糊；
   - 去掉 HiOre 仍可启动，L 走原版进度，不出现 `NoClassDefFoundError`。
 - 发布 jar 检查：无 `dev/hiore/`、`.vue`、`.cjs`、`node_modules`。
 

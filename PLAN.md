@@ -12,11 +12,11 @@
 ## 1. 当前状态
 
 - **日期**：2027-01-01
-- **版本**：`26.46.1`（唯一事实源 `VERSION`；**已发布 `v26.46.1`**）；客户端 **27.1.5**（随 `v26.46.1` 作为可选附件发布）
-- **阶段**：**`v26.46.1` 已发布**：数据包 26.46.1 修复光束灯关灯后无法重新开灯；可选客户端 27.1.5 单灯面板实时刷新。均已在隔离 profile + 测试服实机验证，客户端已按用户指示装入 PCL 主实例
-- **下一轮**：阶段结束，等待新需求或缺陷反馈。后续可选：`/trigger` 服务端日志噪声 / 客户端模组多人验证 / 总线值手动清空入口；激光灯后续（墙装/多色/可调）待用户提需求。PCL 主实例与隔离 `_test_lights` 均已装客户端 27.1.5
+- **版本**：`26.46.1`（唯一事实源 `VERSION`；**已发布 `v26.46.1`**）；客户端 **27.1.6**（本地构建，未发布；已发布附件仍为 27.1.5）
+- **阶段**：**`v26.46.1` 已发布**：数据包 26.46.1 修复光束灯关灯后无法重新开灯；可选客户端 27.1.5 单灯面板实时刷新。本轮修复客户端 27.1.6 在 Iris 光影下打开模组 UI 偶发黑帧（跳过菜单背景模糊），数据包未改；隔离 Iris profile + 测试服已实机验证
+- **下一轮**：等待用户决定是否发布客户端 27.1.6 / 装入主 PCL。后续可选：`/trigger` 服务端日志噪声 / 客户端模组多人验证 / 总线值手动清空入口；激光灯后续（墙装/多色/可调）待用户提需求。PCL 主实例与隔离 `_test_lights` 仍为客户端 27.1.5；测试 profile `_test_lights_iris` 已装 27.1.6 与 Iris/Sodium/Complementary（仅测试）
 - **待确认（许可证）**：GitHub 仓库为 public；客户端 `client/` 已明确 GPL-3.0-only（`client/LICENSE`、`fabric.mod.json`）。根目录没有 `LICENSE`，GitHub API `license=null`、`/license` 404；数据包是否同样按 GPL-3.0-only 授权、是否在根目录补统一 `LICENSE` 待用户确认，未改任何许可文件
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（发布收尾 `8d0908f` 已推送；本交接快照文档在其后、仅本地未推送；工作区干净）；最新 Release **`v26.46.1`**（数据包 26.46.1 + 可选客户端 27.1.5）；上一 Release **`v27.1.4`**（纯客户端）；上一数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.46.1`**、**`v27.1.4`**、**`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`** 等：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（发布收尾 `8d0908f` 已推送；其后交接快照与本轮 27.1.6 修复仅本地、未推送）；最新 Release **`v26.46.1`**（数据包 26.46.1 + 可选客户端 27.1.5）；上一 Release **`v27.1.4`**（纯客户端）；上一数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.46.1`**、**`v27.1.4`**、**`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`** 等：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色 / 光束灯面板 / HiOre 2.0 Vue AOT UI，D40 起；UI 契约 `client/docs/HIORE-UI-CONTRACT.md`）+ `tools/gen_*.py` 生成器/自检；旧单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
@@ -25,6 +25,7 @@
 
 ### 已完成
 
+- [x] **光影下打开模组 UI 闪黑帧（客户端 27.1.6，本地构建，2027-01-01）**：`HiOreScreen.extractBackground` 每帧请求的 vanilla GUI 模糊 pass 在 Iris shaderpack 下偶尔把面板背后的整片背景输出成黑色一帧（面板中心区保持 35.34）；L 面板与单灯面板重写 `blurBackground()` 为 `!IrisCompat.shadersActive()`，开光影跳过模糊、没开光影保持原样。隔离 Iris 1.11.2 + Sodium 0.9.1 + ComplementaryReimagined_r5.10 + HiOre 26.74.106 + 测试服 26.46.1：原始 27.1.5 共 13 次打开复现 2 次单帧黑（run6 985 帧 / run2 385 帧）；修复构建 10 次打开 0 暗帧（run7 554 帧、run4 877 帧）。Gradle 构建通过，无 Mixin 报错，jar 164074 字节 SHA-1 `984b9ea56b54d8ff72439d580e85452f24aee042`；数据包 26.46.1 未改；主 PCL 仍 27.1.5、未发布未推送。证据 `docs/evidence/2027-01-01-ui-black-frame-iris.md`
 - [x] **发布 v26.46.1 + 可选客户端 27.1.5（2027-01-01，最新 Release）**：推送 `main` 至 `1f2ddd6` 与 annotated tag `v26.46.1`；Release id `506215767`（非 draft / 非 prerelease，当前 `/releases/latest`）；数据包附件 `Mcoo-Lights-addition-26.46.1-datapack.zip`（270346 字节，SHA-1 `d0aaea60…` / SHA-256 `74cf24d7…`）、客户端附件 `mcoo-lights-client-27.1.5+mc26.2.jar`（163891 字节，SHA-1 `3569ec4d…` / SHA-256 `ea28920a…`）；下载附件复算全部一致。证据 `docs/evidence/2027-01-01-release-26.46.1.md`
 - [x] **客户端 27.1.5 换装 PCL 主实例（2027-01-01）**：用户指示“替换到我的PCL”。将旧 `[墨客小筑]mcoo-lights-client-27.1.4+mc26.2.jar` 移到 `mods\.mcoo-backups\mcoo-lights-client-27.1.4+mc26.2.jar`，装入 `[墨客小筑]mcoo-lights-client-27.1.5+mc26.2.jar`（163891 字节，SHA-1 `3569ec4d…`，与构建产物一致）；mods 中只保留一份本模组客户端 jar；未改其它模组/配置。证据 `docs/evidence/2027-01-01-pcl-install-27.1.5.md`
 - [x] **修复光束灯关灯后无法重新开灯（数据包 26.46.1，2027-01-01，已随 v26.46.1 发布）**：26.46.0 的 `search_toggle_at` 在关灯时先调用 `search_power_on_at` 移除 off 标签，随后第二条独立 `execute` 又匹配并调用 `search_power_off_at`。改为先用临时 tag `airport_search_toggle_was_off` 锁存切换前状态，再互斥调用电源函数，末尾清理临时 tag。`tools/build.py` 五道校验通过；测试服实机大/小/激光灯均完成 开→关→开，红石灯亮锁定与 `return 0` 路径不残留临时 tag；隔离客户端 27.1.5 面板关灯后再点电源，等待 2.3 秒仍保持开灯，服务端亮度 `{sky:15,block:15}` 且无 off 标签；测试场清理。产物 158 文件 270346 字节，SHA-1 `d0aaea6059cc700a437de520ff160b8048d2df9d`；证据 `docs/evidence/2027-01-01-searchlight-toggle-fix.md`
@@ -359,6 +360,7 @@
 | 2027-01-01 | `docs/evidence/2027-01-01-searchlight-toggle-fix.md` | 数据包 26.46.1（本地构建）：临时 tag 锁存切换前状态，修复关灯后无法重新开灯；大/小/激光灯开→关→开、红石锁定/临时 tag 清理、客户端面板关→开端到端与截图 |
 | 2027-01-01 | `docs/evidence/2027-01-01-pcl-install-27.1.5.md` | 按用户指示把客户端 27.1.5 换装 PCL 主实例：旧 27.1.4 移入 `.mcoo-backups`，新 jar 与构建产物 SHA-1 一致，mods 仅保留 27.1.5 一份 |
 | 2027-01-01 | `docs/evidence/2027-01-01-release-26.46.1.md` | 发布 v26.46.1（数据包 26.46.1 + 可选客户端 27.1.5）：Release id `506215767`、两附件 id/大小/digest、下载后 SHA-1/SHA-256 复算一致、tag/main 远端校验 |
+| 2027-01-01 | `docs/evidence/2027-01-01-ui-black-frame-iris.md` | 客户端 27.1.6（本地构建）：Iris 光影下打开模组 UI 偶发单帧黑背景；根因是 HiOre 每帧请求的 vanilla GUI 模糊 pass；两面板 `blurBackground()` 改为 `!IrisCompat.shadersActive()`；原始 27.1.5 13 次打开 2 次暗帧 vs 修复 10 次打开 0 暗帧；黑帧与修复截图、jar SHA |
 | 2026-12-10 | `docs/evidence/2026-12-10-client-render-panel.md` | 客户端 26.12.13 客户端渲染面板（D55）：L 键（KeyMapping + OptionsMixin + KeyboardHandlerMixin，避开「进度」同键）、HiOre 320×142 面板、两个并排开关、关 PAPI=服务端兜底/关探照灯=不画光束不算遮挡、`mcoo_lights_render.txt` 持久化；实机冻结法 PAPI A/B、光柱 A/B、改键/重启读回、右键面板保留 |
 | 2026-12-10 | `docs/evidence/2026-12-10-client-beam-segments-range.md` | 客户端 26.12.14 光束精度六档 + 射程默认 100/上限 200（D56）：`RenderSettings.segments` 与 `SearchlightCone`/`BeamOcclusion` 动态段数、L 面板 `OreSegmentedControl`、`BeamConfigStore` 默认/上限、`LAMP_RADIUS 208`；实机 16/32/128 切换、默认 100/拖到 200、200 格 ×128 段光柱、耗时日志 |
 | 2026-12-10 | `docs/evidence/2026-12-10-searchlight-panel-segmented.md` | 客户端 26.12.15 单灯面板俯仰/张角改分段按钮（D57）：`OreSegmentedControl` + `tick()` 轮询、俯仰 trigger / 张角本机配置、射程仍无极滑条；实机面板截图、+15°→`airport_ptilt_p15`、60°→配置、恢复 -30°/45° |
