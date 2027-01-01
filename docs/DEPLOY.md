@@ -9,8 +9,8 @@
 
 当前数据包：**26.46.1**（**已发布 `v26.46.1`**，`dist/Mcoo-Lights-addition-26.46.1-datapack.zip`，158 文件 270346 字节，SHA-1 `d0aaea6059cc700a437de520ff160b8048d2df9d`；修复关灯后无法重新开灯）
 上一数据包：**26.46.0**（`v26.46.0`，158 文件 270196 字节，SHA-1 `228ccdf48e0fcdfd5a1d33eb0f265ade3900aa55`，数据包 26.46.0 + 客户端 26.12.30）；更早 **26.38.0**（2026-12-24）、**26.34.0**（2026-12-22）、**26.33.0**（2026-12-21）。
-客户端当前版本：**27.1.6**（纯客户端 Release `v27.1.6`，修复 Iris 光影下打开模组 UI 的闪黑帧；`client/build/libs/mcoo-lights-client-27.1.6+mc26.2.jar`，164074 字节，SHA-1 `984b9ea56b54d8ff72439d580e85452f24aee042`；PCL 主实例仍为 27.1.5，未换装）。上一已发布客户端：**27.1.5**（随数据包 Release `v26.46.1` 发布，163891 字节，SHA-1 `3569ec4d458d4ee3a16f6d2a3f32b0a60d4c3ec2`，已装 PCL 主实例）；更早 **27.1.4**（纯客户端 Release `v27.1.4`，163131 字节，SHA-1 `7aab215cd06f081837b944a1edc3e796b4ed6dcd`）。
-最新发布页（纯客户端）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.6 （可选客户端 27.1.6）；数据包最新发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.1 （数据包 26.46.1 + 可选客户端 27.1.5）。
+客户端当前版本：**27.1.7**（纯客户端 Release `v27.1.7`，兜底 Iris 光影下 HiOre 模组中心及其它模组界面的菜单模糊黑帧；`client/build/libs/mcoo-lights-client-27.1.7+mc26.2.jar`，165160 字节，SHA-1 `64a2edd3729742ebcc02ae5a49a892b452167fcb`；PCL 主实例仍为 27.1.6，未换装）。上一已发布客户端：**27.1.6**（纯客户端 Release `v27.1.6`，164074 字节，SHA-1 `984b9ea56b54d8ff72439d580e85452f24aee042`，只修本模组两个面板；用户已自行装入 PCL 主实例）；更早 **27.1.5**（随数据包 Release `v26.46.1` 发布，163891 字节，SHA-1 `3569ec4d458d4ee3a16f6d2a3f32b0a60d4c3ec2`）。
+最新发布页（纯客户端）：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.7 （可选客户端 27.1.7）；数据包最新发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.1 （数据包 26.46.1 + 可选客户端 27.1.5）。
 上一纯客户端发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.4 ；上一数据包发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.0 。
 
 ## 1. 数据包（服务端）
@@ -89,7 +89,7 @@
    client\build\libs\mcoo-lights-client-<client/VERSION>+mc26.2.jar
    ```
 
-   客户端版本独立维护（`client/VERSION`，当前 `27.1.6`，已发布为纯客户端 Release `v27.1.6`），不跟随数据包 `VERSION`，不用手改。
+   客户端版本独立维护（`client/VERSION`，当前 `27.1.7`，已发布为纯客户端 Release `v27.1.7`），不跟随数据包 `VERSION`，不用手改。
 
 2. 把 jar 放进玩家客户端 `mods/`。要求：**Minecraft 26.2 + Fabric Loader ≥ 0.19.2 + Java 25**；
    本模组自身不需要 Fabric API；使用面板/模组中心时需要 **HiOre 2.0 ≥ 26.74.100**（HiOre 自身依赖 Fabric API）。
@@ -102,7 +102,7 @@
 |---|---|---|
 | 数据包 | `pack_format 107`，min/max `[107,1]` | 随版本更新 |
 | 资源包 | `pack_format 88`，min/max `[88,0]` | **冻结在 26.22.0**，不再更新 |
-| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `27.1.6`，已发布 `v27.1.6`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
+| 客户端模组（可选） | 版本 `<client/VERSION>+mc26.2`（当前 `27.1.7`，已发布 `v27.1.7`），`fabricloader >=0.19.2`、`minecraft ~26.2`、`java >=25` | 独立维护（`client/VERSION`），不跟随数据包 |
 
 服务器和客户端都要和测试时**同一个 Minecraft 版本**（26.2）。数据包版本不匹配时会提示格式不符（可强制加载，但函数可能报错）。
 
