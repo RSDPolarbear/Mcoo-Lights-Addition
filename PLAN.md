@@ -16,7 +16,7 @@
 - **阶段**：**`v26.46.1` 已发布**：数据包 26.46.1 修复光束灯关灯后无法重新开灯；可选客户端 27.1.5 单灯面板实时刷新。均已在隔离 profile + 测试服实机验证，客户端已按用户指示装入 PCL 主实例
 - **下一轮**：阶段结束，等待新需求或缺陷反馈。后续可选：`/trigger` 服务端日志噪声 / 客户端模组多人验证 / 总线值手动清空入口；激光灯后续（墙装/多色/可调）待用户提需求。PCL 主实例与隔离 `_test_lights` 均已装客户端 27.1.5
 - **待确认（许可证）**：GitHub 仓库为 public；客户端 `client/` 已明确 GPL-3.0-only（`client/LICENSE`、`fabric.mod.json`）。根目录没有 `LICENSE`，GitHub API `license=null`、`/license` 404；数据包是否同样按 GPL-3.0-only 授权、是否在根目录补统一 `LICENSE` 待用户确认，未改任何许可文件
-- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（`main` 已推送；发布证据提交在其后，以 `git status` 为准）；最新 Release **`v26.46.1`**（数据包 26.46.1 + 可选客户端 27.1.5）；上一 Release **`v27.1.4`**（纯客户端）；上一数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.46.1`**、**`v27.1.4`**、**`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`** 等：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
+- **仓库**：`E:\Harness\Mcoo-Lights-Addition`（发布收尾 `8d0908f` 已推送；本交接快照文档在其后、仅本地未推送；工作区干净）；最新 Release **`v26.46.1`**（数据包 26.46.1 + 可选客户端 27.1.5）；上一 Release **`v27.1.4`**（纯客户端）；上一数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v26.46.1`**、**`v27.1.4`**、**`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`** 等：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases
 - **文档**：三件套 + `docs/HYBRID-LAMP.md`（混合方案）+ `client/`（客户端模组子项目，PAPI 每帧着色 / 光束灯面板 / HiOre 2.0 Vue AOT UI，D40 起；UI 契约 `client/docs/HIORE-UI-CONTRACT.md`）+ `tools/gen_*.py` 生成器/自检；旧单模型版推导保留在 `docs/SIGNAL-LAMP.md` 作历史基线。
 
 ---
