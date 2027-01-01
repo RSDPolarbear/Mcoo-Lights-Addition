@@ -2,11 +2,11 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2027-01-01 17:45（27.1.6 修复收尾 + Alioth 项目接入；状态见下方交接快照）
+> **最后更新**：2027-01-01 17:58（27.1.6 发布收尾 + Alioth 项目接入；状态见下方交接快照）
 >
-> **交接快照**：最新 Release **`v26.46.1`**（id `506215767`，非 draft / 非 prerelease，数据包 + 可选客户端两个附件，下载复算均通过）；`main` 发布收尾提交 `8d0908f` 已推送；其后交接快照与客户端 27.1.6 修复已推送至 GitHub（`52c5c9c`）。本轮修复后 PCL 主实例仍为客户端 27.1.5（未换装），隔离 `_test_lights` 27.1.5，新增测试 profile `_test_lights_iris` 装 27.1.6 + Iris/Sodium/Complementary；测试客户端与测试服已停止。Alioth 项目 `mcoo-lights-addition` 已建立并登记 #1272/#1273（见 `AGENTS.md` §9）。GitHub 仓库为 public，客户端 GPL-3.0-only，根目录许可证待确认。
+> **交接快照**：最新 Release **`v27.1.6`**（id `506332085`，非 draft / 非 prerelease，纯客户端附件 `mcoo-lights-client-27.1.6+mc26.2.jar`，下载复算通过）；数据包最新 Release 仍为 **`v26.46.1`**（数据包 26.46.1 + 可选客户端 27.1.5，id `506215767`）。`main` 已推送至 `7288eea`，tag `v27.1.6`（annotated `ae24ec99`）指向修复提交 `52c5c9c`；本轮发布证据/交接提交随后推送。PCL 主实例仍为客户端 27.1.5（未换装），隔离 `_test_lights` 27.1.5，测试 profile `_test_lights_iris` 装 27.1.6 + Iris/Sodium/Complementary；测试客户端与测试服已停止。Alioth 项目 `mcoo-lights-addition` 已建立并登记 #1272/#1273（见 `AGENTS.md` §9）。GitHub 仓库为 public，客户端 GPL-3.0-only，根目录许可证待确认。
 >
-> **当前 UI（客户端 27.1.6 本地构建；27.1.6 只加光影下跳过背景模糊；UI 自 27.1.4 起未变）**：HiOre 2.0 Vue AOT + SOFT 派生「深海军蓝底板 + 淡黄色强调」主题（`LightsPanelTheme`，底板色不变），512×288 左侧栏 + 主区卡片，启用 HD 字体并修复模组中心返回重挂载；单灯俯仰为 `− / 居中只读角度 / +` 步进器（13/7 档，10 tick 防抖）；品牌 logo 为 `05 Mcoo Lights Client.svg`（PCL/Fabric 元数据 + HiOre 菜单行）；细节以
+> **当前 UI（客户端 27.1.6 已发布 `v27.1.6`；27.1.6 只加光影下跳过背景模糊；UI 自 27.1.4 起未变）**：HiOre 2.0 Vue AOT + SOFT 派生「深海军蓝底板 + 淡黄色强调」主题（`LightsPanelTheme`，底板色不变），512×288 左侧栏 + 主区卡片，启用 HD 字体并修复模组中心返回重挂载；单灯俯仰为 `− / 居中只读角度 / +` 步进器（13/7 档，10 tick 防抖）；品牌 logo 为 `05 Mcoo Lights Client.svg`（PCL/Fabric 元数据 + HiOre 菜单行）；细节以
 > `client/docs/HIORE-UI-CONTRACT.md`、`client/docs/CLIENT-SETTINGS-PANEL.md`、
 > `client/docs/SEARCHLIGHT-PANEL.md` 和 `client/AGENTS.md` 为准。本文件下文凡出现
 > 320×180 / 480×156、低层 `OreBox`/widget、`PanelTheme`/`PanelIcons`、HiOre 26.52.57/26.52.60
@@ -18,11 +18,11 @@
 
 - **项目**：MC Java **26.2** 纯原版灯光包（**数据包**；资源包自 26.22.0 冻结，只服务旧存档）；纸用铁砧改名 → 放进展示框 → 变成**展示实体灯**；**潜行 + 右键**回收纸 + 原框（普通右键不回收）。不注册任何 registry。
 - **规模**：**25 类灯（25 号含旧/小/大 3 个纸名，26 号激光灯）**，全部原版方块、**数据包零资源包引用**；namespace 固定 `airport`；`pack_format` 107（资源包 88 冻结）。
-- **当前版本**：数据包 **26.46.1（已发布 `v26.46.1`）**；客户端 **27.1.6（本地构建，未发布；已发布附件仍为 27.1.5）**。当前数据包 dist SHA-1 `d0aaea60`，见 DEPLOY。
+- **当前版本**：数据包 **26.46.1（已发布 `v26.46.1`）**；客户端 **27.1.6（已发布纯客户端 `v27.1.6`）**。当前数据包 dist SHA-1 `d0aaea60`，见 DEPLOY。
 - **关灯后无法重新开灯修复（数据包 26.46.1，已发布 `v26.46.1`）**：26.46.0 的 `search_toggle_at` 在关灯状态先调用 `search_power_on_at` 移除 off 标签，第二条独立 `execute` 又匹配并调用 `search_power_off_at`，导致关→开立刻又关。26.46.1 先用临时 tag `airport_search_toggle_was_off` 锁存切换前状态，再互斥调用电源函数，末尾清理。实机大/小/激光灯均通过开→关→开；红石灯亮锁定与 `return 0` 路径不残留临时 tag；隔离客户端 27.1.5 面板关灯后再点「电源」，等待 2.3 秒仍保持开灯，服务端亮度 `{sky:15,block:15}`、无 off 标签。证据 `docs/evidence/2027-01-01-searchlight-toggle-fix.md`。
 - **单灯面板实时刷新（客户端 27.1.5，随 `v26.46.1` 发布）**：面板显示期间每 10 tick（约 0.5 秒）回读灯罩亮度/俯仰和同格两条共享总线；外部改共享值、电源或俯仰会自动回显。Vue 的电源/张角/射程/亮度/俯仰文本改从 Host getter 实时读取，避免 AOT 的本地 `ref` 停在打开时的旧值；本地编辑用 dirty + flush 后 10 tick settle 宽限，不在拖动或等待服务器回声时用旧总线值抢回控件。该客户端构建时数据包为 26.46.0，协议、渲染与复制器未动；隔离 profile 实机验证见 `docs/evidence/2027-01-01-panel-live-refresh.md`。数据包 26.46.0 既有的 `search_toggle_at` 问题已由 26.46.1 修复。
-- **光影下打开模组 UI 闪黑帧修复（客户端 27.1.6，本地构建，未发布）**：`HiOreScreen.extractBackground` 每帧请求的 vanilla GUI 模糊 pass 在 Iris shaderpack 下偶尔把面板背后的整片背景输出成纯黑一帧（面板中心区保持 35.34）。L 面板与单灯面板重写 `blurBackground()` 为 `!IrisCompat.shadersActive()`：开光影不请求模糊，背景保持清晰并被 `extractMenuBackground` 压暗；没开光影仍保留原模糊。隔离 Iris 1.11.2 + Sodium 0.9.1 + ComplementaryReimagined_r5.10 + HiOre 26.74.106 + 测试服：原始 27.1.5 13 次打开复现 2 次单帧黑；27.1.6 10 次打开 0 暗帧。jar 164074 字节，SHA-1 `984b9ea5`；证据 `docs/evidence/2027-01-01-ui-black-frame-iris.md`。
-- **Alioth 经验登记（2027-01-01 接入）**：本项目已接入 https://co.alioth.team，项目 `Mcoo Lights Addition`（key `mcoo-lights-addition`，页面 `/p/mcoo-lights-addition`）。每轮验证完成后按根 `AGENTS.md` §9 用本地 `alioth` 技能登记 `log` / `pitfall` / `detail` / `decision`，证据用 `commit:` / `log:` 引用；令牌只在 `~/.alioth/config.json`，不得写入仓库。已上传 `#1272`（客户端 27.1.6 修复日志）与 `#1273`（Iris 光影下 HiOre UI 单帧黑背景踩坑，含 `#72/#73` 对照截图）。
+- **光影下打开模组 UI 闪黑帧修复（客户端 27.1.6，已发布纯客户端 `v27.1.6`）**：`HiOreScreen.extractBackground` 每帧请求的 vanilla GUI 模糊 pass 在 Iris shaderpack 下偶尔把面板背后的整片背景输出成纯黑一帧（面板中心区保持 35.34）。L 面板与单灯面板重写 `blurBackground()` 为 `!IrisCompat.shadersActive()`：开光影不请求模糊，背景保持清晰并被 `extractMenuBackground` 压暗；没开光影仍保留原模糊。隔离 Iris 1.11.2 + Sodium 0.9.1 + ComplementaryReimagined_r5.10 + HiOre 26.74.106 + 测试服：原始 27.1.5 13 次打开复现 2 次单帧黑；27.1.6 10 次打开 0 暗帧。jar 164074 字节，SHA-1 `984b9ea5`；证据 `docs/evidence/2027-01-01-ui-black-frame-iris.md`、`docs/evidence/2027-01-01-release-27.1.6.md`。
+- **Alioth 经验登记（2027-01-01 接入）**：本项目已接入 https://co.alioth.team，项目 `Mcoo Lights Addition`（key `mcoo-lights-addition`，页面 `/p/mcoo-lights-addition`）。每轮验证完成后按根 `AGENTS.md` §9 用本地 `alioth` 技能登记 `log` / `pitfall` / `detail` / `decision`，证据用 `commit:` / `log:` 引用；令牌只在 `~/.alioth/config.json`，不得写入仓库。已上传 `#1272`（客户端 27.1.6 修复日志）、`#1273`（Iris 光影下 HiOre UI 单帧黑背景踩坑，含 `#72/#73` 对照截图）与 `#1280`（`v27.1.6` 发布日志）。
 - **HiOre 2.0 Vue AOT UI（客户端 27.1.4，已发布 `v27.1.4`）**：L 面板和单灯面板在 26.12.32 的 Vue AOT 基础上改为 `LightsPanelTheme`（`OreTokens.SOFT` 派生）深海军蓝底板 + 淡黄色强调主题、左侧栏 + 主区卡片、HarmonyOS Sans HD 字体；L 侧栏「渲染 / 关于 / 模组中心」，单灯固定页标题「灯具控制」+ 灯型副标题；增加模组中心返回重挂载时的 AOT 条件组重建。**27.1.2** 将单灯俯仰从会被 512×288 画布裁掉 `+75°/+90°` 的长下拉改为 `− / 居中角度 / +` 步进器，Host 按 7/13 档夹取，俯仰命令 10 tick 防抖、关闭 flush、同档位不重发；**27.1.3** 保持底板/卡片深海军蓝不变，把强调色/选中态/开关/滑条/焦点改淡黄，并用 Java slot 的居中 `OreLabel` 让俯仰数值在 `−` / `+` 正中间；**27.1.4** 换用用户提供的 `05 Mcoo Lights Client.svg`：保留源 SVG 与 128×128 `icon.png`，`fabric.mod.json` 设置标准 `icon`（PCL/Fabric 模组 logo），HiOre 切换菜单 `Entry` 用 `textureIconId=mcoo_lights:textures/gui/icon.png` 取代 `OreIcons.MENU` 三条杠。视觉证据 `docs/evidence/2027-01-01-lights-ui-redesign.md`、`2027-01-01-pitch-stepper.md`、`2027-01-01-yellow-theme-centered-pitch.md`、`2027-01-01-lights-logo.md`；产物 `client/build/libs/mcoo-lights-client-27.1.4+mc26.2.jar`（163131 字节，SHA-1 `7aab215c`）。
 - **26.12.32 HiOre Vue AOT 首次接入**：L 面板和单灯面板改用 `ClientRenderPanel.vue` / `SearchlightPanel.vue`，删除旧 `PanelIcons` / `PanelTheme` 与低层 `OreBox`；模组中心卡片由 `suggests.hiore >=26.74.100` 自动发现，`HiOreModCatalog.registerLauncher` 点击打开 L 面板，`fabric.mod.json` 中文两行简介；HiOre 仍可选（无 HiOre 启动 / L 回退已验证）。证据 `docs/evidence/2026-12-30-hiore2-vue-ui.md`。
 - **客户端规则整理（issue #1，客户端 26.12.31，已发布 `v26.12.31`）**：新增 `client/SearchlightModel`（型号规格 + 7/13 档 `角度→动作号` 表 + 是否有张角）与 `client/SearchlightCommands`（`tilt` / 固定先 fov 后 range 的 `beam` / `brightness`）；面板按钮/读回、复制器量化/夹取与 trigger 文本共用。数据包 26.46.0、动作号、协议、存档、布局、发送策略与渲染不变。发布校验/证据 `docs/evidence/2026-12-25-release-26.12.31.md`，重构证据 `docs/evidence/2026-12-24-searchlight-rule-refactor.md`。
@@ -65,23 +65,23 @@
 
 | 项 | 值 |
 | :--- | :--- |
-| 版本 / 分支 | `26.46.1` / `main`（数据包 **26.46.1 已发布 `v26.46.1`**；客户端 **27.1.6 本地构建未发布**，已发布客户端仍为 **27.1.5 随 `v26.46.1`**） |
-| 工作区 | 本轮 27.1.6 修复提交与交接快照仅本地、未推送；发布收尾 `8d0908f` 已推送；之后状态以 `python tools/brief.py` 核对 |
-| 产物 | `dist/Mcoo-Lights-addition-26.46.1-datapack.zip`（158 文件，270346 字节，只出数据包，SHA-1 `d0aaea60`；已发布 `v26.46.1`，资源包冻结在 26.22.0）；已发布客户端 `client/build/libs/mcoo-lights-client-27.1.5+mc26.2.jar`（163891 字节，SHA-1 `3569ec4d`，已装 PCL 主实例与隔离 `_test_lights`）；本轮本地构建 `client/build/libs/mcoo-lights-client-27.1.6+mc26.2.jar`（164074 字节，SHA-1 `984b9ea56b54d8ff72439d580e85452f24aee042`，仅装入测试 profile `_test_lights_iris`） |
+| 版本 / 分支 | `26.46.1` / `main`（数据包 **26.46.1 已发布 `v26.46.1`**；客户端 **27.1.6 已发布纯客户端 `v27.1.6`**） |
+| 工作区 | 27.1.6 修复与 Alioth 文档已推送；发布证据与交接提交随后推送（tag `v27.1.6` 指向 `52c5c9c`）；之后状态以 `python tools/brief.py` 核对 |
+| 产物 | `dist/Mcoo-Lights-addition-26.46.1-datapack.zip`（158 文件，270346 字节，只出数据包，SHA-1 `d0aaea60`；已发布 `v26.46.1`，资源包冻结在 26.22.0）；客户端 `client/build/libs/mcoo-lights-client-27.1.6+mc26.2.jar`（164074 字节，SHA-1 `984b9ea56b54d8ff72439d580e85452f24aee042`，已发布 `v27.1.6`，Release id `506332085`，附件 id `982997163`；仅装入测试 profile `_test_lights_iris`，PCL 主实例仍 27.1.5） |
 | 灯具 | 1–26 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / 道口信号灯 4 / **光束灯：旧/小 5 展示、大 17 展示（+1 交互箱）** / **激光灯 13 展示（+1 交互箱，扁长灯箱/内嵌灯孔/4px 灯弓）**（改过张角/射程的光束灯另有 1 个 0 尺寸 `airport_search_bus`，改过亮度再 +1 个 `airport_search_bus_light`；激光灯无总线） |
 | 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 光束灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档、112 套姿态、HiOre 六行面板、射程/张角按灯配置、Iris 光影兼容；**26.27.0**：光束灯**吊装**（D54），已发布 `v26.27.0`；**客户端 26.12.11–22**：光柱遮挡（D52）、玻璃透光/染色（D53）、L 键面板（D55）、光束精度/射程上限（D56）、俯仰张角分段（D57）、选中条淡黄（D58）、HiOre 跨模组切换（D59）、张角/射程全服共享（D61）、面板去注释（D62）、亮度全服共享（D63）、改名光束灯（D64）、**灯光参数复制器（D65）**；**26.28.0–26.32.0（已发布 `v26.32.0`）**：红石灯联动（D60）、张角/射程/亮度全服共享（D61/D63）、改名光束灯（D64）、复制/粘贴工具（D65：`airport.dir` + `airport.power` 两条 trigger）；**26.33.0（已发布 `v26.33.0`）**：EMP 清理雪球（D67，管理员命名雪球落点 32 格清场，不返还）；**26.34.0（已发布 `v26.34.0`）**：9/10 号大灯罩加厚 0.5px（D68，灯罩厚度 0.5px→1px）；**26.35.0（已发布，随 v26.38.0）**：25 号光束灯三尺寸（D69，旧 1.0× / 小 0.5× / 大 1.3×；客户端 26.12.24）；**26.36.0（已发布，随 v26.38.0）**：大光束灯移动头（D70，黑壳白灯罩、俯仰 ±90° 每 30°；客户端 26.12.25）；**26.37.0（已发布，随 v26.38.0）**：大灯俯仰扩到 13 档每 15°（D71；客户端 26.12.26）；**客户端 26.12.27（已发布，随 v26.38.0）**：单灯面板只对光束灯家族打开（D72）；**26.38.0（已发布，随 v26.38.0）**：大光束灯 17 件分层配色（D73，灰底座/铁灰灯弓/黑灯箱，顶部无盖板）；**26.46.0 + 客户端 26.12.30（已发布 `v26.46.0`）**：26 号激光灯转轴盖改黑色（D80）；**客户端 26.12.31（已发布 `v26.12.31`，已装入 PCL）**：issue #1 光束灯面板/复制器规则重构 |
-| 本轮新增 | 客户端 27.1.6（本地构建）：修 Iris 光影下打开模组 UI 偶发单帧黑背景（L 面板 + 单灯面板 `blurBackground()` 改为 `!IrisCompat.shadersActive()`）；原始 27.1.5 13 次打开 2 次暗帧，修复构建 10 次打开 0 暗帧；证据 `docs/evidence/2027-01-01-ui-black-frame-iris.md`。上一轮已发布 `v26.46.1`（数据包 26.46.1 + 客户端 27.1.5）未动 |
-| 未做 | 客户端 27.1.6 未发布、未装入 PCL 主实例（待用户指示）；`/trigger` 服务端日志噪声（聊天提示仍按原版显示给本人 + OP）、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、总线值手动清空入口、根目录统一许可证与数据包授权范围（待用户确认） |
+| 本轮新增 | 客户端 27.1.6 已发布纯客户端 `v27.1.6`（Release id `506332085`）：修 Iris 光影下打开模组 UI 偶发单帧黑背景（L 面板 + 单灯面板 `blurBackground()` 改为 `!IrisCompat.shadersActive()`）；原始 27.1.5 13 次打开 2 次暗帧，修复构建 10 次打开 0 暗帧；证据 `docs/evidence/2027-01-01-ui-black-frame-iris.md`、`docs/evidence/2027-01-01-release-27.1.6.md`。数据包 26.46.1 与 `v26.46.1` 发布未动 |
+| 未做 | 客户端 27.1.6 未装入 PCL 主实例（待用户指示）；`/trigger` 服务端日志噪声（聊天提示仍按原版显示给本人 + OP）、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、总线值手动清空入口、根目录统一许可证与数据包授权范围（待用户确认） |
 
 ## 2. 下一步（优先级）
 
-### 本轮完成（2027-01-01）：Iris 光影下打开模组 UI 闪黑帧（客户端 27.1.6，本地构建）
+### 本轮完成（2027-01-01）：Iris 光影下打开模组 UI 闪黑帧（客户端 27.1.6，已发布 `v27.1.6`）
 
 - 现象：主客户端光影开启期间反复打开 `SearchlightPanelScreen`；抓帧复现单帧面板外背景纯黑、面板内容正常（面板中心亮度 35.34 不变）。
 - 根因：HiOre `HiOreScreen.extractBackground` 每帧无条件请求 `blurBeforeThisStratum()`；Iris shaderpack 下 26.2 的原版 GUI 模糊 pass 偶发把模糊后的背景输出为黑色一帧。
 - 修复：`ClientRenderPanelScreen` / `SearchlightPanelScreen` 重写 `blurBackground()` 返回 `!IrisCompat.shadersActive()`；没开光影仍保留原模糊；未改面板内容、协议、光束渲染与数据包。
 - 验证：隔离 `_test_lights_iris`（Iris 1.11.2 + Sodium 0.9.1 + ComplementaryReimagined_r5.10 + HiOre 26.74.106）+ 测试服 26.46.1；原始 27.1.5 13 次打开 2 次暗帧（run6 985 帧、run2 385 帧）；修复构建 10 次打开 0 暗帧（最终 27.1.6 run7 554 帧、先行同源码 run4 877 帧）。Gradle 构建通过、`hioreValidateVue` 通过、启动日志 `Mcoo Lights Client 已加载`；测试客户端与测试服已停止。证据 `docs/evidence/2027-01-01-ui-black-frame-iris.md`。
-- 产物：`client/build/libs/mcoo-lights-client-27.1.6+mc26.2.jar`（164074 字节，SHA-1 `984b9ea56b54d8ff72439d580e85452f24aee042`，SHA-256 `d7b3a0a0f9ff34f2b5439d4ef92cefcf62b85cacd07b5bde2e696758e59ea51c`）；数据包 26.46.1 / dist `d0aaea60` 未改；主 PCL 仍 27.1.5，未发 Release、未推送。
+- 产物：`client/build/libs/mcoo-lights-client-27.1.6+mc26.2.jar`（164074 字节，SHA-1 `984b9ea56b54d8ff72439d580e85452f24aee042`，SHA-256 `d7b3a0a0f9ff34f2b5439d4ef92cefcf62b85cacd07b5bde2e696758e59ea51c`）；**已发布纯客户端 Release `v27.1.6`**（id `506332085`，附件 id `982997163`，下载复算一致）；数据包 26.46.1 / dist `d0aaea60` 未改；主 PCL 仍 27.1.5；发布证据 `docs/evidence/2027-01-01-release-27.1.6.md`。
 
 ### 本轮完成（2027-01-01）：发布 `v26.46.1`（数据包 26.46.1 修复 + 客户端 27.1.5 实时刷新）
 

@@ -1,4 +1,4 @@
-# 2027-01-01 — 光影下打开模组 UI 闪黑帧（客户端 27.1.6，本地构建）
+# 2027-01-01 — 光影下打开模组 UI 闪黑帧（客户端 27.1.6，已发布 `v27.1.6`）
 
 ## 1. 现象
 
@@ -89,7 +89,9 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
   - SHA-1 `984b9ea56b54d8ff72439d580e85452f24aee042`
   - SHA-256 `d7b3a0a0f9ff34f2b5439d4ef92cefcf62b85cacd07b5bde2e696758e59ea51c`
 - 数据包未改：`VERSION` 仍 `26.46.1`，dist SHA-1 仍 `d0aaea6059cc700a437de520ff160b8048d2df9d`。
-- 主 PCL 未装 27.1.6（仍为按用户指示装入的 27.1.5）；未发 Release、未推送。
+- 主 PCL 未装 27.1.6（仍为按用户指示装入的 27.1.5）；修复已随纯客户端 Release `v27.1.6` 发布
+  （Release id `506332085`，附件 `mcoo-lights-client-27.1.6+mc26.2.jar`），详见
+  `docs/evidence/2027-01-01-release-27.1.6.md`。
 
 实机（隔离 Iris profile + 测试服，光影开启）：
 
