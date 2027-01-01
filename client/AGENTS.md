@@ -134,8 +134,8 @@ L 面板保留当前页签，单灯面板固定页标题「灯具控制」+ 灯�
 `fabric.mod.json` 设置标准 `icon`；`HiOreModSwitcher` 的切换菜单入口改用
 `textureIconId = mcoo_lights:textures/gui/icon.png`，替代 `OreIcons.MENU` 三条杠）。
 **27.1.5 = 单灯面板实时刷新**（Vue 显示值改从 Host getter 读取；打开期间每 10 tick 回读灯罩亮度/俯仰与两条共享总线，
-外部改动自动回显；本地拖动/待发送字段用 dirty + 10 tick settle 宽限保护，避免旧值抢回；数据包 26.46.0 与协议不变，
-本地构建、未发布）。
+外部改动自动回显；本地拖动/待发送字段用 dirty + 10 tick settle 宽限保护，避免旧值抢回；协议不变，
+已随数据包 `v26.46.1` 作为可选客户端附件发布）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 

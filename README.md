@@ -8,7 +8,7 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**数据包**（�
 - 不需要装 mod，服务器和客户端都不用。
 - 灯是展示实体，不是方块：不能挖、没有碰撞、不提供真实照明。
 - **回收统一用「潜行 + 右键」**（26.25.0 起），普通右键不会回收，避免手滑把灯收走。
-- 当前版本：数据包 **26.46.0**（已发布 [v26.46.0](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.0)，共 25 种灯）；可选客户端模组 **27.1.4**（已发布 [v27.1.4](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.4)，深海军蓝 / 淡黄色现代 UI、新 logo 与俯仰步进器）。
+- 当前版本：数据包 **26.46.1**（已发布 [v26.46.1](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.1)，共 25 种灯，修复关灯后无法重新开灯）；可选客户端模组 **27.1.5**（随 [v26.46.1](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.1) 发布，单灯面板实时刷新，深海军蓝 / 淡黄色现代 UI、新 logo 与俯仰步进器）。
 
 ---
 
@@ -164,10 +164,10 @@ Minecraft Java Edition **26.2** 的**纯原版**灯光扩展：**数据包**（�
 
 版本号格式 `YY.F.B`：`YY` 年份后两位，`F` 功能更新累计，`B` 修复累计（跨年归零）。
 
-到 [Releases](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases) 下载对应版本；当前数据包发布 **[v26.46.0](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.0)**，最近已发布客户端 27.1.4 在 [v27.1.4](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.4)（数据包不变）：
+到 [Releases](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases) 下载对应版本；当前发布 **[v26.46.1](https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.1)**，数据包 26.46.1 与可选客户端 27.1.5 在同一发布页：
 
 - `Mcoo-Lights-addition-<版本>-datapack.zip` —— 数据包（服务端，**必需**）
-- `mcoo-lights-client-<版本>+mc26.2.jar` —— 客户端模组（**可选**，纯客户端，服务端不用装；27.1.4 附件在 v27.1.4 发布页）
+- `mcoo-lights-client-<版本>+mc26.2.jar` —— 客户端模组（**可选**，纯客户端，服务端不用装；27.1.5 附件在 v26.46.1 发布页）
 - 资源包自 26.22.0 后冻结：只有 26.22.0 一份，供旧存档兼容，新版本不再附带
 
 客户端模组为 **GPL-3.0-only**（见 `client/LICENSE` 与 `client/NOTICE.md`）；仓库已在 GitHub 公开。仓库根目录目前未设置统一许可证，数据包部分的授权范围另行确认。

@@ -188,3 +188,5 @@ execute unless entity @s[tag=airport_search_off] run function airport:search_pow
   `BeamTest` 已传送回出生点附近；隔离测试客户端与测试服已停止，主客户端（PID 16376，27.1.4）未动。
 - **结论：通过（本地构建，未推送 / 未打 tag / 未发布）**。数据包 26.46.0 未动；客户端 27.1.5 仅装入
   隔离 `_test_lights` profile，主 PCL 仍保持已发布 27.1.4。
+- 后续状态：用户先指示换装 PCL（27.1.5），再授权发布；客户端 27.1.5 已随 `v26.46.1` 发布，见
+  `docs/evidence/2027-01-01-pcl-install-27.1.5.md` 与 `docs/evidence/2027-01-01-release-26.46.1.md`。
