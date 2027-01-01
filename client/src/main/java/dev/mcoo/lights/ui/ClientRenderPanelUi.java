@@ -35,7 +35,7 @@ public final class ClientRenderPanelUi {
         try {
             Class<?> type = Class.forName("dev.mcoo.lights.ui.ClientRenderPanelScreen");
             Object screen = type.getConstructor(Screen.class).newInstance(parent);
-            minecraft.setScreenAndShow((Screen) screen);
+            ScreenSwitch.show(minecraft, (Screen) screen);
             return true;
         } catch (Throwable throwable) {
             McooLightsClient.LOGGER.error("客户端渲染面板打开失败（HiOre）", throwable);

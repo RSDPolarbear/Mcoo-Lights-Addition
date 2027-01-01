@@ -191,7 +191,7 @@ public final class SearchlightUi {
             Class<?> type = Class.forName("dev.mcoo.lights.ui.SearchlightPanelScreen");
             Screen parent = Minecraft.getInstance().gui.screen();
             Object screen = type.getConstructor(Screen.class, int.class).newInstance(parent, boxEntityId);
-            Minecraft.getInstance().setScreenAndShow((Screen) screen);
+            ScreenSwitch.show(Minecraft.getInstance(), (Screen) screen);
         } catch (Throwable throwable) {
             McooLightsClient.LOGGER.error("探照灯面板打开失败（HiOre）", throwable);
         }

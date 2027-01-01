@@ -79,16 +79,13 @@ super(title, parent, page.scene().withFit(FitPolicy.NONE, Space.NONE),
   时会显示不全；这是固定设计画布的已知边界。
 - 面板显示期间使用 `OreFonts` 保存/启用 HarmonyOS Sans（HD），在 `removed()` / `onClose()`
   恢复快照；字体只影响面板，不改变游戏其它界面的字体设置。
-- **Iris 光影下不请求菜单背景模糊（27.1.6）**：`ClientRenderPanelScreen` / `SearchlightPanelScreen`
-  重写 `blurBackground()` 为 `!IrisCompat.shadersActive()`。HiOre 的 `HiOreScreen.extractBackground`
-  默认每帧调用 `extractMenuBackground` 前的 `blurBeforeThisStratum`；开光影时这条 GUI 模糊 pass 偶尔把
-  面板背后的整片背景渲染成黑色一帧（面板内容仍正常）。没开光影仍保留原模糊；开光影时背景保持清晰
-  （仍由 `extractMenuBackground` 压暗），不改变面板内容、协议或数据包。
-- **其它模组界面兜底（27.1.7）**：`GameRendererBlurMixin` 在 Iris shaderpack 激活且当前 Screen 类名不以
-  `net.minecraft.` 开头时取消 `GameRenderer.processBlurEffect()`。这样 HiOre 自带 `HiOreModHubScreen`
-  （直接调用 `blurBeforeThisStratum`）、其它 HiOreScreen 子类（26.88 的 `SceneCompositor` 模糊路径）
-  以及 Clair de Mcoo 的 `IrisAddonPanelScreen` 等模组界面在光影下都不再走会偶发黑屏的原版模糊 pass。
-  原版界面与没开光影时行为不变。
+- **切屏必须用 `Gui.setScreen`，禁止 `Minecraft.setScreenAndShow`（27.1.8）**：26.2 的
+  `setScreenAndShow(screen)` 会先 `Gui.setScreen(screen)` 再立即强制 `renderFrame(false)`；该帧
+  `advanceGameTime=false`，`GameRenderer.extract` 跳过世界提取，透明/半透明模组面板会闪一帧纯黑背景
+  （开关 Iris 光影都会发生，不是模糊问题；参见 MFS #1315、Clair #1266、HiOre #1336）。
+  L 面板与单灯面板入口统一调用 `ui/ScreenSwitch.show(minecraft, screen)`（内部只调 `Gui.setScreen`），
+  由下一帧正常连同世界一起渲染。**27.1.6/27.1.7 的 `blurBackground()` 与 `GameRendererBlurMixin`
+  模糊屏蔽是未触达根因的症状处理，27.1.8 已撤销**；Iris 下仍保留 HiOre 默认菜单背景模糊。
 - 整体是「左侧栏 + 右主区」：侧栏 `surface variant="card"`、宽 `var(--size-md)`=128，
   内层内容宽 `var(--size-sm)`=96；主区 `flex-grow:1`，页头右侧放「完成」，
   侧栏底部放「模组中心」。卡片用 `variant="toolbar"`、`padding="xs"`；行控件保留右侧

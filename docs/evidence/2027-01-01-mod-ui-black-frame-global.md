@@ -1,5 +1,10 @@
 # 2027-01-01 — 光影下模组界面黑帧兜底（客户端 27.1.7）
 
+> **Later correction (27.1.8):** the global blur guard was a symptom workaround. 27.1.8 removes
+> `GameRendererBlurMixin` and restores HiOre's default menu blur, fixing the real cause instead:
+> both panel entry points used `Minecraft.setScreenAndShow`. See
+> `2027-01-01-ui-black-frame-setscreen.md`.
+
 ## 1. 27.1.6 之后仍报黑帧
 
 - 用户报告 27.1.6 仍存在黑帧。主客户端 19:56 已换装 27.1.6（164074 字节，SHA-1

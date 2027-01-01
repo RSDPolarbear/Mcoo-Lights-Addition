@@ -1,5 +1,10 @@
 # 2027-01-01 — 光影下打开模组 UI 闪黑帧（客户端 27.1.6，已发布 `v27.1.6`）
 
+> **Later correction (27.1.8):** the true root cause was `Minecraft.setScreenAndShow` forcing
+> `renderFrame(false)` and skipping world extraction — not a faulty Iris blur pass. The
+> `blurBackground()` workaround below suppressed the visible symptom only and was rolled back in
+> 27.1.8; see `2027-01-01-ui-black-frame-setscreen.md` (MFS #1315 / Clair #1266 / HiOre #1336).
+
 ## 1. 现象
 
 - 用户报告：开启 Iris 光影后，打开模组 UI 会闪黑帧。

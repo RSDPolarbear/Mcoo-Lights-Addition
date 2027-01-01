@@ -16,7 +16,6 @@ import dev.hiore.theme.SizeToken;
 import dev.hiore.theme.TypeRole;
 import dev.mcoo.lights.McooLightsClient;
 import dev.mcoo.lights.client.BeamConfigStore;
-import dev.mcoo.lights.client.IrisCompat;
 import dev.mcoo.lights.client.SearchlightCone;
 import dev.mcoo.lights.client.SearchlightCommands;
 import dev.mcoo.lights.client.SearchlightModel;
@@ -94,16 +93,6 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         this.initialized = true;
     }
 
-    /**
-     * Iris 开光影时跳过原版菜单背景模糊：使用光影包时，26.2 的 GUI 模糊 pass 偶尔会把
-     * 面板背后的整片背景渲染成黑色（表现为打开面板时闪一帧黑屏），面板本身不受影响。
-     * 没开光影时保持原来的模糊背景。
-     */
-    @Override
-    protected boolean blurBackground() {
-        return !IrisCompat.shadersActive();
-    }
-
     @Override
     public void tick() {
         super.tick();
@@ -161,7 +150,7 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         private final SearchlightModel model;
         private final SearchlightPanelAotScene page;
         private OreLabel pitchReadout;
-        private Runnable closeAction = () -> Minecraft.getInstance().setScreenAndShow(null);
+        private Runnable closeAction = () -> ScreenSwitch.show(Minecraft.getInstance(), null);
 
         private boolean lampOn;
         private int tiltIndex;

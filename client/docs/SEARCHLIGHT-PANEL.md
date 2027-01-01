@@ -6,7 +6,8 @@
 > 当前 UI 从 **26.12.32** 起是 `src/main/vue/SearchlightPanel.vue` 经 HiOre 2.0 Vue AOT
 > 生成的 512×288 卡片面板；**27.1.1** 起改为侧栏 + 双卡布局与 HD 字体，**27.1.3** 起为深海军蓝底板 /
 > 淡黄色强调主题，**27.1.2** 起俯仰改为步进器 + 10 tick 防抖，**27.1.5** 起显示值由 Host 实时驱动并每半秒回读。
-> **27.1.6** 起开 Iris 光影时跳过菜单背景模糊（避免偶发单帧黑背景），没开光影仍保留原模糊。
+> **27.1.8** 起切屏改走 `Gui.setScreen`（`ScreenSwitch.show`），不再用会强制 `renderFrame(false)`
+> 的 `Minecraft.setScreenAndShow`，消除透明面板首帧黑背景；27.1.6/27.1.7 的模糊屏蔽已撤销。
 > 旧 320×180 / 480×156 低层 `OreBox` 面板已删除。通用接入规则见
 > `HIORE-UI-CONTRACT.md`。
 

@@ -83,7 +83,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `27.1.7+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `27.1.8+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -138,10 +138,16 @@ L 面板保留当前页签，单灯面板固定页标题「灯具控制」+ 灯�
 已随数据包 `v26.46.1` 作为可选客户端附件发布）。
 **27.1.6 = 光影下跳过菜单背景模糊**（Iris 开光影时，26.2 的 `blurBeforeThisStratum` 偶尔把面板背后整片背景
 渲染成黑色一帧；L 面板与单灯面板的 `blurBackground()` 改为 `!IrisCompat.shadersActive()`，没开光影仍保留原模糊；
-面板内容、协议、数据包与渲染不变；已发布纯客户端 Release `v27.1.6`）。
+面板内容、协议、数据包与渲染不变；已发布纯客户端 Release `v27.1.6`；**27.1.8 已撤销该模糊屏蔽**）。
 **27.1.7 = 光影下模组界面黑帧兜底**（`GameRendererBlurMixin` 在 Iris shaderpack 激活且当前为非原版
 模组界面时取消 `GameRenderer.processBlurEffect()`；覆盖 HiOre 模组中心、其它 HiOre 面板、Clair de Mcoo
-面板与模组配置界面；原版界面/没开光影保持原样；数据包与协议不变）。
+面板与模组配置界面；原版界面/没开光影保持原样；数据包与协议不变；**27.1.8 已删除该 mixin 并撤销**）。
+**27.1.8 = 切屏强制帧根因修复**（26.2 的 `Minecraft.setScreenAndShow(screen)` 在 `Gui.setScreen` 后强制
+`renderFrame(false)`，该帧跳过世界提取，透明模组面板会闪一帧黑背景，开关 Iris 都会发生，不是模糊问题
+（Alioth MFS #1315 / Clair #1266 / HiOre #1336）。新增 `ui/ScreenSwitch.show` 只调 `Gui.setScreen`；
+L 面板与单灯面板入口、关闭回调共 4 处 `setScreenAndShow` 全部替换，自有代码不再调用它。撤销 27.1.6
+`blurBackground()` 与 27.1.7 `GameRendererBlurMixin`，恢复 HiOre 默认模糊背景。隔离测试开关光影各两组
+共 4169 帧 0 暗帧；已发布纯客户端 Release `v27.1.8`）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -164,11 +170,12 @@ src/main/java/dev/mcoo/lights/
   client/IrisCompat.java           Iris 光影兼容：反射 Iris API v0（isShaderPackInUse / isRenderingShadowPass），光影下切原版自发光管线、跳过阴影 pass
   client/RenderSettings.java       客户端渲染设置（L 键面板）：PAPI灯 / 探照灯 / 光束精度六档，存 config/mcoo_lights_render.txt；关 = 未启用模组效果
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
-  ui/SearchlightUi.java            面板入口：HiOre 是否可用（最低 26.74.100）、交互箱尺寸识别（含大灯/激光灯 0.65×0.325 判定）+ 同格光束灯/激光灯灯罩校验（D72，排除普通灯 0.5×0.5 通用箱）、标题（含「小/大光束灯」「激光灯」）、反射打开屏幕并传 parent
+  ui/SearchlightUi.java            面板入口：HiOre 是否可用（最低 26.74.100）、交互箱尺寸识别（含大灯/激光灯 0.65×0.325 判定）+ 同格光束灯/激光灯灯罩校验（D72，排除普通灯 0.5×0.5 通用箱）、标题（含「小/大光束灯」「激光灯」）、反射打开屏幕并传 parent，经 `ScreenSwitch.show` 切屏
+  ui/ScreenSwitch.java             切屏统一入口：只调 `Gui.setScreen`，替代会强制 `renderFrame(false)` 的 `Minecraft.setScreenAndShow`（27.1.8）
   ui/LightsPanelTheme.java         两面板共用的深海军蓝 / 淡黄色主题：从 OreTokens.SOFT 派生，背景与卡片色不变，覆盖强调色、选中态、按钮、开关、滑条、焦点环与紧凑字号度量（27.1.3）
-  ui/SearchlightPanelScreen.java   Vue AOT 单灯面板宿主：`SearchlightPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；页标题固定「灯具控制」、副标题显示灯型；Host 回调发电源/转向/俯仰（`airport.ui`）、张角+射程（先 fov 后 range）、亮度（`airport.beamlight`）；俯仰由 `nudgePitch`/`pitchText` 按型号 7/13 档步进并 10 tick 防抖；张角/射程/亮度 10 tick 防抖、全服共享、本地乐观更新；打开期间每 10 tick 回读灯罩/共享总线，Host getter 驱动 Vue 实时绑定；三型号共用，激光灯把张角控件替换成固定平行光束提示；Iris 开光影时跳过菜单背景模糊（27.1.6）
-  ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化（传当前 parent）；返回 boolean 给按键层决定是否放行
-  ui/ClientRenderPanelScreen.java  客户端渲染面板宿主：`ClientRenderPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；侧栏与主区、渲染/关于两页、PAPI/光束灯开关与光束精度六档；设置写 RenderSettings；拥有 parent 返回链；Iris 开光影时跳过菜单背景模糊（27.1.6）
+  ui/SearchlightPanelScreen.java   Vue AOT 单灯面板宿主：`SearchlightPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；页标题固定「灯具控制」、副标题显示灯型；Host 回调发电源/转向/俯仰（`airport.ui`）、张角+射程（先 fov 后 range）、亮度（`airport.beamlight`）；俯仰由 `nudgePitch`/`pitchText` 按型号 7/13 档步进并 10 tick 防抖；张角/射程/亮度 10 tick 防抖、全服共享、本地乐观更新；打开期间每 10 tick 回读灯罩/共享总线，Host getter 驱动 Vue 实时绑定；三型号共用，激光灯把张角控件替换成固定平行光束提示；保留 HiOre 默认模糊背景
+  ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化（传当前 parent），经 `ScreenSwitch.show` 切屏；返回 boolean 给按键层决定是否放行
+  ui/ClientRenderPanelScreen.java  客户端渲染面板宿主：`ClientRenderPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；侧栏与主区、渲染/关于两页、PAPI/光束灯开关与光束精度六档；设置写 RenderSettings；拥有 parent 返回链；保留 HiOre 默认模糊背景
   ui/HiOreModSwitcher.java         注册 HiOreScreenRegistry（跨模组切换）与 HiOreModCatalog.registerLauncher（模组中心卡片打开 L 面板），available = SearchlightUi::available；没装 HiOre 跳过
   mixin/PapiDisplayMixin.java      PAPI 每帧着色覆盖（RenderSettings.papi 关时直接不介入）
   mixin/PapiBlockDisplayAccessor.java  读取相邻灯头缓存状态（防递归）
@@ -183,7 +190,6 @@ src/main/java/dev/mcoo/lights/
   mixin/SearchlightPanelMixin.java          MultiPlayerGameMode.interact → 右键光束灯开面板（三尺寸 + 同格灯罩校验；潜行放行）
   mixin/SearchlightCopyMixin.java           MultiPlayerGameMode.attack → 「灯光参数复制器」潜行复制 / 普通左键粘贴；命中灯则取消攻击包，按住去抖
   mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick + BeamOcclusion.tick + SearchlightCopyTool.tick（不依赖 Fabric API 的 tick 钩子）
-  mixin/GameRendererBlurMixin.java          Iris 光影下非原版（模组）界面跳过 GameRenderer.processBlurEffect()，防止其它 HiOre/模组 UI 闪黑帧（27.1.7）
 src/main/vue/
   ClientRenderPanel.vue           L 面板 SFC：自定义 SOFT 512×288，深海军蓝侧栏 + 主区，渲染/关于两页 + 模组中心入口
   SearchlightPanel.vue            单灯 SFC：自定义 SOFT 512×288，侧栏 + 灯体控制/光束参数两卡；俯仰 `− / 当前角度 / +` 步进器；显示值用 `computed(() => props.host.xxx())` 实时读取 Host，不在本地缓存初始状态；三型号共用，激光隐藏张角控件
