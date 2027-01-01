@@ -125,12 +125,10 @@ def main():
     tag = git("tag", "--list", f"v{version}")
     if tag:
         print(f"下一步（{version}）：已打 tag `{tag}`；任务清单见 NEW-SESSION §2"
-              "（当前可选：trigger 日志去抖 / 数据包 search_toggle_at 既有问题确认；"
-              "客户端侧待验证项见 §1 未做）")
+              "（当前可选：trigger 日志去抖；客户端侧待验证项见 §1 未做）")
     else:
         print(f"下一步（{version}）：已构建、尚未打 tag/发布（发布需用户明确指示，见 DEPLOY §1 与 §6 #45）；"
-              "任务清单见 NEW-SESSION §2（当前可选：trigger 日志去抖 / "
-              "数据包 search_toggle_at 既有问题确认）")
+              "任务清单见 NEW-SESSION §2（当前可选：trigger 日志去抖）")
     print("详细交接: docs/NEW-SESSION.md §0–§3；状态历史: PLAN.md §5/§6")
 
 

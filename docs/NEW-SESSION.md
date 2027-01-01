@@ -2,13 +2,13 @@
 
 > **用法**：新会话**只读本文件 §0–§3**，再运行 `python tools/brief.py`；**不要通读** PLAN / REQUIREMENTS / evidence，按 §3 的表选读。
 > **维护**：每次会话收尾原地覆写；历史过程看 `PLAN.md` §5 与 `docs/evidence/`。
-> **最后更新**：2027-01-01（**数据包 26.46.0（`v26.46.0`）不变；客户端 27.1.5 本地构建（未发布），最新已发布仍 27.1.4；PCL 主实例仍 27.1.4、隔离 `_test_lights` 已装 27.1.5；单灯面板实时刷新；GitHub 仓库为 public，客户端 GPL-3.0-only，根目录许可证待确认**）
+> **最后更新**：2027-01-01（**数据包 26.46.1 本地构建（未发布），修复关灯后无法重新开灯，最新已发布仍 `v26.46.0`；客户端 27.1.5 本地构建（未发布），最新已发布仍 27.1.4；PCL 主实例保持 27.1.4、隔离 `_test_lights` 装 27.1.5；GitHub 仓库为 public，客户端 GPL-3.0-only，根目录许可证待确认**）
 >
 > **当前 UI（客户端 27.1.5，UI 自 27.1.4 起未变）**：HiOre 2.0 Vue AOT + SOFT 派生「深海军蓝底板 + 淡黄色强调」主题（`LightsPanelTheme`，底板色不变），512×288 左侧栏 + 主区卡片，启用 HD 字体并修复模组中心返回重挂载；单灯俯仰为 `− / 居中只读角度 / +` 步进器（13/7 档，10 tick 防抖）；品牌 logo 为 `05 Mcoo Lights Client.svg`（PCL/Fabric 元数据 + HiOre 菜单行）；细节以
 > `client/docs/HIORE-UI-CONTRACT.md`、`client/docs/CLIENT-SETTINGS-PANEL.md`、
 > `client/docs/SEARCHLIGHT-PANEL.md` 和 `client/AGENTS.md` 为准。本文件下文凡出现
 > 320×180 / 480×156、低层 `OreBox`/widget、`PanelTheme`/`PanelIcons`、HiOre 26.52.57/26.52.60
-> 的 UI 描述，都是 **26.12.31 及以前的历史记录**，已不再适用；数据包版本、协议与渲染逻辑未变。
+> 的 UI 描述，都是 **26.12.31 及以前的历史记录**，已不再适用；当前数据包与客户端版本以 §0/§1 为准。
 
 ---
 
@@ -16,8 +16,9 @@
 
 - **项目**：MC Java **26.2** 纯原版灯光包（**数据包**；资源包自 26.22.0 冻结，只服务旧存档）；纸用铁砧改名 → 放进展示框 → 变成**展示实体灯**；**潜行 + 右键**回收纸 + 原框（普通右键不回收）。不注册任何 registry。
 - **规模**：**25 类灯（25 号含旧/小/大 3 个纸名，26 号激光灯）**，全部原版方块、**数据包零资源包引用**；namespace 固定 `airport`；`pack_format` 107（资源包 88 冻结）。
-- **当前版本**：数据包 **26.46.0（已发布 `v26.46.0`；26 号激光灯转轴盖改黑色 D80）**；客户端 **27.1.5（本地构建，未打 tag / 未发布 / 未推送；最新已发布仍 `v27.1.4`）**。dist SHA-1 `228ccdf4`，见 DEPLOY。
-- **单灯面板实时刷新（客户端 27.1.5，本地构建）**：面板显示期间每 10 tick（约 0.5 秒）回读灯罩亮度/俯仰和同格两条共享总线；外部改共享值、电源或俯仰会自动回显。Vue 的电源/张角/射程/亮度/俯仰文本改从 Host getter 实时读取，避免 AOT 的本地 `ref` 停在打开时的旧值；本地编辑用 dirty + flush 后 10 tick settle 宽限，不在拖动或等待服务器回声时用旧总线值抢回控件。数据包 26.46.0、协议、渲染与复制器未动；隔离 profile 实机验证见 `docs/evidence/2027-01-01-panel-live-refresh.md`。**既有数据包问题**：26.46.0 的 `search_toggle_at` 在关灯状态点「电源」会连续执行开/关，灯保持关（见证据 §5）；本轮未改数据包，客户端宽限期后会按实际状态真实回落。
+- **当前版本**：数据包 **26.46.1（本地构建，未打 tag / 未发布 / 未推送；最新已发布仍 `v26.46.0`）**；客户端 **27.1.5（本地构建，未发布 / 未推送；最新已发布仍 `v27.1.4`）**。当前数据包 dist SHA-1 `d0aaea60`，见 DEPLOY。
+- **关灯后无法重新开灯修复（数据包 26.46.1，本地构建）**：26.46.0 的 `search_toggle_at` 在关灯状态先调用 `search_power_on_at` 移除 off 标签，第二条独立 `execute` 又匹配并调用 `search_power_off_at`，导致关→开立刻又关。26.46.1 先用临时 tag `airport_search_toggle_was_off` 锁存切换前状态，再互斥调用电源函数，末尾清理。实机大/小/激光灯均通过开→关→开；红石灯亮锁定与 `return 0` 路径不残留临时 tag；隔离客户端 27.1.5 面板关灯后再点「电源」，等待 2.3 秒仍保持开灯，服务端亮度 `{sky:15,block:15}`、无 off 标签。证据 `docs/evidence/2027-01-01-searchlight-toggle-fix.md`。
+- **单灯面板实时刷新（客户端 27.1.5，本地构建）**：面板显示期间每 10 tick（约 0.5 秒）回读灯罩亮度/俯仰和同格两条共享总线；外部改共享值、电源或俯仰会自动回显。Vue 的电源/张角/射程/亮度/俯仰文本改从 Host getter 实时读取，避免 AOT 的本地 `ref` 停在打开时的旧值；本地编辑用 dirty + flush 后 10 tick settle 宽限，不在拖动或等待服务器回声时用旧总线值抢回控件。该客户端构建时数据包为 26.46.0，协议、渲染与复制器未动；隔离 profile 实机验证见 `docs/evidence/2027-01-01-panel-live-refresh.md`。数据包 26.46.0 既有的 `search_toggle_at` 问题已由 26.46.1 修复。
 - **HiOre 2.0 Vue AOT UI（客户端 27.1.4，已发布 `v27.1.4`）**：L 面板和单灯面板在 26.12.32 的 Vue AOT 基础上改为 `LightsPanelTheme`（`OreTokens.SOFT` 派生）深海军蓝底板 + 淡黄色强调主题、左侧栏 + 主区卡片、HarmonyOS Sans HD 字体；L 侧栏「渲染 / 关于 / 模组中心」，单灯固定页标题「灯具控制」+ 灯型副标题；增加模组中心返回重挂载时的 AOT 条件组重建。**27.1.2** 将单灯俯仰从会被 512×288 画布裁掉 `+75°/+90°` 的长下拉改为 `− / 居中角度 / +` 步进器，Host 按 7/13 档夹取，俯仰命令 10 tick 防抖、关闭 flush、同档位不重发；**27.1.3** 保持底板/卡片深海军蓝不变，把强调色/选中态/开关/滑条/焦点改淡黄，并用 Java slot 的居中 `OreLabel` 让俯仰数值在 `−` / `+` 正中间；**27.1.4** 换用用户提供的 `05 Mcoo Lights Client.svg`：保留源 SVG 与 128×128 `icon.png`，`fabric.mod.json` 设置标准 `icon`（PCL/Fabric 模组 logo），HiOre 切换菜单 `Entry` 用 `textureIconId=mcoo_lights:textures/gui/icon.png` 取代 `OreIcons.MENU` 三条杠。视觉证据 `docs/evidence/2027-01-01-lights-ui-redesign.md`、`2027-01-01-pitch-stepper.md`、`2027-01-01-yellow-theme-centered-pitch.md`、`2027-01-01-lights-logo.md`；产物 `client/build/libs/mcoo-lights-client-27.1.4+mc26.2.jar`（163131 字节，SHA-1 `7aab215c`）。
 - **26.12.32 HiOre Vue AOT 首次接入**：L 面板和单灯面板改用 `ClientRenderPanel.vue` / `SearchlightPanel.vue`，删除旧 `PanelIcons` / `PanelTheme` 与低层 `OreBox`；模组中心卡片由 `suggests.hiore >=26.74.100` 自动发现，`HiOreModCatalog.registerLauncher` 点击打开 L 面板，`fabric.mod.json` 中文两行简介；HiOre 仍可选（无 HiOre 启动 / L 回退已验证）。证据 `docs/evidence/2026-12-30-hiore2-vue-ui.md`。
 - **客户端规则整理（issue #1，客户端 26.12.31，已发布 `v26.12.31`）**：新增 `client/SearchlightModel`（型号规格 + 7/13 档 `角度→动作号` 表 + 是否有张角）与 `client/SearchlightCommands`（`tilt` / 固定先 fov 后 range 的 `beam` / `brightness`）；面板按钮/读回、复制器量化/夹取与 trigger 文本共用。数据包 26.46.0、动作号、协议、存档、布局、发送策略与渲染不变。发布校验/证据 `docs/evidence/2026-12-25-release-26.12.31.md`，重构证据 `docs/evidence/2026-12-24-searchlight-rule-refactor.md`。
@@ -53,24 +54,37 @@
 - **L 键全局面板（27.1.4 起；27.1.5 未改；历史 D55/D56/D59）**：原版 `KeyMapping` 默认 **L**（分类 `Mcoo Lights`，`OptionsMixin` 进按键列表，**不依赖 Fabric API**）；`KeyboardHandlerMixin` 在 `keyPress` HEAD 优先打开面板（与「进度」同键时面板优先；HiOre 不可用或打开失败则放行给原版）。界面为 `ClientRenderPanel.vue` 深海军蓝底板 / 淡黄色强调 SOFT 派生 512×288：侧栏「设置 → 渲染 / 关于 / 模组中心」，主区页头「完成」；渲染页两个开关（PAPI 灯头 / 光束灯·激光灯，关 = 未装模组效果）+ 光束精度六档（16/24/32/48/64/128，默认 32）；关于页含版本/GPL-3.0/HiOre 致谢。设置写 `config/mcoo_lights_render.txt`，只影响本机。契约 `client/docs/CLIENT-SETTINGS-PANEL.md`、`client/docs/HIORE-UI-CONTRACT.md`。
 - **仓库**：`main` 已推送至阶段收尾提交 `3e351a5`；其后新会话交接提交的同步状态以 `git status` / `brief.py` 为准。最新 Release **`v27.1.4`**（纯客户端 27.1.4，数据包仍 26.46.0，id `505746221`）；数据包 Release **`v26.46.0`**（数据包 26.46.0 + 客户端 26.12.30）；已发布 tag **`v27.1.4`**、**`v26.12.31`**、**`v26.46.0`**、**`v26.38.0`**、**`v26.34.0`**（数据包 26.34.0）、**`v26.33.0`**（数据包 26.33.0）、**`v26.32.0`**（数据包 26.32.0 + 客户端 26.12.22）、**`v26.27.0`**（数据包 26.27.0 + 客户端 26.12.16）与 **`v26.12.17`**（纯客户端）均有 GitHub Release。发布页 https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.4 ；dist 只出数据包，SHA-1 见 `docs/DEPLOY.md`。
 - **仓库公开 / 许可证现状（2027-01-01 核对）**：GitHub 仓库 `RSDPolarbear/Mcoo-Lights-Addition` 为 **public**、非 fork、未归档；客户端源码在 `client/`，`client/LICENSE` 为 GPLv3 全文，`fabric.mod.json` 声明 `"license": "GPL-3.0-only"`，所以客户端模组是开源授权。**仓库根目录没有 `LICENSE`**，GitHub API `private=false`、`license=null`、`/license` 返回 404，因此 GitHub 不会显示仓库级许可证标记；数据包根目录授权范围尚未单独声明。用户已问过开源状态，已如实说明；**是否让数据包也按 GPL-3.0-only、并在根目录补统一 `LICENSE` 仍待用户确认**，确认前不要替用户选择许可证，也不要改任何许可文件。
-- **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前未运行（25566/25575 未监听）**，需要时按 §5 启动服务器，再用 `E:\Harness\_test_lights\launch-ui.bat` 开隔离客户端（自动 quickPlay；`_launch\launch-lights-test.bat` 实际指向主实例，勿用于隔离测试）。数据包已同步到 **26.46.0**（158 文件；本轮 1500 区域 UI 测试灯/平台/forceload 已清理，`BeamTest` 回到出生点附近）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**EMP 测试**：原来的 470–540 测试光束灯已被清场；玩家 `RSDPolarbear` 已加 `airport_cleaner` 标签；主客户端 mods 保持 **27.1.4** jar（`[墨客小筑]mcoo-lights-client-27.1.4+mc26.2.jar`，163131 字节，SHA-1 `7aab215c`），旧 jar 已删除；隔离 UI 测试 profile `E:\Harness\_test_lights` 已换装 **27.1.5**（163891 字节，SHA-1 `3569ec4d`；旧 27.1.4 移到 `mods-backup`），测试客户端与测试服已停止，主客户端未动。
-- **下一步**：**数据包 26.46.0（`v26.46.0`）与客户端 27.1.4（`v27.1.4`）已发布并推送；单灯面板实时刷新已在客户端 27.1.5 本地完成并实机验证，尚未发布。** 后续可选：① `/trigger` 服务端日志噪声（§2 任务 2）；② 修复 26.46.0 既有 `search_toggle_at` 关→开连切两次的数据包问题（证据 `2027-01-01-panel-live-refresh.md` §5，需用户确认是否做数据包补丁）；③ 客户端模组多人验证；④ 总线值手动清空入口；⑤ 激光灯后续（墙面/多色等）待用户提需求；⑥ 根目录统一许可证（先确认数据包是否与客户端同为 GPL-3.0-only）。
+- **测试服**：目录 `E:\Minecraft\PCL\airport-test-server`；**当前未运行（25566/25575 未监听）**，需要时按 §5 启动服务器，再用 `E:\Harness\_test_lights\launch-ui.bat` 开隔离客户端（自动 quickPlay；`_launch\launch-lights-test.bat` 实际指向主实例，勿用于隔离测试）。数据包已同步到 **26.46.1**（158 文件；本轮 1500 区域 UI 测试灯/平台/forceload 已清理，`BeamTest` 回到出生点附近）；21 号 `(470/474/478/482, 100, 340)`、22 号 `(500/504/508/512, 100, 340)`、黄闪灯 `(440/444/448/452, 100, 340)`；用户自建城市（y≈-59）里 13/19/20/21/22/24 一排 `387–392, -59, 382`。**EMP 测试**：原来的 470–540 测试光束灯已被清场；玩家 `RSDPolarbear` 已加 `airport_cleaner` 标签；主客户端 mods 保持 **27.1.4** jar（`[墨客小筑]mcoo-lights-client-27.1.4+mc26.2.jar`，163131 字节，SHA-1 `7aab215c`），旧 jar 已删除；隔离 UI 测试 profile `E:\Harness\_test_lights` 已换装 **27.1.5**（163891 字节，SHA-1 `3569ec4d`；旧 27.1.4 移到 `mods-backup`），测试客户端与测试服已停止，主客户端未动。
+- **下一步**：**最新已发布数据包仍 26.46.0（`v26.46.0`）、最新已发布客户端仍 27.1.4（`v27.1.4`）；数据包 26.46.1（关灯→开修复）与客户端 27.1.5（面板实时刷新）均已完成本地构建与实机验证，尚未发布/推送。** 后续可选：① `/trigger` 服务端日志噪声（§2 任务 2）；② 客户端模组多人验证；③ 总线值手动清空入口；④ 激光灯后续（墙面/多色等）待用户提需求；⑤ 根目录统一许可证（先确认数据包是否与客户端同为 GPL-3.0-only）。
 
 ## 1. 现在在哪
 
 | 项 | 值 |
 | :--- | :--- |
-| 版本 / 分支 | `26.46.0` / `main`（数据包 **已发布 `v26.46.0`**；客户端 **27.1.5 本地构建**，未打 tag / 未发布 / 未推送；最新已发布客户端仍 **27.1.4**） |
+| 版本 / 分支 | `26.46.1` / `main`（数据包 **26.46.1 本地构建**，未发布；最新已发布仍 **v26.46.0**；客户端 **27.1.5 本地构建**，未发布；最新已发布仍 **27.1.4**） |
 | 工作区 | 本轮改动与交接/证据提交完成后以 `python tools/brief.py` 核对；`main` 领先远端提交数会随本地提交变化，推送仍需用户明确指示 |
-| 产物 | `dist/Mcoo-Lights-addition-26.46.0-datapack.zip`（158 文件，270196 字节，只出数据包，SHA-1 `228ccdf4`；资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-27.1.5+mc26.2.jar`（163891 字节，SHA-1 `3569ec4d`，本地构建，仅装入隔离 `_test_lights`；主 PCL 实例保持已发布 27.1.4） |
+| 产物 | `dist/Mcoo-Lights-addition-26.46.1-datapack.zip`（158 文件，270346 字节，只出数据包，SHA-1 `d0aaea60`；本地构建，最新已发布仍 26.46.0，资源包冻结在 26.22.0）；客户端 jar `client/build/libs/mcoo-lights-client-27.1.5+mc26.2.jar`（163891 字节，SHA-1 `3569ec4d`，本地构建，仅装入隔离 `_test_lights`；主 PCL 仍 27.1.4） |
 | 灯具 | 1–26 号（23 空）；实体数：立式 4 / 扁平 3 / 端灯 5 / PAPI 12 / 机动车灯 5 / 警戒 6 / 翼排 4 / 障碍 4 / 坪灯 3 / 行人灯 4 / 黄闪灯 3 / A型区段信号机 4 / B型区段信号机 5 / 道口信号灯 4 / **光束灯：旧/小 5 展示、大 17 展示（+1 交互箱）** / **激光灯 13 展示（+1 交互箱，扁长灯箱/内嵌灯孔/4px 灯弓）**（改过张角/射程的光束灯另有 1 个 0 尺寸 `airport_search_bus`，改过亮度再 +1 个 `airport_search_bus_light`；激光灯无总线） |
 | 已完成 | T1 全绿、公路灯一期、21/22 信号机、26.24.x 道口灯与点击箱收紧（已发布）；26.25.0 光束灯 v3 客户端锥形光束 + 自建无雾管线；**26.26.0**：俯仰 7 档、112 套姿态、HiOre 六行面板、射程/张角按灯配置、Iris 光影兼容；**26.27.0**：光束灯**吊装**（D54），已发布 `v26.27.0`；**客户端 26.12.11–22**：光柱遮挡（D52）、玻璃透光/染色（D53）、L 键面板（D55）、光束精度/射程上限（D56）、俯仰张角分段（D57）、选中条淡黄（D58）、HiOre 跨模组切换（D59）、张角/射程全服共享（D61）、面板去注释（D62）、亮度全服共享（D63）、改名光束灯（D64）、**灯光参数复制器（D65）**；**26.28.0–26.32.0（已发布 `v26.32.0`）**：红石灯联动（D60）、张角/射程/亮度全服共享（D61/D63）、改名光束灯（D64）、复制/粘贴工具（D65：`airport.dir` + `airport.power` 两条 trigger）；**26.33.0（已发布 `v26.33.0`）**：EMP 清理雪球（D67，管理员命名雪球落点 32 格清场，不返还）；**26.34.0（已发布 `v26.34.0`）**：9/10 号大灯罩加厚 0.5px（D68，灯罩厚度 0.5px→1px）；**26.35.0（已发布，随 v26.38.0）**：25 号光束灯三尺寸（D69，旧 1.0× / 小 0.5× / 大 1.3×；客户端 26.12.24）；**26.36.0（已发布，随 v26.38.0）**：大光束灯移动头（D70，黑壳白灯罩、俯仰 ±90° 每 30°；客户端 26.12.25）；**26.37.0（已发布，随 v26.38.0）**：大灯俯仰扩到 13 档每 15°（D71；客户端 26.12.26）；**客户端 26.12.27（已发布，随 v26.38.0）**：单灯面板只对光束灯家族打开（D72）；**26.38.0（已发布，随 v26.38.0）**：大光束灯 17 件分层配色（D73，灰底座/铁灰灯弓/黑灯箱，顶部无盖板）；**26.46.0 + 客户端 26.12.30（已发布 `v26.46.0`）**：26 号激光灯转轴盖改黑色（D80）；**客户端 26.12.31（已发布 `v26.12.31`，已装入 PCL）**：issue #1 光束灯面板/复制器规则重构 |
-| 本轮新增 | 客户端 27.1.5（本地构建，未发布）：单灯面板实时刷新（Host getter 绑定 + 每 10 tick 回读灯罩/共享总线 + dirty/settle 防抢值）；此前 27.1.4 SVG/PNG logo 与 HiOre 切换菜单图标、27.1.3 淡黄主题/数值居中、27.1.2 俯仰步进 + 防抖、27.1.1 视觉重塑；本轮证据 `docs/evidence/2027-01-01-panel-live-refresh.md` |
-| 未做 | `/trigger` 服务端日志噪声（聊天提示仍按原版显示给本人 + OP）、26.46.0 既有 `search_toggle_at` 关→开问题（需数据包补丁）、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、总线值手动清空入口、根目录统一许可证与数据包授权范围（待用户确认） |
+| 本轮新增 | 数据包 26.46.1（本地构建，未发布）：`search_toggle_at` 关→开连切两次修复；客户端 27.1.5（本地构建，未发布）：单灯面板实时刷新；此前 27.1.4 SVG/PNG logo 与 HiOre 切换菜单图标、27.1.3 淡黄主题/数值居中、27.1.2 俯仰步进 + 防抖、27.1.1 视觉重塑；本轮证据 `docs/evidence/2027-01-01-searchlight-toggle-fix.md`、`docs/evidence/2027-01-01-panel-live-refresh.md` |
+| 未做 | `/trigger` 服务端日志噪声（聊天提示仍按原版显示给本人 + OP）、夜间/雨天自动亮灯（deferred）、四显示自动闭塞（D37 不做）、客户端模组多人验证、总线值手动清空入口、根目录统一许可证与数据包授权范围（待用户确认）；发布 26.46.1 / 27.1.5 待用户指示 |
 
 ## 2. 下一步（优先级）
 
-### 本轮完成（2027-01-01）：单灯面板实时刷新（客户端 27.1.5，本地构建）
+### 本轮完成（2027-01-01）：修复关灯后无法重新开灯（数据包 26.46.1，本地构建）
+
+- 根因：`search_toggle_at` 两条独立 `execute`；关灯时第一条 `search_power_on_at` 去掉 off 标签后，
+  第二条 `unless airport_search_off` 又匹配并调用 `search_power_off_at`。
+- 修复：用临时 tag `airport_search_toggle_was_off` 锁存切换前是否关灯，再互斥调用电源函数，
+  末尾清理临时 tag；红石锁定由 `search_power_on/off_at` 继续负责。
+- 验证：`python tools/build.py` 五道校验通过（158 文件，270346 字节，SHA-1
+  `d0aaea6059cc700a437de520ff160b8048d2df9d`）；测试服 RCON 验证大/小/激光灯开→关→开，
+  红石灯亮锁定、`return 0` 早退路径与临时 tag 清理；隔离客户端 27.1.5 实机面板关灯后再点电源，
+  等待 2.3 秒仍为开、服务端无 off 标签；测试场与进程清理。证据
+  `docs/evidence/2027-01-01-searchlight-toggle-fix.md`。
+- 数据包 26.46.1 尚为本地构建，未打 tag / 未发布 / 未推送；客户端 27.1.5 与主 PCL 27.1.4 未改。
+
+### 同日稍早（2027-01-01）：单灯面板实时刷新（客户端 27.1.5，本地构建）
 
 - 面板打开期间每 10 tick（约 0.5 秒）回读同格灯罩亮度/俯仰和两条共享总线；Vue 的电源、张角、
   射程、亮度、俯仰文本从 Host getter 实时读取，`page.sync()` 自动更新标签、滑条、下拉与开关。
@@ -79,17 +93,17 @@
 - Host 接口由 `setPitch` / `stepPitch` / `pitchLabel` / `rangeLabel` / `brightnessLabel` 收拢为
   `nudgePitch` / `pitchText` / `powerState` / `coneState` / `rangeValue` / `rangeText` /
   `brightnessValue` / `brightnessText`；`OreToggle` 的外部状态用公开 `setOn` 回填。
-- 验证：Gradle + `hioreValidateVue OK (2 files)`；隔离 `_test_lights` + 测试服（数据包 26.46.0）实机：
+- 验证：Gradle + `hioreValidateVue OK (2 files)`；隔离 `_test_lights` + 测试服实机（当时数据包 26.46.0）：
   外部改共享值 60°/180 格/65% 后面板自动更新；外部关灯、+90° 俯仰回显；本地拖动射程到 69 格、
   俯仰 +15°（仅一条 `airport.ui=24`）、亮度 118% 后总线分别为 `mcoo_beam 69 60` /
   `mcoo_beam_light 118`；关开面板与从模组中心返回后仍完整；同一最终 jar 还打开并刷新了小光束灯
   （默认 +15°、7 档，`30°/142 格/85%`）与激光灯（无张角提示，`142 格/85%`）。
-- **既有数据包问题（未改）**：26.46.0 的 `search_toggle_at` 两条独立 `execute` 顺序执行，关灯状态
+- **既有数据包问题（已由 26.46.1 修复）**：26.46.0 的 `search_toggle_at` 两条独立 `execute` 顺序执行，关灯状态
   调 `search_power_on_at` 去掉 off 标签后，第二条又匹配并执行 `search_power_off_at`，导致「电源」
-  关→开又回到关；面板宽限期后按实际状态真实回落。修复需数据包补丁，等待用户确认（§2 后续）。
+  关→开又回到关；面板宽限期后按实际状态真实回落。后续数据包 26.46.1 用临时 tag 锁存修复（见本轮完成）。
 - 产物 `mcoo-lights-client-27.1.5+mc26.2.jar`（163891 字节，SHA-1
   `3569ec4d458d4ee3a16f6d2a3f32b0a60d4c3ec2`），仅隔离 profile；主 PCL 仍 27.1.4，
-  未打 tag、未发 Release、未推送。数据包仍 26.46.0。证据 `docs/evidence/2027-01-01-panel-live-refresh.md`。
+  未打 tag、未发 Release、未推送。当时数据包 26.46.0；随后 26.46.1 本地构建修复关→开。证据 `docs/evidence/2027-01-01-panel-live-refresh.md`。
 
 ### 上一轮（2027-01-01）：UI 阶段收尾，客户端 27.1.4 已发布 `v27.1.4`
 
@@ -317,6 +331,7 @@ trigger（同值 0 条）；剪贴板只存内存。客户端 `MultiPlayerGameMo
 | 改 L 键客户端渲染面板 / 开关 | `client/src/main/vue/ClientRenderPanel.vue` + `client/.../ui/ClientRenderPanel{Screen,Ui}.java` + `client/.../client/RenderSettings.java` + `client/.../client/McooLightsKeys.java` + `client/.../mixin/{OptionsMixin,KeyboardHandlerMixin}.java` + `client/docs/CLIENT-SETTINGS-PANEL.md`（D81；**L 与「进度」同键**，tick 轮询会被 Vanilla 先消费） |
 | 改模组中心 / 跨模组切换 | `client/.../ui/HiOreModSwitcher.java`（`HiOreModCatalog.registerLauncher` + `HiOreScreenRegistry`）+ `ClientRenderPanelUi` + `fabric.mod.json`（`suggests.hiore >=26.74.100`、两行中文简介）+ `client/docs/CLIENT-SETTINGS-PANEL.md` §5 + `HIORE-UI-CONTRACT.md` §5（D81；旧左上角汉堡/`OreTabs` 入口已删除） |
 | 改探照灯红石联动 | `search_redstone_update/at/on/off/none/force_off.mcfunction` + `search_toggle_at.mcfunction`（红石锁）+ `tick.mcfunction`（5 tick 轮询）+ `search_pickup_at`/`search_repair_at`（保持原样）；语义见 D60，只认附着方块的红石灯 `lit` |
+| 修光束灯关灯后无法重新开灯（数据包 26.46.1） | `datapack/data/airport/function/search_toggle_at.mcfunction`（临时 tag 锁存切换前状态，互斥调用 `search_power_on/off_at`）+ `VERSION` + `datapack/pack.mcmeta` + 证据 `docs/evidence/2027-01-01-searchlight-toggle-fix.md` |
 | 改张角/射程/亮度共享（D61/D63） | 数据包：`ui_beam_apply` / `search_beam_publish` / `search_beam_bus_ensure` / **宏 `search_beam_name`**（每行必须带 `$(变量)`；`CustomName` 必须写 `{text:"..."}` 组件）+ `ui_beam_light_apply` / `search_beam_light_publish` / `search_beam_light_bus_ensure` / 宏 `search_beam_light_name` + `load.mcfunction`（`airport.range`/`airport.fov`/`airport.beamlight`）+ `tick.mcfunction`（按 range / beamlight 分别轮询）+ `gen_searchlight.py` 的 `pickup_at_lines`（两条总线一起删）；客户端：`BeamConfigStore`（两条总线按坐标合并、每 20 tick 扫 208 格、`refreshAt`、`setLocal`）+ `SearchlightPanelScreen`（**先 fov 后 range** + 亮度独立通道，各自 10 tick 防抖）。契约 `client/docs/SEARCHLIGHT-BEAM.md` §2.1 / `SEARCHLIGHT-PANEL.md` §3.1–3.2；证据 `docs/evidence/2026-12-11-searchlight-beam-sync.md`、`2026-12-11-searchlight-brightness-shared.md` |
 | 改光束精度 / 射程上限 | `client/.../client/RenderSettings.java`（六档 16..128）+ `SearchlightCone.segments()` / `BeamOcclusion.LAMP_RADIUS`（208）+ `BeamConfigStore.DEFAULT_RANGE`(100) / `MAX_RANGE`(200) + `SearchlightPanelScreen` 的 10..200 滑条（D56；改片段数要清 `BeamOcclusion` 缓存，且渲染/射线必须同段数） |
 | 发布 | `docs/DEPLOY.md` + `tools/build.py`；版本四处一致 |
@@ -455,6 +470,7 @@ python rcon.py "execute as @e[type=minecraft:block_display,tag=airport_search_he
 65. **淡黄主题与居中数值（客户端 27.1.3）**：`LightsPanelTheme` 只改 `ACCENT_*` / `SECONDARY_*` / 焦点 / 滑条 / 开关等强调色为淡黄色，`SURFACE_*` 深海军蓝底色保持原值。俯仰数字不能靠按钮动态更新（`OreButton.setText` 不 `markDirty`，实测停在旧值）；用模板 `<slot name="pitch-value">` 由 Java 放入 `OreLabel(..., TextAlign.CENTER)`，在 `setPitch` 里 `setText(pitchLabel(index))` 才能居中且实时刷新。证据 `docs/evidence/2027-01-01-yellow-theme-centered-pitch.md`。
 66. **模组 logo 与 HiOre 菜单图标（客户端 27.1.4）**：Fabric/PCL 模组图标走 `fabric.mod.json` 的 `"icon": "assets/mcoo_lights/icon.png"`（128×128 PNG；源 SVG 保存于 `assets/mcoo_lights/icon.svg`）。HiOre 切换菜单的 `HiOreScreenRegistry.Entry` 第三参 `icon` 为 null，第四参 `textureIconId` 用 `mcoo_lights:textures/gui/icon.png`（文件放 `assets/mcoo_lights/textures/gui/icon.png`），才会显示菜单行 logo；继续传 `OreIcons.MENU` 会保留三条杠。证据 `docs/evidence/2027-01-01-lights-logo.md`。
 67. **单灯面板实时刷新（客户端 27.1.5）**：AOT 的 `ref` 只在构造时取 `defineProps` 初值，`page.sync()` 不会重读 props；需要宿主周期回显的绑定要写 `computed(() => props.host.xxx())`（生成 `syncBindings()` 每次调用 Host getter）。`OreToggle` 的 value 不生成在同步绑定里，外部改动要 Host 用公开 `setOn` 回填；`OreDropdown.select` 会触发 `onSelect`，程序性回填回调需幂等。面板每 10 tick 回读灯罩/共享总线，`beamDirty/lightDirty` 或 10 tick settle 宽限期间不调用 `refreshAt`，避免全局光束缓存与滑条被旧值抢回。证据 `docs/evidence/2027-01-01-panel-live-refresh.md`。
+68. **关灯后无法重新开灯（数据包 26.46.1）**：同一个函数里两条顺序 `execute` 不能分别以会变化的状态标签做分支——第一条电源函数移除 off 标签后，第二条会再次匹配并反向执行。切换函数应先用临时 tag 或等价方式锁存“操作前状态”，再互斥调用目标函数，最后清理临时状态；红石锁定的 `return 0` 只结束子函数，外层清理仍要执行。证据 `docs/evidence/2027-01-01-searchlight-toggle-fix.md`。
 
 ## 7. 近期改动（26.13 → 26.39）
 

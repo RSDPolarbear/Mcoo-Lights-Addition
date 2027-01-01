@@ -7,19 +7,19 @@
 - **数据包**：放服务器（决定"放纸变灯 / 潜行+右键回收"的逻辑，**唯一必需**的一侧）
 - **资源包**：**26.22.0 起停止更新**，仅保留历史资产。26.8.0 起全部灯具都用原版方块拼装，**不装也能正常显示**；只有旧存档里 26.8.0 之前摆下的旧灯才需要它
 
-当前数据包：**26.46.0**（**已发布 `v26.46.0`**，`dist/Mcoo-Lights-addition-26.46.0-datapack.zip`，158 文件 270196 字节，SHA-1 `228ccdf48e0fcdfd5a1d33eb0f265ade3900aa55`）
-上一数据包：**26.38.0**（2026-12-24，数据包 26.38.0 + 客户端 26.12.27）；更早 **26.34.0**（2026-12-22，仅数据包）、**26.33.0**（2026-12-21，仅数据包）。
-客户端当前版本：**27.1.4**（已发布 `v27.1.4`；`client/build/libs/mcoo-lights-client-27.1.4+mc26.2.jar`，163131 字节，SHA-1 `7aab215cd06f081837b944a1edc3e796b4ed6dcd`）；上一已发布客户端：**26.12.31**（106052 字节，SHA-1 `12150e6c17dcdf4a8383dbe02a391ebcba171fa8`，纯客户端 Release `v26.12.31`）；上一附件 `mcoo-lights-client-26.12.30+mc26.2.jar`（101483 字节，SHA-1 `2c67ceb0ba78d45283a72ed85acd35d7521d3b74`，随 v26.46.0）。
-客户端当前发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.4 （仅客户端；数据包 26.46.0 不变）。
+当前数据包（本地构建，未发布）：**26.46.1**（`dist/Mcoo-Lights-addition-26.46.1-datapack.zip`，158 文件 270346 字节，SHA-1 `d0aaea6059cc700a437de520ff160b8048d2df9d`；修复关灯后无法重新开灯）
+最新已发布数据包：**26.46.0**（`v26.46.0`，`dist/Mcoo-Lights-addition-26.46.0-datapack.zip`，158 文件 270196 字节，SHA-1 `228ccdf48e0fcdfd5a1d33eb0f265ade3900aa55`）；上一数据包 **26.38.0**（2026-12-24，数据包 26.38.0 + 客户端 26.12.27）；更早 **26.34.0**（2026-12-22，仅数据包）、**26.33.0**（2026-12-21，仅数据包）。
+客户端当前本地构建：**27.1.5**（未发布；`client/build/libs/mcoo-lights-client-27.1.5+mc26.2.jar`，163891 字节，SHA-1 `3569ec4d458d4ee3a16f6d2a3f32b0a60d4c3ec2`）；最新已发布客户端：**27.1.4**（`v27.1.4`，`client/build/libs/mcoo-lights-client-27.1.4+mc26.2.jar`，163131 字节，SHA-1 `7aab215cd06f081837b944a1edc3e796b4ed6dcd`）；上一已发布客户端 **26.12.31**（106052 字节，SHA-1 `12150e6c17dcdf4a8383dbe02a391ebcba171fa8`，纯客户端 Release `v26.12.31`）；上一附件 `mcoo-lights-client-26.12.30+mc26.2.jar`（101483 字节，SHA-1 `2c67ceb0ba78d45283a72ed85acd35d7521d3b74`，随 v26.46.0）。
+客户端最新发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v27.1.4 （仅客户端；当时数据包 26.46.0 不变）。
 数据包当前发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.46.0 （数据包 26.46.0 + 客户端 26.12.30）。
 上一数据包发布页：https://github.com/RSDPolarbear/Mcoo-Lights-Addition/releases/tag/v26.38.0 （数据包 26.38.0 + 客户端 26.12.27）。
 
 ## 1. 数据包（服务端）
 
-1. 把 `dist/Mcoo-Lights-addition-26.46.0-datapack.zip` 上传到服务器的**主世界**目录：
+1. 把 `dist/Mcoo-Lights-addition-26.46.1-datapack.zip` 上传到服务器的**主世界**目录：
 
    ```
-   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.46.0-datapack.zip
+   <服务器目录>/world/datapacks/Mcoo-Lights-addition-26.46.1-datapack.zip
    ```
 
    （直接放 zip 即可，不用解压。服务器用的是哪个世界目录，就放哪个。）
@@ -36,11 +36,11 @@
    /datapack list
    ```
 
-   能看到 `file/Mcoo-Lights-addition-26.46.0-datapack.zip` 且状态 enabled 就行。
+   能看到 `file/Mcoo-Lights-addition-26.46.1-datapack.zip` 且状态 enabled 就行。
    没有的话手动启用：
 
    ```
-    /datapack enable "file/Mcoo-Lights-addition-26.46.0-datapack.zip"
+    /datapack enable "file/Mcoo-Lights-addition-26.46.1-datapack.zip"
    ```
 
 4. 检查控制台有没有 `Failed to load function airport:...`，有的话说明包没装完整。

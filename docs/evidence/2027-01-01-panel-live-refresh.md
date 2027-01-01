@@ -179,6 +179,9 @@ execute unless entity @s[tag=airport_search_off] run function airport:search_pow
 本轮为保持客户端任务边界未改数据包（仍 26.46.0）；建议下一数据包补丁把 `search_toggle_at` 改成
 命中分支后立即返回的互斥写法，并补「关→开→关」回归。
 
+后续已在数据包 **26.46.1** 用临时 tag 锁存切换前状态修复并通过实机验证，见
+`docs/evidence/2027-01-01-searchlight-toggle-fix.md`。
+
 ## 6. 清理与结论
 
 - 1500 区域测试灯 35 个 `block_display` + 7 个 `interaction`（含两条共享总线）、测试平台与 forceload 已清除；
