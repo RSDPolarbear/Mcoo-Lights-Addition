@@ -83,7 +83,7 @@ $env:JAVA_HOME = "C:\Users\Lenovo\AppData\Roaming\.minecraft\runtime\java-runtim
 
 ### 铁律五：版本号
 
-当前版本 `27.1.4+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
+当前版本 `27.1.5+mc26.2`（日期制 `YY.M.D`：26.12.9 = 2026-12-09 客户端首版，26.12.10 = HiOre 版本硬性检查，
 26.12.11 = 探照灯光柱方块遮挡，26.12.12 = 玻璃透光 + 染色玻璃染色，26.12.13 = L 键客户端渲染面板，
 26.12.14 = 光束精度六档 + 默认射程 100 / 上限 200，26.12.15 = 单灯面板俯仰/张角改分段按钮，
 26.12.16 = 选中条改淡黄 + 单灯面板张角/射程对调，26.12.17 = 接入 HiOre 跨模组切换（左上角汉堡 +
@@ -133,6 +133,9 @@ L 面板保留当前页签，单灯面板固定页标题「灯具控制」+ 灯�
 **27.1.4 = 模组 logo 与 HiOre 菜单图标**（新增用户提供的 `05 Mcoo Lights Client.svg` 原始文件与 128×128 PNG，
 `fabric.mod.json` 设置标准 `icon`；`HiOreModSwitcher` 的切换菜单入口改用
 `textureIconId = mcoo_lights:textures/gui/icon.png`，替代 `OreIcons.MENU` 三条杠）。
+**27.1.5 = 单灯面板实时刷新**（Vue 显示值改从 Host getter 读取；打开期间每 10 tick 回读灯罩亮度/俯仰与两条共享总线，
+外部改动自动回显；本地拖动/待发送字段用 dirty + 10 tick settle 宽限保护，避免旧值抢回；数据包 26.46.0 与协议不变，
+本地构建、未发布）。
 **版本事实源：`client/VERSION`**（`build.gradle` 直接读取，不在 `gradle.properties` 里再写一份）；
 客户端版本**独立于数据包**，不再跟随仓库根 `VERSION`；以后改客户端递增这里。
 
@@ -157,7 +160,7 @@ src/main/java/dev/mcoo/lights/
   client/McooLightsKeys.java       原版 KeyMapping：自定义分类 Mcoo Lights + 默认 L 的「打开客户端渲染面板」（不依赖 Fabric API）
   ui/SearchlightUi.java            面板入口：HiOre 是否可用（最低 26.74.100）、交互箱尺寸识别（含大灯/激光灯 0.65×0.325 判定）+ 同格光束灯/激光灯灯罩校验（D72，排除普通灯 0.5×0.5 通用箱）、标题（含「小/大光束灯」「激光灯」）、反射打开屏幕并传 parent
   ui/LightsPanelTheme.java         两面板共用的深海军蓝 / 淡黄色主题：从 OreTokens.SOFT 派生，背景与卡片色不变，覆盖强调色、选中态、按钮、开关、滑条、焦点环与紧凑字号度量（27.1.3）
-  ui/SearchlightPanelScreen.java   Vue AOT 单灯面板宿主：`SearchlightPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；页标题固定「灯具控制」、副标题显示灯型；Host 回调发电源/转向/俯仰（`airport.ui`）、张角+射程（先 fov 后 range）、亮度（`airport.beamlight`）；俯仰由 `stepPitch`/`pitchLabel` 按型号 7/13 档步进并 10 tick 防抖；张角/射程/亮度 10 tick 防抖、全服共享、本地乐观更新；三型号共用，激光灯把张角控件替换成固定平行光束提示
+  ui/SearchlightPanelScreen.java   Vue AOT 单灯面板宿主：`SearchlightPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；页标题固定「灯具控制」、副标题显示灯型；Host 回调发电源/转向/俯仰（`airport.ui`）、张角+射程（先 fov 后 range）、亮度（`airport.beamlight`）；俯仰由 `nudgePitch`/`pitchText` 按型号 7/13 档步进并 10 tick 防抖；张角/射程/亮度 10 tick 防抖、全服共享、本地乐观更新；打开期间每 10 tick 回读灯罩/共享总线，Host getter 驱动 Vue 实时绑定；三型号共用，激光灯把张角控件替换成固定平行光束提示
   ui/ClientRenderPanelUi.java      L 键面板入口：HiOre 可用性 + 反射实例化（传当前 parent）；返回 boolean 给按键层决定是否放行
   ui/ClientRenderPanelScreen.java  客户端渲染面板宿主：`ClientRenderPanel.vue` → 自定义 SOFT 512×288 + FitPolicy.NONE；侧栏与主区、渲染/关于两页、PAPI/光束灯开关与光束精度六档；设置写 RenderSettings；拥有 parent 返回链
   ui/HiOreModSwitcher.java         注册 HiOreScreenRegistry（跨模组切换）与 HiOreModCatalog.registerLauncher（模组中心卡片打开 L 面板），available = SearchlightUi::available；没装 HiOre 跳过
@@ -176,7 +179,7 @@ src/main/java/dev/mcoo/lights/
   mixin/MinecraftTickMixin.java             Minecraft#tick TAIL → BeamConfigStore.tick + BeamOcclusion.tick + SearchlightCopyTool.tick（不依赖 Fabric API 的 tick 钩子）
 src/main/vue/
   ClientRenderPanel.vue           L 面板 SFC：自定义 SOFT 512×288，深海军蓝侧栏 + 主区，渲染/关于两页 + 模组中心入口
-  SearchlightPanel.vue            单灯 SFC：自定义 SOFT 512×288，侧栏 + 灯体控制/光束参数两卡；俯仰 `− / 当前角度 / +` 步进器；三型号共用，激光隐藏张角控件
+  SearchlightPanel.vue            单灯 SFC：自定义 SOFT 512×288，侧栏 + 灯体控制/光束参数两卡；俯仰 `− / 当前角度 / +` 步进器；显示值用 `computed(() => props.host.xxx())` 实时读取 Host，不在本地缓存初始状态；三型号共用，激光隐藏张角控件
 src/main/resources/
   fabric.mod.json
   mcoo_lights.mixins.json

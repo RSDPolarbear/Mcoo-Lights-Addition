@@ -8,6 +8,7 @@ import dev.hiore.components.KeyCodes;
 import dev.hiore.components.LabelOverflow;
 import dev.hiore.components.LiteralText;
 import dev.hiore.components.OreLabel;
+import dev.hiore.components.OreToggle;
 import dev.hiore.components.OreWidget;
 import dev.hiore.components.TextAlign;
 import dev.hiore.theme.Space;
@@ -40,7 +41,9 @@ import java.util.List;
  * 张角+射程走 {@code airport.fov}→{@code airport.range}，亮度走 {@code airport.beamlight}。</p>
  *
  * <p>HiOre 是可选客户端前置：只在 HiOre 2.0 可用时由 {@link SearchlightUi} 反射实例化。
- * 页面回传的射程/亮度会先乐观更新本机光束，停手 10 tick 后再发给服务端（与旧面板一致）。</p>
+ * 页面回传的射程/亮度会先乐观更新本机光束，停手 10 tick 后再发给服务端（与旧面板一致）。
+ * 面板显示期间每 {@value #WORLD_REFRESH_TICKS} tick 回读灯罩与共享总线，Host 用 getter
+ * 把最新状态提供给 Vue AOT 的同步绑定；正在编辑或等待服务器回声的字段有短暂宽限，避免被旧值抢回。</p>
  */
 public final class SearchlightPanelScreen extends HiOreScreen {
     private static final int ACTION_TOGGLE = 1;
@@ -54,6 +57,8 @@ public final class SearchlightPanelScreen extends HiOreScreen {
     private static final float BRIGHTNESS_MIN = 10f;
     private static final float BRIGHTNESS_MAX = 150f;
     private static final int BEAM_DEBOUNCE_TICKS = 10;
+    private static final int WORLD_REFRESH_TICKS = 10;
+    private static final int LOCAL_SETTLE_TICKS = 10;
 
     private final LampSession session;
     private OreFonts.Snapshot fontSnapshot;
@@ -136,10 +141,11 @@ public final class SearchlightPanelScreen extends HiOreScreen {
 
     /**
      * 单灯面板的状态与回调。构造时读取同格灯罩和共享总线；之后只通过 {@code /trigger} 改服务端，
-     * 并在本机先写配置以保持即时观感。
+     * 并在本机先写配置以保持即时观感。显示期间每半秒对一次权威状态，Host getter 兼作 Vue 绑定数据源。
      */
     private static final class LampSession implements SearchlightPanelAotScene.Host {
         private final String title;
+        private final int boxEntityId;
         private final BlockPos lampPos;
         private final SearchlightModel model;
         private final SearchlightPanelAotScene page;
@@ -153,15 +159,21 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         private int brightnessPercent;
         private boolean tiltDirty;
         private int tiltStableTicks;
+        private int tiltSettleTicks;
         private boolean beamDirty;
         private int beamStableTicks;
+        private int beamSettleTicks;
         private boolean lightDirty;
         private int lightStableTicks;
+        private int lightSettleTicks;
+        private int powerSettleTicks;
+        private int refreshTicks;
 
-        private LampSession(String title, BlockPos lampPos, SearchlightModel model,
+        private LampSession(String title, int boxEntityId, BlockPos lampPos, SearchlightModel model,
                             boolean lampOn, int tiltIndex, int coneIndex,
                             int rangeBlocks, int brightnessPercent) {
             this.title = title;
+            this.boxEntityId = boxEntityId;
             this.lampPos = lampPos;
             this.model = model;
             this.lampOn = lampOn;
@@ -212,7 +224,7 @@ public final class SearchlightPanelScreen extends HiOreScreen {
             int brightness = clamp(Math.round(config.brightness()), (int) BRIGHTNESS_MIN, (int) BRIGHTNESS_MAX);
             int coneIndex = nearestConeIndex(config.angleDeg());
             String title = SearchlightUi.panelTitle(boxEntityId);
-            return new LampSession(title, lampPos, model, beam.on(),
+            return new LampSession(title, boxEntityId, lampPos, model, beam.on(),
                     model.pitch().nearestIndex((float) pitch), coneIndex, rangeBlocks, brightness);
         }
 
@@ -328,7 +340,11 @@ public final class SearchlightPanelScreen extends HiOreScreen {
 
         @Override
         public void setPower(boolean value) {
+            if (value == this.lampOn) {
+                return;
+            }
             this.lampOn = value;
+            this.powerSettleTicks = LOCAL_SETTLE_TICKS;
             trigger(ACTION_TOGGLE);
         }
 
@@ -343,15 +359,13 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         }
 
         @Override
-        public void setPitch(int index) {
+        public void nudgePitch(int direction) {
             List<SearchlightModel.PitchStop> stops = this.model.pitch().stops();
-            if (index < 0 || index >= stops.size()) {
+            int next = clamp(this.tiltIndex + (direction > 0 ? 1 : -1), 0, stops.size() - 1);
+            if (next == this.tiltIndex) {
                 return;
             }
-            if (index == this.tiltIndex) {
-                return;
-            }
-            this.tiltIndex = index;
+            this.tiltIndex = next;
             syncPitchReadout();
             this.tiltDirty = true;
             this.tiltStableTicks = 0;
@@ -364,18 +378,26 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         }
 
         @Override
-        public int stepPitch(int index, int direction) {
-            int last = this.model.pitch().stops().size() - 1;
-            return clamp(index + (direction > 0 ? 1 : -1), 0, last);
+        public String pitchText() {
+            return pitchLabel(this.tiltIndex);
         }
 
-        @Override
-        public String pitchLabel(int index) {
+        private String pitchLabel(int index) {
             List<SearchlightModel.PitchStop> stops = this.model.pitch().stops();
             if (index < 0 || index >= stops.size()) {
                 return "0°";
             }
             return degreeLabel(stops.get(index).degrees());
+        }
+
+        @Override
+        public boolean powerState() {
+            return this.lampOn;
+        }
+
+        @Override
+        public int coneState() {
+            return this.coneIndex;
         }
 
         @Override
@@ -408,13 +430,23 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         }
 
         @Override
-        public String rangeLabel(float value) {
-            return rangeFromSlider(value) + " 格";
+        public float rangeValue() {
+            return normalizeRange(this.rangeBlocks);
         }
 
         @Override
-        public String brightnessLabel(float value) {
-            return brightnessFromSlider(value) + "%";
+        public String rangeText() {
+            return this.rangeBlocks + " 格";
+        }
+
+        @Override
+        public float brightnessValue() {
+            return normalizeBrightness(this.brightnessPercent);
+        }
+
+        @Override
+        public String brightnessText() {
+            return this.brightnessPercent + "%";
         }
 
         @Override
@@ -446,6 +478,18 @@ public final class SearchlightPanelScreen extends HiOreScreen {
         }
 
         private void tick() {
+            if (this.powerSettleTicks > 0) {
+                this.powerSettleTicks--;
+            }
+            if (this.tiltSettleTicks > 0) {
+                this.tiltSettleTicks--;
+            }
+            if (this.beamSettleTicks > 0) {
+                this.beamSettleTicks--;
+            }
+            if (this.lightSettleTicks > 0) {
+                this.lightSettleTicks--;
+            }
             if (this.tiltDirty && ++this.tiltStableTicks >= BEAM_DEBOUNCE_TICKS) {
                 flushTilt();
             }
@@ -454,6 +498,63 @@ public final class SearchlightPanelScreen extends HiOreScreen {
             }
             if (this.lightDirty && ++this.lightStableTicks >= BEAM_DEBOUNCE_TICKS) {
                 flushLight();
+            }
+            if (++this.refreshTicks >= WORLD_REFRESH_TICKS) {
+                this.refreshTicks = 0;
+                refreshFromWorld();
+            }
+        }
+
+        /**
+         * 面板打开期间每半秒对一次客户端可见的权威状态：灯罩亮度/俯仰、两条共享总线。
+         * 本地正在编辑或刚发出但仍在等服务器回声的字段不读回，避免滑条被旧值抢回；
+         * 本地值真正写入总线/灯罩后再按实际状态刷新。注意 {@code refreshAt} 会更新全局光束缓存，
+         * 因此任一共享参数尚未落稳时整组延后，不调用它。
+         */
+        private void refreshFromWorld() {
+            Minecraft minecraft = Minecraft.getInstance();
+            if (minecraft == null || minecraft.level == null) {
+                return;
+            }
+            Entity box = minecraft.level.getEntity(this.boxEntityId);
+            if (box == null) {
+                return;
+            }
+            SearchlightCone.BeamState beam = findBeam(minecraft, box, this.lampPos);
+            if (beam == null) {
+                return;
+            }
+            if (this.powerSettleTicks == 0 && beam.on() != this.lampOn) {
+                this.lampOn = beam.on();
+                syncPowerWidget();
+            }
+            if (!this.tiltDirty && this.tiltSettleTicks == 0) {
+                double pitch = Math.toDegrees(Math.asin(Math.max(-1.0, Math.min(1.0, beam.direction().y))));
+                int observedTilt = this.model.pitch().nearestIndex((float) pitch);
+                if (observedTilt != this.tiltIndex) {
+                    this.tiltIndex = observedTilt;
+                    syncPitchReadout();
+                }
+            }
+            if (this.beamDirty || this.beamSettleTicks > 0
+                    || this.lightDirty || this.lightSettleTicks > 0) {
+                return;
+            }
+            BeamConfigStore.refreshAt(minecraft.level, this.lampPos);
+            BeamConfigStore.BeamConfig config = BeamConfigStore.get(this.lampPos);
+            int observedRange = clamp(Math.round(config.range()), (int) RANGE_MIN, (int) RANGE_MAX);
+            int observedCone = nearestConeIndex(config.angleDeg());
+            int observedBrightness = clamp(Math.round(config.brightness()),
+                    (int) BRIGHTNESS_MIN, (int) BRIGHTNESS_MAX);
+            this.rangeBlocks = observedRange;
+            this.coneIndex = observedCone;
+            this.brightnessPercent = observedBrightness;
+        }
+
+        private void syncPowerWidget() {
+            OreWidget widget = this.page.control("lamp-power");
+            if (widget instanceof OreToggle toggle && toggle.isOn() != this.lampOn) {
+                toggle.setOn(this.lampOn);
             }
         }
 
@@ -469,6 +570,7 @@ public final class SearchlightPanelScreen extends HiOreScreen {
             }
             this.tiltDirty = false;
             this.tiltStableTicks = 0;
+            this.tiltSettleTicks = LOCAL_SETTLE_TICKS;
             List<SearchlightModel.PitchStop> stops = this.model.pitch().stops();
             if (this.tiltIndex >= 0 && this.tiltIndex < stops.size()) {
                 send(SearchlightCommands.tilt(this.model, stops.get(this.tiltIndex).degrees()));
@@ -481,6 +583,7 @@ public final class SearchlightPanelScreen extends HiOreScreen {
             }
             this.beamDirty = false;
             this.beamStableTicks = 0;
+            this.beamSettleTicks = LOCAL_SETTLE_TICKS;
             int angle = (int) CONE_ANGLES[this.coneIndex];
             for (String command : SearchlightCommands.beam(angle, this.rangeBlocks)) {
                 send(command);
@@ -493,6 +596,7 @@ public final class SearchlightPanelScreen extends HiOreScreen {
             }
             this.lightDirty = false;
             this.lightStableTicks = 0;
+            this.lightSettleTicks = LOCAL_SETTLE_TICKS;
             send(SearchlightCommands.brightness(this.brightnessPercent));
         }
 

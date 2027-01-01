@@ -2,17 +2,20 @@
 import { computed, ref } from 'vue'
 
 interface Host {
+  powerState(): boolean
   setPower(value: boolean): void
   rotateCcw(): void
   rotateCw(): void
-  setPitch(index: number): void
-  stepPitch(index: number, delta: number): number
-  pitchLabel(index: number): string
+  nudgePitch(direction: number): void
+  pitchText(): string
+  coneState(): number
   setCone(index: number): void
   setRange(value: Float): void
+  rangeValue(): Float
+  rangeText(): string
   setBrightness(value: Float): void
-  rangeLabel(value: Float): string
-  brightnessLabel(value: Float): string
+  brightnessValue(): Float
+  brightnessText(): string
   openModHub(): void
   close(): void
 }
@@ -31,23 +34,21 @@ const props = defineProps<{
   host: Host
 }>()
 
-const power = ref<boolean>(props.initialPower)
-const pitch = ref<number>(props.initialPitch)
-const cone = ref<number>(props.initialCone)
+const power = computed<boolean>(() => props.host.powerState())
 const title = ref<string>(props.lampTitle)
 const pitchOptions = ref<string[]>(props.pitchItems)
 const coneOptions = ref<string[]>(props.coneItems)
 const coneVisible = ref<boolean>(props.hasCone)
-const range = ref<Float>(props.initialRange)
-const brightness = ref<Float>(props.initialBrightness)
+const cone = computed<number>(() => props.host.coneState())
+const range = computed<Float>(() => props.host.rangeValue())
+const brightness = computed<Float>(() => props.host.brightnessValue())
 const version = ref<string>(props.modVersion)
-const pitchText = computed(() => props.host.pitchLabel(pitch.value))
-const rangeText = computed(() => props.host.rangeLabel(range.value))
-const brightnessText = computed(() => props.host.brightnessLabel(brightness.value))
+const pitchText = computed(() => props.host.pitchText())
+const rangeText = computed(() => props.host.rangeText())
+const brightnessText = computed(() => props.host.brightnessText())
 const refreshPulse = ref<boolean>(false)
 
 function onPower(value: boolean) {
-  power.value = value
   props.host.setPower(value)
 }
 
@@ -59,33 +60,23 @@ function rotateCw() {
   props.host.rotateCw()
 }
 
-function onPitch(value: number) {
-  pitch.value = value
-  props.host.setPitch(value)
-}
-
 function pitchDown() {
-  pitch.value = props.host.stepPitch(pitch.value, 0)
-  props.host.setPitch(pitch.value)
+  props.host.nudgePitch(0)
 }
 
 function pitchUp() {
-  pitch.value = props.host.stepPitch(pitch.value, 1)
-  props.host.setPitch(pitch.value)
+  props.host.nudgePitch(1)
 }
 
 function onCone(value: number) {
-  cone.value = value
   props.host.setCone(value)
 }
 
 function onRange(value: Float) {
-  range.value = value
   props.host.setRange(value)
 }
 
 function onBrightness(value: Float) {
-  brightness.value = value
   props.host.setBrightness(value)
 }
 

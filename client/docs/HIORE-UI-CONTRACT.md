@@ -1,4 +1,4 @@
-# HiOre 2.0 Vue AOT UI 契约（客户端，26.12.32 起；27.1.1 侧栏重塑；27.1.2 俯仰步进器；27.1.3 淡黄主题；27.1.4 新 logo）
+# HiOre 2.0 Vue AOT UI 契约（客户端，26.12.32 起；27.1.1 侧栏重塑；27.1.2 俯仰步进器；27.1.3 淡黄主题；27.1.4 新 logo；27.1.5 实时刷新）
 
 本文是 MLA 客户端 UI 的当前事实源。旧版 `PanelTheme` / `PanelIcons` 与低层
 `SceneModel` + `OreBox` 面板已在 26.12.32 删除；不要再恢复。
@@ -108,19 +108,22 @@ super(title, parent, page.scene().withFit(FitPolicy.NONE, Space.NONE),
   「大光束灯控制」「激光灯控制」+ `· 调整姿态、光束与共享参数。`。
   侧栏底部「模组中心」，主区页头右侧「完成」，与 L 面板相同。
 - 左卡「灯体控制」：电源开关、俯仰步进器（`−` / 当前角度 / `+`；旧/小 7 档、大灯/激光灯 13 档）、
-  左转/右转 22.5°。俯仰按 `SearchlightModel` 的档位表夹取，Host 提供 `stepPitch` / `pitchLabel`；
+  左转/右转 22.5°。俯仰按 `SearchlightModel` 的档位表夹取，Host 提供 `nudgePitch` / `pitchText`；
   俯仰命令 10 tick 防抖，关闭时 flush；数值显示由模板 `slot name="pitch-value"` 的 Java 居中
-  `OreLabel` 提供，`setPitch` 刷新。电源/转向仍立即发 `airport.ui` 动作 1/2/3。
+  `OreLabel` 提供，`nudgePitch` 刷新。电源/转向仍立即发 `airport.ui` 动作 1/2/3。
 - 右卡「光束参数」：
   - 光束灯有张角下拉（15/30/45/60°）；
   - 激光灯没有张角下拉，显示「固定细平行光束，无张角。」；
   - 射程滑条 10..200 格、亮度滑条 10..150%；显示文本由 Java `Host` 返回
-    （`rangeLabel` / `brightnessLabel`），不在模板里做 `Math` 换算；
+    （`rangeText` / `brightnessText`），不在模板里做 `Math` 换算；
   - 射程/张角/亮度走乐观更新 + 10 tick 防抖，之后发
     `/trigger airport.fov` → `/trigger airport.range` 与 `/trigger airport.beamlight`；
   - 底部提示按是否有张角显示（激光灯不显示「张角」）。
 - 三型号共用同一页面，尺寸固定 512×288；不再是旧的 320×180 / 480×156 布局。
 - 页面关闭时 `onClose()` / `removed()` 会 flush 尚未发送的防抖命令。
+- 面板显示期间每 10 tick 回读灯罩亮度/俯仰与共享总线；Vue 的电源、张角、射程、亮度、俯仰文本都从
+  Host getter 读取，`page.sync()` 会把新值写进控件。正在编辑、防抖待发或刚发出等待回声的字段有 10 tick
+  settle 宽限，不用旧值抢回本地控件。
 
 ## 5. 模组中心（聚合页）
 
@@ -209,6 +212,11 @@ HiOreModCatalog.registerLauncher(McooLightsClient.MOD_ID,
     在 `setPitch` 调 `setText` 才会重新排版；槽位宽 `var(--size-ok)`=60 设计像素。
 14. 主题只换强调色时保持 `SURFACE_BASE` / `SURFACE_CARD` / `SURFACE_RAISED_*` 不变；改
     `SECONDARY_*` 为对应暖暗金色以保持选中态协调，亮黄主按钮用深色 `TEXT_ON_ACCENT`。
+15. **需要宿主周期回显的状态不要用只在初始化时赋值的本地 `ref`**。Vue AOT 的 `page.sync()` 只重新执行
+    `syncBindings()`，不会重新读取 `defineProps` 初值；让绑定表达式调用 Host getter（如
+    `computed(() => props.host.coneState())`、`props.host.rangeValue()`）才会在每次 sync 时重新取值。
+    `OreToggle` 的 value 不生成在 `syncBindings()` 里，外部电源状态需 Host 通过公开的 `OreToggle.setOn`
+    写入（`setOn` 不触发 `onChanged`）；`OreDropdown.select` 会触发 `onSelect`，程序性回填时回调必须幂等。
 
 ## 8. 验证清单
 
